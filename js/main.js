@@ -1,5 +1,5 @@
 import {Match} from './match.js?v=sharedcart1';
-import {Clubhouse} from './clubhouse.js?v=portrait1';
+import {Clubhouse} from './clubhouse.js?v=dusk1';
 import {poloTile} from './polo-patterns.js?v=playergear1';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {lightClubs} from './club-model.js?v=wedges1';

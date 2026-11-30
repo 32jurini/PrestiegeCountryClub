@@ -1,0 +1,91 @@
+/* The clubhouse shares one panorama across the menu and both player positions. */
+body:has(#home.active){background:#111c24}
+#home.active{
+ --ice:#c4e7db;--ink:#eef4ef;
+ inset:0;isolation:isolate;display:grid;grid-template-columns:minmax(310px,460px) minmax(0,1fr);
+ align-items:stretch;padding:88px clamp(28px,6vw,116px) 95px;gap:clamp(24px,5vw,90px);
+ color:var(--ink);background:
+ linear-gradient(90deg,rgba(8,19,27,.95) 0%,rgba(11,26,36,.86) 25%,rgba(15,29,38,.42) 54%,rgba(19,29,36,.04) 82%),
+ linear-gradient(0deg,#0d1823b5,transparent 38%,transparent 76%,#0d18236b),
+ url('./assets/clubhouse-dusk.webp') center/cover;
+}
+#home .home-actions{align-self:center;padding:0;width:100%;max-width:none}
+#home .club-title{display:block;margin:0 0 clamp(15px,3.8vh,44px)}
+.club-signature{display:flex;align-items:center;gap:13px}
+#home .club-signature img{width:40px;height:40px;object-fit:contain}
+#home .club-signature span{font:650 10px 'DM Sans',sans-serif;letter-spacing:.27em;text-transform:uppercase;color:#cedcdb}
+#home h1{font:500 clamp(48px,5.6vw,88px)/1.03 'DM Sans',sans-serif;letter-spacing:-.073em;color:#f0f4ed;margin:11px 0 0}
+#home button{font-family:'DM Sans',sans-serif;cursor:pointer}
+#home .home-actions button{
+ isolation:isolate;overflow:hidden;position:relative;border-radius:13px;
+ transition:transform .22s ease,background-color .22s ease,border-color .22s ease,box-shadow .22s ease;
+}
+#home .home-actions button:before{
+ content:'';position:absolute;inset:0;pointer-events:none;z-index:-1;opacity:0;
+ background:radial-gradient(190px circle at var(--glow-x,50%) var(--glow-y,50%),#e2fff124,transparent);
+ transition:opacity .22s ease
+}
+#home #heroPlay{
+ display:grid;align-content:center;justify-content:start;gap:4px;padding:19px 28px;min-height:clamp(88px,15vh,138px);
+ background:linear-gradient(110deg,#cfebd9,#acd6c8 74%,#9bc7c1);
+ border:1px solid #d7efde;color:#18352e;box-shadow:0 10px 28px #0618212b;
+}
+#home #heroPlay[hidden]{display:none}
+#home .round-feature strong{font:600 clamp(30px,3.1vw,49px)/1.04 'DM Sans',sans-serif;letter-spacing:-.065em}
+#home .round-feature span{display:flex;align-items:center;gap:8px;margin:0;font-size:12px;font-weight:600;color:#35554d}
+.round-feature i{width:3px;height:3px;border-radius:50%;background:currentColor}
+#home .play-arrow{right:24px;bottom:50%;transform:translateY(50%);width:44px;height:44px;border-radius:50%;background:#244e43;color:#effaef;transition:translate .22s ease}
+#home .play-arrow:after{content:'→';border:0;margin:0;font:24px/1 Arial}
+#home .multiplayer,#home .club-tiles button,#home .party-menu,#home .golfer-tag{
+ background:linear-gradient(115deg,#21333edd,#1c2c37ed);border:1px solid #8faca842;color:#edf3ef;
+}
+#home .multiplayer{display:flex;align-items:center;padding:15px 20px;margin:10px 0 0;font-size:18px;font-weight:550;letter-spacing:-.025em}
+#home .multiplayer span{color:#c2d6cf;font-size:12px;font-weight:500}
+#home .club-tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+#home .club-tiles button{display:flex;gap:13px;align-items:center;padding:15px 17px;font-size:15px;font-weight:540;letter-spacing:-.02em;min-height:54px}
+.tile-icon{display:inline-block;position:relative;width:22px;height:23px;flex:0 0 22px;color:#bdd9ce}
+.tile-icon:before,.tile-icon:after{content:'';display:block;position:absolute;box-sizing:border-box}
+.player:before{width:8px;height:8px;border:1.5px solid;border-radius:100%;left:7px;top:2px}
+.player:after{width:18px;height:9px;left:2px;bottom:2px;border:1.5px solid;border-radius:9px 9px 3px 3px}
+.locker:before{inset:1px 4px;border:1.5px solid;border-radius:3px}
+.locker:after{width:7px;height:4px;border-block:1px solid;left:8px;top:6px}
+.shop:before{inset:8px 3px 2px;border:1.5px solid;border-radius:2px}
+.shop:after{inset:2px 7px 11px;border:1.5px solid;border-radius:6px 6px 0 0}
+.range:before{height:19px;left:5px;top:2px;border-left:1.5px solid}
+.range:after{left:6px;top:3px;width:12px;height:9px;background:currentColor;clip-path:polygon(0 0,100% 28%,0 100%)}
+#home button:focus-visible,body:has(#home.active) :is(#bottomNav,#topbar) button:focus-visible{outline:2px solid #d7f6de;outline-offset:3px}
+@media(hover:hover){
+ #home .home-actions button:hover{transform:translateY(-2px);border-color:#b1d5c5;box-shadow:0 6px 18px #09192255}
+ #home .home-actions button:hover:before{opacity:1}
+ #home #heroPlay:hover .play-arrow{translate:3px 0}
+}
+#home .home-actions button:active{transform:translateY(1px)}
+#home .party-menu{z-index:2;top:1%;right:0;gap:12px;border-radius:30px;padding:4px 4px 4px 14px}
+#home .party-menu span{font-size:10px;color:#c9d9d4;letter-spacing:.12em}
+#home .party-menu button{border-radius:24px;background:#344c50;border:1px solid #678080;color:#eef7f4;transition:background .2s}
+#home .party-menu button:hover{background:#456367}
+#home .golfer-tag{border-radius:9px;padding:9px 20px;box-shadow:0 4px 18px #0f20263d}
+#home .golfer-tag small{color:#b3d6c9;letter-spacing:.16em}
+body:has(#home.active) #topbar{background:#13212be6;border-color:#bcd3cf26;height:64px;padding:0 4vw}
+body:has(#home.active) #topbar .smallbtn{background:transparent;border:1px solid #9db8b332;border-radius:18px;padding:8px 13px;color:#e2eae5;transition:background .22s}
+body:has(#home.active) #topbar .smallbtn:hover{background:#32474c}
+body:has(#home.active) #bottomNav{width:max-content;max-width:96%;height:52px;bottom:16px;left:50%;right:auto;transform:translateX(-50%);padding:4px;gap:2px;background:#16252eec;border:1px solid #899e9c4f;border-radius:18px;align-items:stretch}
+body:has(#home.active) #bottomNav button{min-width:0;flex:auto;flex-direction:row;align-items:center;justify-content:center;white-space:nowrap;gap:7px;padding:0 15px;border:0;border-radius:13px;color:#c8d7d4;transition:background .2s,color .2s}
+body:has(#home.active) #bottomNav button span{font-size:16px}
+body:has(#home.active) #bottomNav button:is(.selected,:hover){background:#365049;color:#eaf7ed}
+@media(max-height:620px) and (min-width:761px){
+ #home.active{padding-top:70px;padding-bottom:72px}
+ #home h1{font-size:45px;margin:4px 0}#home .club-title{margin-bottom:10px}
+ #home .club-signature img{width:26px;height:26px}#home #heroPlay{min-height:74px}
+ #home .club-tiles button{padding:9px 14px;min-height:42px}
+}
+@media(max-width:760px){
+ #home.active{inset:0;grid-template-columns:1fr;grid-template-rows:minmax(250px,40vh) auto;padding:68px 6vw 86px;gap:0}
+ #home .lobby-stage{grid-row:1}#home .home-actions{grid-row:2}#home h1{font-size:46px}
+ body:has(#home.active) #bottomNav button{padding:0 6px;font-size:8px}
+ body:has(#home.active) #topbar .smallbtn{padding:6px 5px}
+}
+@media(prefers-reduced-motion:reduce){
+ #home *,body:has(#home.active) :is(#bottomNav,#topbar) button{transition:none!important}
+ #home .home-actions button:hover,#home .home-actions button:active{transform:none}
+}

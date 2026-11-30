@@ -5,18 +5,34 @@ export class Clubhouse {
  constructor(local,stage,finish){
   this.local=local;this.stage=stage;this.finish=finish;
   this.scene=new T.Scene();this.camera=new T.PerspectiveCamera(33,1,.1,30);
-  this.scene.add(new T.HemisphereLight(0xf1f5ff,0x867c71,1.38));
-  const key=new T.DirectionalLight(0xffead4,2.25);key.position.set(-2,4,4);this.scene.add(key);
-  const rim=new T.DirectionalLight(0xffeacb,1.35);rim.position.set(2,2,-2);this.scene.add(rim);
+  this.scene.add(new T.HemisphereLight(0xe2eefb,0x746b68,1.48));
+  const key=new T.DirectionalLight(0xffe4cd,2.05);key.position.set(-2,4,4);this.scene.add(key);
+  const rim=new T.DirectionalLight(0xb6dcef,1.65);rim.position.set(2,2,-2);this.scene.add(rim);
   for(const [i,x,z] of [[0,0,0],[1,.79,-.95]]){
-   const mat=new T.MeshStandardMaterial({color:i?0x31483b:0x456144,roughness:.83});
+   const mat=new T.MeshStandardMaterial({color:i?0x343e40:0x3c484b,roughness:.83});
    const plinth=new T.Mesh(new T.CylinderGeometry(.65,.67,.065,80),mat);
    plinth.position.set(x,-.04,z);this.scene.add(plinth);
-   const band=new T.Mesh(new T.TorusGeometry(.635,.006,8,80),new T.MeshBasicMaterial({color:0xc4b282}));
+   const band=new T.Mesh(new T.TorusGeometry(.635,.006,8,80),new T.MeshBasicMaterial({color:0xaacbc2}));
    band.rotation.x=Math.PI/2;plinth.add(band);band.position.y=.033;
+   const ticks=[];
+   for(let n=0;n<64;n++){
+    const a=n*Math.PI/32,r=n%8===0?.571:.594;
+    ticks.push(r*Math.sin(a),.034,r*Math.cos(a),.61*Math.sin(a),.034,.61*Math.cos(a));
+   }
+   const etching=new T.BufferGeometry();
+   etching.setAttribute('position',new T.Float32BufferAttribute(ticks,3));
+   plinth.add(new T.LineSegments(etching,new T.LineBasicMaterial({color:0x91a9a5,transparent:true,opacity:.48})));
    if(i)this.secondPad=plinth;
   }
   this.secondPad.visible=false;
+  const actions=stage.parentElement.querySelector('.home-actions');
+  actions.addEventListener('pointermove',e=>{
+   const card=e.target.closest('button');
+   if(!card||e.pointerType!=='mouse')return;
+   const rect=card.getBoundingClientRect();
+   card.style.setProperty('--glow-x',(e.clientX-rect.left)+'px');
+   card.style.setProperty('--glow-y',(e.clientY-rect.top)+'px');
+  });
  }
  enter(){
   this.scene.add(this.local.root);this.local.stanceGround=null;this.local.setVisible(true);
@@ -40,9 +56,11 @@ export class Clubhouse {
  }
  draw(renderer,dt){
   const idle=this.local.actions.get('idle');
-  this.local.root.visible=!!idle;
+
   if(idle&&!idle.isRunning())this.local.animate('idle',true);
   this.local.update(dt);this.remote?.update(dt);
+  if(idle&&idle.time>=.18)this.readyModel=this.local.model;
+  this.local.root.visible=!!this.local.model&&this.readyModel===this.local.model;
   const w=this.stage.clientWidth,h=this.stage.clientHeight;if(!w||!h)return;
   const cam=this.camera;cam.aspect=w/h;cam.updateProjectionMatrix();
   const center=this.secondPad.visible?.28:0;
