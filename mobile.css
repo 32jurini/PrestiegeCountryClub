@@ -1,0 +1,43 @@
+#touchPlay,#installClub[hidden],#installHelp[hidden]{display:none}
+#installClub{float:right;position:relative;z-index:1}
+#installHelp{clear:both;max-width:32em;color:#fff2d6}
+@media(any-pointer:coarse){
+ #playing{touch-action:none;user-select:none;-webkit-user-select:none}
+ #playing button{touch-action:manipulation}
+ #playing .game-top{inset:max(6px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) auto max(8px,env(safe-area-inset-left));gap:4px}
+ .game-top .glass,.game-top .hole-brand,.game-top .hole-stat{padding:6px 8px;min-width:0}
+ .hole-brand strong{font-size:clamp(13px,2.8vw,20px)}.game-top .hole-stat{gap:6px}
+ #playing .game-banner{top:58px;font-size:10px;letter-spacing:1px;max-width:88%;text-align:center;white-space:normal;padding:5px 10px}
+ #playing .game-footer,#playing .shot-indicator{display:none}
+ #playing .game-bottom{left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));bottom:calc(58px + env(safe-area-inset-bottom));display:flex;justify-content:space-between;align-items:end}
+ #playing .swing-zone{order:2;width:min(45vw,265px);padding:6px 9px}
+ #playing .swing-title b{font-size:16px}
+ #playing .wind-box{display:none}
+ #playing .aim-panel{display:flex;gap:5px;padding:4px 6px;align-items:center}
+ #playing .aim-panel small{display:none}
+ #playing .aim-panel .glass{min-height:36px}
+ #playing #openBag{min-height:36px;margin:4px 0;padding:4px 12px}
+ #playing .iron-shape{display:flex;gap:2px}
+ #playing .iron-shape[hidden]{display:none}
+ #playing .iron-shape button{flex:1;min-width:0;min-height:30px;padding:1px;font-size:9px}
+ #touchPlay{position:absolute;display:flex;justify-content:space-between;align-items:end;left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));bottom:calc(7px + env(safe-area-inset-bottom))}
+ #touchPlay button,#playing #cartControls button{pointer-events:auto;touch-action:none;min-height:46px;min-width:46px}
+ #touchSwing{border:1px solid #f6dc99;background:#ead2a0;color:#162d22;font:700 16px 'DM Sans',sans-serif;min-width:145px!important;border-radius:5px}
+ #touchSwing:active{background:#fff0ca}
+ .at-bag #touchPlay,.watching-golf #touchPlay,.cart-ride #touchPlay,.cart-ride #playing .game-bottom{display:none}
+ body.cart-ride:not(.cart-passenger) #cartControls{left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));bottom:calc(7px + env(safe-area-inset-bottom));transform:none;pointer-events:none}
+ #cartControls [data-cart="KeyW"]{order:3;margin-left:auto;background:#ead2a0;color:#172d21}
+ #bagContents{position:absolute;right:max(8px,env(safe-area-inset-right));top:20%;bottom:64px;width:min(39vw,230px);overflow:auto;touch-action:pan-y;pointer-events:auto;display:grid;grid-template-columns:repeat(3,1fr);align-content:start;gap:4px}
+ #bagContents button{position:static;transform:none;min-height:44px;font-size:15px}
+ #playing:has(#bagPanel:not([hidden])){touch-action:pan-y}
+ #playing #closeBag{min-height:44px;bottom:8px}
+ #playing .modal>div,.coach-panel{max-height:90dvh;overflow-y:auto;touch-action:pan-y}
+ @media(max-height:520px){
+  #playing .hole-brand small{font-size:8px}.game-top .hole-stat span{font-size:10px}
+  #playing .game-banner{top:48px}
+  #home.active{grid-template-columns:1fr 1fr;grid-template-rows:auto;inset:54px 0 52px;align-items:start}
+  #home .lobby-stage{grid-row:1;grid-column:2;height:100%;min-height:175px}
+  #home .home-actions{grid-row:1;grid-column:1;padding:6px 0}
+  #playing .modal>div{padding:12px}#roundTitle{font-size:30px}
+ }
+}

@@ -1,0 +1,9 @@
+{
+  "id": "./", "name": "Prestiege Country Club", "short_name": "Prestiege",
+  "start_url": "./", "scope": "./", "display": "standalone", "orientation": "landscape",
+  "theme_color": "#081713", "background_color": "#081713",
+  "icons": [
+    {"src":"assets/app-192.png","sizes":"192x192","type":"image/png","purpose":"any"},
+    {"src":"assets/app-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}
+  ]
+}
