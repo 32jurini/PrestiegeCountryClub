@@ -53,7 +53,7 @@ body:has(#home.active){background:#111c24}
 .shop:after{inset:2px 7px 11px;border:1.5px solid;border-radius:6px 6px 0 0}
 .range:before{height:19px;left:5px;top:2px;border-left:1.5px solid}
 .range:after{left:6px;top:3px;width:12px;height:9px;background:currentColor;clip-path:polygon(0 0,100% 28%,0 100%)}
-#home button:focus-visible,body:has(#home.active) :is(#bottomNav,#topbar) button:focus-visible{outline:2px solid #d7f6de;outline-offset:3px}
+#home button:focus-visible,#bottomNav button:focus-visible,body:has(#home.active) #topbar button:focus-visible{outline:2px solid #d7f6de;outline-offset:3px}
 @media(hover:hover){
  #home .home-actions button:hover{transform:translateY(-2px);border-color:#b1d5c5;box-shadow:0 6px 18px #09192255}
  #home .home-actions button:hover:before{opacity:1}
@@ -69,10 +69,10 @@ body:has(#home.active){background:#111c24}
 body:has(#home.active) #topbar{background:#13212be6;border-color:#bcd3cf26;height:64px;padding:0 4vw}
 body:has(#home.active) #topbar .smallbtn{background:transparent;border:1px solid #9db8b332;border-radius:18px;padding:8px 13px;color:#e2eae5;transition:background .22s}
 body:has(#home.active) #topbar .smallbtn:hover{background:#32474c}
-body:has(#home.active) #bottomNav{width:max-content;max-width:96%;height:52px;bottom:16px;left:50%;right:auto;transform:translateX(-50%);padding:4px;gap:2px;background:#16252eec;border:1px solid #899e9c4f;border-radius:18px;align-items:stretch}
-body:has(#home.active) #bottomNav button{min-width:0;flex:auto;flex-direction:row;align-items:center;justify-content:center;white-space:nowrap;gap:7px;padding:0 15px;border:0;border-radius:13px;color:#c8d7d4;transition:background .2s,color .2s}
-body:has(#home.active) #bottomNav button span{font-size:16px}
-body:has(#home.active) #bottomNav button:is(.selected,:hover){background:#365049;color:#eaf7ed}
+#bottomNav{width:max-content;max-width:96%;height:52px;bottom:16px;left:50%;right:auto;transform:translateX(-50%);padding:4px;gap:2px;background:#16252eec;border:1px solid #899e9c4f;border-radius:18px;align-items:stretch}
+#bottomNav button{min-width:0;flex:auto;flex-direction:row;align-items:center;justify-content:center;white-space:nowrap;gap:7px;padding:0 15px;border:0;border-radius:13px;color:#c8d7d4;transition:background .2s,color .2s}
+#bottomNav button span{font-size:16px}
+#bottomNav button:is(.selected,:hover){background:#365049;color:#eaf7ed}
 @media(max-height:620px) and (min-width:761px){
  #home.active{padding-top:70px;padding-bottom:72px}
  #home h1{font-size:45px;margin:4px 0}#home .club-title{margin-bottom:10px}
@@ -82,10 +82,10 @@ body:has(#home.active) #bottomNav button:is(.selected,:hover){background:#365049
 @media(max-width:760px){
  #home.active{inset:0;grid-template-columns:1fr;grid-template-rows:minmax(250px,40vh) auto;padding:68px 6vw 86px;gap:0}
  #home .lobby-stage{grid-row:1}#home .home-actions{grid-row:2}#home h1{font-size:46px}
- body:has(#home.active) #bottomNav button{padding:0 6px;font-size:8px}
+ #bottomNav button{padding:0 6px;font-size:8px}
  body:has(#home.active) #topbar .smallbtn{padding:6px 5px}
 }
 @media(prefers-reduced-motion:reduce){
- #home *,body:has(#home.active) :is(#bottomNav,#topbar) button{transition:none!important}
+ #home *,#bottomNav button,body:has(#home.active) #topbar button{transition:none!important}
  #home .home-actions button:hover,#home .home-actions button:active{transform:none}
 }
