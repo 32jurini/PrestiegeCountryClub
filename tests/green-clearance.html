@@ -3,7 +3,7 @@
 <pre id="result">Checking all course layouts…</pre>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
 <script type="module">
-import {COURSES,World} from '../js/world.js?v=tour72';
+import {COURSES,World} from '../js/world.js?v=outfitter1';
 const result=document.getElementById('result');
 try{
  let holes=0,checks=0;
@@ -22,7 +22,7 @@ try{
    holes++;
   }
  }
- if(holes!==72)throw Error('Expected 72 holes; checked '+holes);
+ if(holes!==108)throw Error('Expected 108 holes; checked '+holes);
  result.textContent='PASS — '+checks+' probes across '+holes+' greens and collars.';
 }catch(error){result.textContent='FAIL — '+error.message;throw error}
 </script></html>
