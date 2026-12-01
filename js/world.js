@@ -1,10 +1,11 @@
+import {desertScenery} from './desert.js';
 import {protectGreens} from './green-layout.js';
-import {finishes,mow,ridgeBackdrop,plantMargins,terrainFinish,teeBoard} from './course-finish.js';
+import {finishes,mow,ridgeBackdrop,plantMargins,terrainFinish,teeBoard} from './course-finish.js?v=outfitter1';
 import {waterMaterial,coastalBank,shoreX} from './water.js?v=rockpath1';
 import {landscape,fairwayCollar,sandFinish,cartPath} from './course-landscape.js?v=rockpath1';
 import {TreeContact} from './tree-contact.js';
 import {plantTrees,horizon,detailSurface,frameHole,cutBunkers} from './course-detail.js?v=rockpath1';
-import {extendCourses} from './full-round.js';
+import {extendCourses} from './full-round.js?v=outfitter1';
 import * as THREE from 'three';
 export const COURSES={royal:{name:'THE ROYAL CLASSIC',type:'parkland',sky:0x93bed0,fog:0xb4c5a7,grass:0x507849,rough:0x3e6140,fairway:0x7aa65e,trees:0x254b2b,wind:3,holes:[
  {"name":"Orchard Bend","par":4,"hint":"Favor the left landing area to open the turn.","route":[[0,0,10,0],[55,-13,20,0],[118,-37,16,0],[184,8,9,0]],"green":[11,10],"sand":[[-12,112,9,12],[0,174,5,4]],"water":[]},
@@ -25,6 +26,8 @@ misty:{name:'MISTY PINNACLE',type:'mountain',sky:0xa0b0b6,fog:0xaebdc1,grass:0x4
 {name:'Alpine Saddle',par:3,hint:'Play a controlled 9 iron downhill to the sheltered green.',route:[[0,0,10,24],[12,0,12,24],[50,-5,15,17],[78,-9,12,12],[92,-9,10,12]],green:[10,9],sand:[],water:[]},
 {name:'Granite Pass',par:4,hint:'Follow the narrow ridge and aim for the shelf below the peak.',route:[[0,0,10,22],[65,-15,14,25],[130,10,12,20],[195,20,8,16]],green:[9,10],sand:[[24,130,5,7]],water:[]}
 ]}};
+COURSES.dunes={name:'THE DUNES',type:'duneland',sky:0xb6d3da,fog:0xe0c79b,grass:0xd8b582,fairway:0x718941,trees:0x66754b,wind:9,holes:[]};
+COURSES.mesa={name:'RED MESA CANYON',type:'canyon',sky:0xa7c6dc,fog:0xc99b83,grass:0xb9896c,fairway:0x657e48,trees:0x586c47,wind:7,holes:[]};
 extendCourses(COURSES);
 protectGreens(COURSES);
 COURSES.range={...COURSES.royal,name:'DRIVING RANGE',wind:0,holes:[{
@@ -69,6 +72,8 @@ export class World{
    (38+17*Math.sin(z*.024+x*.019)+11*Math.cos(x*.051-z*.013)):0;
   const phase=this.holeIndex*1.71,shoulder=THREE.MathUtils.smoothstep(edge,5,51);
   let landform=0;
+  if(this.current==='dunes')landform=shoulder*(8+5*Math.sin(.058*x+.033*z+phase)+3*Math.cos(.09*z-.045*x));
+  if(this.current==='mesa')landform=shoulder*(10+8*Math.sin(.030*x-.021*z+phase));
   if(this.current==='summit')landform=shoulder*(8+4.8*Math.sin(.031*z+.023*x+phase)+3.6*Math.cos(.034*x-phase));
   if(this.current==='ocean'&&x<28)landform=shoulder*(1.3+1.1*Math.cos(x*.21-z*.065+phase));
   return landform+ridge+hills-sandDepth+ this.station(z,3)+.5*Math.sin(x*.053)*Math.sin(z*.025)+.26*Math.sin(z*.049+x*.017)}
@@ -167,7 +172,10 @@ export class World{
   sea.geometry.computeVertexNormals();sea.castShadow=false;coastalBank(this,this.waterClock);
  }
  if(name!=='range')cartPath(this);
- const planting=landscape(this);
+ const desert=name==='dunes'||name==='mesa';
+ this.animateWildlife=null;
+ const planting=desert?null:landscape(this);
+ if(desert)this.animateWildlife=desertScenery(this,name==='mesa');
  this.flag=new THREE.Group();const pole=this.mesh(new THREE.CylinderGeometry(.035,.045,5,8),this.mat(0xf1f1df),this.flag);pole.position.y=2.5;const flagMaterial=this.mat(name==='ocean'?0xf3cd73:name==='misty'?0xe78968:0xd8bb71);
  flagMaterial.side=THREE.DoubleSide;
  flagMaterial.onBeforeCompile=shader=>{
@@ -178,9 +186,9 @@ export class World{
  const cloth=this.mesh(new THREE.PlaneGeometry(1.55,.78,14,5),flagMaterial,this.flag);
  cloth.position.set(.79,4.49,0);cloth.castShadow=false;
  this.flag.position.copy(this.holePosition);this.root.add(this.flag);
- plantTrees(this,planting.trees,planting.species);
+ if(planting)plantTrees(this,planting.trees,planting.species);
  if(name==='range')this.rangeTargets();else frameHole(this);
- horizon(this);ridgeBackdrop(this);plantMargins(this);teeBoard(this);
+ horizon(this);ridgeBackdrop(this);if(!desert)plantMargins(this);teeBoard(this);
  for(const x of [-2.2,2.2]){
   const marker=this.mesh(new THREE.SphereGeometry(.16,14,8),this.mat(0xeee9d9));
   marker.position.set(x,this.groundHeight(x,70)+.15,70);marker.scale.y=.7;

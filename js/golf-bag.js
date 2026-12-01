@@ -40,5 +40,12 @@ export function buildBag(){
   shaft.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),axis.normalize());
   head.userData.club=id;head.userData.shaft=shaft;head.userData.restY=top;head.userData.shaftY=shaft.position.y;heads.push(head);
  });
+ shell.name='bagShell';
+ for(const side of [-1,1]){
+  const leg=mesh(new T.CylinderGeometry(.012,.009,.78,8),steel,side*.21,.37,-.18);
+  leg.rotation.set(.38,0,side*.23);leg.name='standLeg';leg.visible=false;
+  const pouch=mesh(new T.SphereGeometry(1,18,12),trim,side*.19,.41,-.015);
+  pouch.scale.set(.135,.32,.16);pouch.name='staffPocket';pouch.visible=false;
+ }
  bag.visible=false;return {bag,heads};
 }

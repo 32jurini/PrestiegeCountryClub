@@ -1,6 +1,28 @@
 // Each row sets par, tee-to-green length, two landing centers, pin offset,
 // mid-hole rise and green elevation relative to the tee (in course units).
 const layouts = {
+ dunes:[
+  ['Sagebrush Gate',4,198,-12,-26,-17,1,2],['Sandglass',3,91,2,9,14,-1,-2],
+  ['Caravan Trail',5,281,22,46,8,2,1],['Copper Wash',4,204,14,-8,-26,-2,0],
+  ['Mirage Bend',4,219,-18,-43,-21,1,3],['Needle Eye',3,103,-4,-11,-15,0,2],
+  ['Ocotillo Run',5,289,-29,-12,27,4,1],['Wind Comb',4,183,11,25,37,2,-1],
+  ['Oasis Turn',4,214,21,34,4,1,2],['Coyote Tracks',4,202,-13,11,26,0,-2],
+  ['Crescent Dune',5,276,28,49,13,3,4],['Amber Bowl',3,88,3,12,17,1,-2],
+  ['Caliche Flats',4,224,-10,-36,-44,1,0],['Salt Pan',4,195,17,31,12,-1,1],
+  ['Jackrabbit',3,110,-4,-8,-14,0,3],['Sirocco',5,298,-28,-52,-18,4,2],
+  ['Palm Well',4,188,8,-14,-31,-2,0],['Last Light',4,218,19,40,9,3,2]
+ ],
+ mesa:[
+  ['Canyon Rim',4,203,15,38,22,-5,-7],['The Notch',3,96,-4,-10,-18,-4,-9],
+  ['Red Staircase',5,278,-21,-47,-14,6,11],['Painted Bluff',4,216,20,42,5,4,7],
+  ['Switchback Wash',4,192,-16,8,31,-4,-8],['Mesa Window',3,84,1,9,12,1,4],
+  ['Juniper Shelf',4,209,-12,-30,-42,5,8],['Eagle Pass',5,293,31,14,-27,-5,-10],
+  ['Split Butte',4,196,16,34,18,4,1],['Horseshoe',5,282,-29,-49,-8,7,4],
+  ['Chimney Rock',3,99,5,10,17,-3,-6],['Ochre Ridge',4,222,14,-6,-31,4,9],
+  ['Fossil Creek',4,184,-11,-29,-16,-6,-4],['Table Mountain',4,211,17,37,43,6,10],
+  ['Echo Drop',3,112,-4,-10,-17,-6,-13],['The Narrows',5,287,23,48,14,4,7],
+  ['Hawk Ledge',4,199,-15,-37,-40,-2,4],['Vermilion Gate',4,225,-19,12,32,-4,-7]
+ ],
  royal: [
   ['Elm Avenue',4,204,-12,-24,-10,1,2], ['Mill Pond',3,96,4,6,11,0,-1],
   ['Fox Run',5,278,29,47,5,3,1], ['Old Quarry',4,195,-20,-42,-36,-1,2],
@@ -46,7 +68,7 @@ const layouts = {
 export function extendCourses(courses) {
  for (const [course, rows] of Object.entries(layouts)) {
   rows.forEach(([name,par,length,first,bend,pin,rise,finish], i) => {
-   const tee = course==='misty'?24:course==='summit'?12:2;
+   const tee = course==='mesa'?14:course==='misty'?24:course==='summit'?12:2;
    const side = i%2===0?1:-1;
    const landing = Math.round(length*(par===5?.42:.34));
    const corner = Math.round(length*(par===3?.63:.72));
@@ -56,6 +78,8 @@ export function extendCourses(courses) {
    const sand = [[pin+side*(green[0]+4),length-5,4,6+i%3]];
    if(par>3)sand.push([first-side*(12+i%4),landing,5+i%3,8+i%5]);
    const water = [];
+   if(course==='dunes'&&[8,16].includes(i))water.push([first+side*20,landing+9,10,13]);
+   if(course==='mesa'&&par>3)sand.push([bend+side*10,corner,5,14]);
    if(course==='ocean')water.push([bend+side*19,corner,11+i%4,13+i%7]);
    if(course==='royal'&&(i===1||i===7))water.push([first-14,landing+4,7,9]);
    const hint = par===3?'Aim for the center of the green. The bunker guards the '+(side>0?'right':'left')+' side.':

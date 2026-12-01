@@ -1,6 +1,8 @@
 import * as T from 'three';
 
 export const finishes={
+ dunes:{rough:0xd7b588,green:0xa3b77b,collar:0x839647,sand:0xe8ce9c,cut:6,ridge:0xbc9064},
+ mesa:{rough:0xc58c6b,green:0x9fb27a,collar:0x758b51,sand:0xcb9974,cut:4.9,ridge:0x9d6d58},
  royal:{rough:0x93a66e,green:0x95b276,collar:0x779951,sand:0xe0cfaa,cut:5.1,ridge:0x62724e},
  ocean:{rough:0xb4ad82,green:0x94aa78,collar:0x819569,sand:0xdfc99e,cut:4.3,ridge:0x748877},
  summit:{rough:0x8e9b7c,green:0x8dae7d,collar:0x698a63,sand:0xc9c0a8,cut:5.6,ridge:0x596e77},
@@ -96,7 +98,10 @@ export function terrainFinish(material,course){
   prev(s);
   s.vertexShader='varying float slopeY;\n'+s.vertexShader.replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\n slopeY=normal.y;');
   const geology=course==='misty'||course==='summit';
-  const region=geology?`
+  const region=course==='dunes'||course==='mesa'?`
+   float ripple=.5+.5*sin(coursePoint.x*3.2+coursePoint.z*1.2+.6*sin(coursePoint.z*.25));
+   diffuseColor.rgb=mix(vec3(.58,.38,.185),vec3(.81,.61,.34),.4*mottle+.25*ripple);
+   ${course==='mesa'?'diffuseColor.rgb*=vec3(.92,.72,.62);':''}`:geology?`
    float exposure=smoothstep(.035,.19,1.-slopeY)*smoothstep(3.,16.,coursePoint.y)+.14*smoothstep(21.,40.,coursePoint.y);
    float strata=.5+.5*sin(coursePoint.y*2.35+coursePoint.x*.25+2.*sin(coursePoint.z*.08));
    vec3 rock=mix(vec3(.13,.14,.14),vec3(.32,.30,.28),strata*.47+mottle*.48);
@@ -115,7 +120,7 @@ export function teeBoard(world){
  if(!finishes[world.current])return;
  const canvas=document.createElement('canvas');canvas.width=512;canvas.height=384;
  const ctx=canvas.getContext('2d'),hole=world.hole,last=hole.route.at(-1);
- const colors={royal:'#233f33',ocean:'#244755',summit:'#283d3b',misty:'#493f48'};
+ const colors={dunes:'#886638',mesa:'#864e3e',royal:'#233f33',ocean:'#244755',summit:'#283d3b',misty:'#493f48'};
  ctx.fillStyle=colors[world.current];ctx.fillRect(0,0,512,384);
  ctx.strokeStyle='#afaa87';ctx.lineWidth=3;ctx.strokeRect(10,10,492,364);
  ctx.fillStyle='#f8f1dd';ctx.font='bold 76px Georgia';ctx.fillText(String(world.holeIndex+1).padStart(2,'0'),34,99);

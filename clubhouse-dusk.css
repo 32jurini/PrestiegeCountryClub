@@ -150,3 +150,12 @@ body:not(.is-playing) .grain{background:linear-gradient(105deg,#101e2bed,#233d4a
 }
 #scorecard caption{color:var(--cream)}
 #scorecard th,#scorecard td{border-color:var(--line)}
+
+.course-visual.dunes{background:linear-gradient(180deg,#13212b70,transparent 55%),url('./assets/course/card-dunes.webp') center/cover}
+.course-visual.mesa{background:linear-gradient(180deg,#13212b70,transparent 55%),url('./assets/course/card-mesa.webp') center/cover}
+@media(min-width:900px){.course-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.swatch.cap{height:32px;border-radius:70% 70% 12% 18%;clip-path:polygon(0 76%,12% 59%,16% 34%,29% 12%,55% 6%,74% 19%,83% 49%,84% 65%,100% 79%,94% 89%,64% 84%,49% 91%,10% 91%);box-shadow:inset -8px -5px 8px #10212d66}
+.swatch.bag{margin-left:7px;width:29px;border-radius:7px 8px 5px 5px;border-top:5px solid #162733;transform:rotate(9deg);box-shadow:inset 6px -2px 0 #bdd1da42,4px 1px 0 #122732}
+.swatch.driver,.swatch.irons{background:linear-gradient(115deg,transparent 40%,#becbd5 41% 45%,transparent 46%);position:relative}
+.swatch.driver:after,.swatch.irons:after{content:"";position:absolute;bottom:0;left:11px;width:25px;height:13px;background:linear-gradient(145deg,#c1d3db,#334959 70%);border-radius:5px 60% 50% 40%}
+.swatch.irons:after{height:9px;border-radius:2px 6px 3px 5px;transform:rotate(-15deg)}

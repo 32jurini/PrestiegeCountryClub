@@ -1,14 +1,15 @@
 import {Match} from './match.js?v=sharedcart1';
-import {Clubhouse} from './clubhouse.js?v=dusk1';
+import {Clubhouse} from './clubhouse.js?v=outfitter1';
 import {poloTile} from './polo-patterns.js?v=playergear1';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {lightClubs} from './club-model.js?v=wedges1';
 import * as THREE from 'three';
-import {GolfGame} from './game.js?v=caddiestep1';
+import {GolfGame} from './game.js?v=outfitter1';
 import {SoundEngine} from './sound.js?v=strikefield';
-import {OnlineRoom} from './online.js?v=vote1';
+import {OnlineRoom} from './online.js?v=outfitter1';
 import {FriendsService,isOnline} from './friends.js?v=invite2';
-import {walletKey,wallet,catalog,itemById,award,buy,wear} from './locker.js?v=playergear1';
+import {apparelMark,fitEquipment} from "./pro-gear.js";
+import {walletKey,wallet,slots,catalog,itemById,award,buy,wear} from './locker.js?v=outfitter1';
 const $=id=>document.getElementById(id);
 const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'});renderer.localClippingEnabled=true;renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.6));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;$('viewport').appendChild(renderer.domElement);
 const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(54,innerWidth/innerHeight,.1,1100);const sun=new THREE.DirectionalLight(0xffe7c7,2.1);sun.position.set(-65,100,42);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-14;sun.shadow.camera.right=14;sun.shadow.camera.top=14;sun.shadow.camera.bottom=-14;sun.shadow.camera.near=.5;sun.shadow.camera.far=320;sun.shadow.normalBias=.009;sun.shadow.bias=-.00012;scene.add(sun.target);scene.add(sun);scene.add(new THREE.HemisphereLight(0xc3e8ff,0x55513e,1.25));
@@ -72,6 +73,8 @@ const palette=()=>({shirt:$('shirtColor').value,pants:$('pantsColor').value,hair
 function applyGear(){
  const {equipped}=wallet(),shirt=itemById(equipped.shirt),ball=itemById(equipped.ball);
  game.ball.material.color.set(ball.color);
+ fitEquipment(game,itemById(equipped.cap),ball,itemById(equipped.bag));
+ game.driverFactor=itemById(equipped.driver).factor||1;game.ironFactor=itemById(equipped.irons).factor||1;
  game.golfer.applyAppearance(palette());
  finishShirt(game.golfer,shirt.id);
 }
@@ -80,6 +83,8 @@ function finishShirt(actor,id){
  const fabric=actor.outfit?.shirt;
  if(!fabric||fabric.userData.finish===shirt.id)return;
  fabric.userData.finish=shirt.id;
+ if(shirt.brand){apparelMark(fabric,shirt.brand,false);return}
+ delete fabric.userData.brand;
  fabric.customProgramCacheKey=()=>shirt.pattern||'club-solid';
  fabric.onBeforeCompile=shader=>{
   if(!shirt.pattern)return;
@@ -99,8 +104,8 @@ function renderGear(){
  $('creditBalance').ariaLabel=state.credits+' credits. Open Store';
  for(const view of ['locker','store']){
   const list=$(view+'Items');list.replaceChildren();
-  for(const slot of ['shirt','ball']){
-   const heading=document.createElement('h3');heading.textContent=slot==='shirt'?'Polos':'Golf balls';list.append(heading);
+  for(const [slot,label] of Object.entries(slots)){
+   const heading=document.createElement('h3');heading.textContent=label;list.append(heading);
    for(const item of catalog.filter(i=>i.slot===slot)){
     const owned=state.owned.includes(item.id),wearing=state.equipped[slot]===item.id;
     if(view==='locker'?!owned:!item.price)continue;
@@ -116,7 +121,9 @@ function renderGear(){
      if(view==='locker')await wear(item.id);else await buy(item.id);
      renderGear();applyGear();$(view+'Status').textContent=item.name+(view==='locker'?' equipped.':' is in your Locker.');
     }catch(error){$(view+'Status').textContent=error.message}};
-    card.append(swatch,name,action);list.append(card);
+    card.append(swatch,name);
+    if(item.detail){const detail=document.createElement('small');detail.textContent=item.detail;card.append(detail)}
+    card.append(action);list.append(card);
    }
   }
  }
@@ -142,7 +149,7 @@ const onlinePanel=$('onlinePanel'),onlineStatus=$('onlineStatus'),onlineCode=$('
 let onlineActive=false,match=null;
 let friendsReady=false,connectingFriends=null,inviteTo=null;
 function playerCard(){
- return {name:friends.profile?.username||activeUser?.username||$('golferName').value||'Rookie',frame:$('golferFrame').value,colors:palette(),pattern:wallet().equipped.shirt};
+ return {name:friends.profile?.username||activeUser?.username||$('golferName').value||'Rookie',frame:$('golferFrame').value,colors:palette(),bag:wallet().equipped.bag,cap:wallet().equipped.cap,pattern:wallet().equipped.shirt};
 }
 function refreshTags(){
  const name=playerCard().name;
@@ -201,7 +208,7 @@ const room=new OnlineRoom({
  },
  onParty:(profile,joined)=>{
   const colors={};for(const key of Object.keys(palette()))if(/^#[0-9a-f]{6}$/i.test(profile.colors?.[key]))colors[key]=profile.colors[key];
-  lobby.member({name:room.remoteName,frame:profile.frame==='female'?'female':'male',colors,pattern:profile.pattern}).catch(showFriendsError);
+  lobby.member({name:room.remoteName,frame:profile.frame==='female'?'female':'male',colors,bag:profile.bag,cap:profile.cap,pattern:profile.pattern}).catch(showFriendsError);
   if(joined){joiningInvite=false;onlinePanel.classList.add('hidden');if(page!=='home')showPage('home');if(room.role==='host')friends.unhost().catch(showFriendsError)}
   renderFriends();
  },
@@ -305,6 +312,7 @@ function loop(){requestAnimationFrame(loop);const dt=Math.min(game.clock.getDelt
   const settings=course==='misty'?[-24,12,-64,0xffbb85,1.75]:course==='ocean'?[-48,34,16,0xffe4bc,2.15]:course==='summit'?[29,55,-38,0xfff2df,2.02]:[-39,43,27,0xffdfb3,2.08];
   sunOffset.set(settings[0],settings[1],settings[2]);sun.color.setHex(settings[3]);sun.intensity=settings[4];
  }
+ game.world.animateWildlife?.(game.world.waterClock.value);
  sun.target.position.copy(game.position);sun.position.copy(game.position).add(sunOffset);renderer.render(scene,camera)}window.addEventListener('resize',sizeCanvas);showPage('home');connectFriends().catch(()=>{});loop();
 window.dispatchEvent(new Event('pcc-game-ready'));
 (async()=>{$('loader').classList.add('hidden');const account=readAccount();if(account){activeUser=account;$('accountBtn').textContent=account.username.toUpperCase()}$('accountGate').classList.add('hidden');document.body.classList.remove('gated');refreshTags();try{await equip()}catch(e){console.warn('Golfer preview unavailable:',e);$('modelSource').textContent='MODEL WILL LOAD WHEN ASSETS ARE AVAILABLE'}})();

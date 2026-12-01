@@ -1,6 +1,6 @@
 // Peer-to-peer, private two-player rooms. PeerJS Cloud provides signaling only.
 // No account verification, server-side scoring, persistent matchmaking or reconnection yet.
-const courses = ['royal', 'ocean', 'summit', 'misty'];
+const courses = ['royal', 'ocean', 'summit', 'misty', 'dunes', 'mesa'];
 export class OnlineRoom {
  constructor({onStatus,onStart,onState,onDisconnect,onHosted,onParty,onVote,profile}) {
   this.onVote=onVote;this.ballot=null;

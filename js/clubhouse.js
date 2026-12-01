@@ -1,3 +1,5 @@
+import {apparelMark} from './pro-gear.js';
+import {itemById} from './locker.js?v=outfitter1';
 import * as T from 'three';
 import {Golfer} from './actors.js?v=portrait1';
 
@@ -50,7 +52,10 @@ export class Clubhouse {
   const remote=new Golfer(new T.Group());
   await remote.load(profile.frame);await remote.loadAllAnimations(['idle']);
   if(this.ticket!==ticket)return;
-  remote.applyAppearance(profile.colors);this.finish(remote,profile.pattern);
+  remote.applyAppearance(profile.colors);
+  remote.bagStyle=itemById(profile.bag)?.slot==='bag'?itemById(profile.bag):itemById('club-bag');
+  const cap=itemById(profile.cap),mat=remote.outfit?.mesh.material[7];
+  if(mat&&cap?.slot==='cap'){mat.color.set(cap.color);apparelMark(mat,cap.brand||'',true)}this.finish(remote,profile.pattern);
   remote.club.visible=false;remote.root.position.set(.79,0,-.95);remote.root.rotation.y=-.22;
   this.scene.add(remote.root);this.remote=remote;
  }

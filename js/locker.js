@@ -1,6 +1,22 @@
 // The clubhouse supports one local member per browser, including guest play before registration.
 export const walletKey='prestiege-club-wallet-v1';
+export const slots={driver:'Drivers',irons:'Iron sets',cap:'Caps',bag:'Golf bags',shirt:'Polos',ball:'Golf balls'};
+const defaults={cap:'club-cap',bag:'club-bag',driver:'club-driver',irons:'club-irons',shirt:'custom',ball:'white'};
 export const catalog=[
+ {id:'club-cap',slot:'cap',name:'Club cap',price:0,color:'#213b45'},
+ {id:'nike-cap',slot:'cap',name:'Nike Dri-FIT Club cap',brand:'Nike',price:85,color:'#233449'},
+ {id:'adidas-cap',slot:'cap',name:'adidas Tour Snapback',brand:'adidas',price:85,color:'#e9e8df'},
+ {id:'victory',slot:'shirt',name:'Nike Victory polo',brand:'Nike',price:120},
+ {id:'ultimate365',slot:'shirt',name:'adidas Ultimate365 polo',brand:'adidas',price:120},
+ {id:'club-driver',slot:'driver',name:'Club driver',price:0},
+ {id:'velocity',slot:'driver',name:'Prestiege Velocity driver',price:260,factor:1.06,detail:'6% more ball speed on driver shots.'},
+ {id:'club-irons',slot:'irons',name:'Club irons',price:0},
+ {id:'forged',slot:'irons',name:'Prestiege Forged irons',price:220,factor:1.045,detail:'4.5% more ball speed with irons 3–9.'},
+ {id:'club-bag',slot:'bag',name:'Classic cart bag',price:0,color:'#202824'},
+ {id:'stand-bag',slot:'bag',name:'Alpine stand bag',price:145,color:'#397663'},
+ {id:'staff-bag',slot:'bag',name:'Midnight staff bag',price:175,color:'#283e67'},
+ {id:'prov1',slot:'ball',name:'Titleist Pro V1',stamp:'Titleist',line:'PRO V1',price:80,color:'#fffef8'},
+ {id:'chrome-soft',slot:'ball',name:'Callaway Chrome Soft',stamp:'Callaway',line:'CHROME SOFT',price:80,color:'#fffef2'},
  {id:'custom',slot:'shirt',name:'Creator polo',price:0,color:null},
  {id:'white',slot:'ball',name:'Classic white',price:0,color:'#f9f9f3'},
  {id:'links',slot:'shirt',name:'Links pinstripe',price:70,pattern:'pinstripe'},
@@ -37,7 +53,10 @@ export const itemById=id=>catalog.find(item=>item.id===id);
 export function wallet(){
  const raw=localStorage.getItem(walletKey);
  const state=raw?JSON.parse(raw):{credits:0,owned:['custom','white'],equipped:{shirt:'custom',ball:'white'},rounds:{}};
- for(const slot of ['shirt','ball']){
+ state.equipped??={};
+ for(const [slot,starter] of Object.entries(defaults)){
+  if(!state.owned.includes(starter))state.owned.push(starter);
+  if(!state.owned.includes(state.equipped[slot])||itemById(state.equipped[slot])?.slot!==slot)state.equipped[slot]=starter;
   const choice=localStorage.getItem(walletKey+'-'+slot);
   if(state.owned.includes(choice)&&itemById(choice)?.slot===slot)state.equipped[slot]=choice;
  }

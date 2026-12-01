@@ -1,11 +1,13 @@
+import {fitBag} from './pro-gear.js';
+import {itemById} from './locker.js?v=outfitter1';
 import * as T from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {clone} from 'three/addons/utils/SkeletonUtils.js';
-import {World} from './world.js?v=rockpath1';
+import {World} from './world.js?v=outfitter1';
 
 const v=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 const ease=t=>t*t*(3-2*t);
-const themes={royal:[44,10,0x194638],ocean:[54,-12,0x296474],summit:[52,15,0x343e37],misty:[61,-16,0x514754]};
+const themes={dunes:[56,-11,0x786c47],mesa:[64,16,0x854f3e],royal:[44,10,0x194638],ocean:[54,-12,0x296474],summit:[52,15,0x343e37],misty:[61,-16,0x514754]};
 
 function clip(world,plane){
  world.root.traverse(o=>{
@@ -121,7 +123,7 @@ function rider(actor,passenger,owned,caddie=false){
 function bagDisplay(source){
  const copy=source.isMesh?new T.Mesh(source.geometry,source.material):new T.Group();
  copy.position.copy(source.position);copy.quaternion.copy(source.quaternion);copy.scale.copy(source.scale);
- copy.castShadow=source.castShadow;copy.receiveShadow=source.receiveShadow;
+ copy.name=source.name;copy.visible=source.visible;copy.castShadow=source.castShadow;copy.receiveShadow=source.receiveShadow;
  for(const part of source.children)copy.add(bagDisplay(part));
  return copy;
 }
@@ -159,6 +161,11 @@ function cart(game,party){
  driver.seat.position.set(-.4,.83,-.42);passenger.seat.position.set(.4,.83,-.42);
  const bag=game.bag;game.showBagClubs(null);bag.visible=true;
  const bags=party?[guest?bagDisplay(bag):bag,guest?bag:bagDisplay(bag)]:[bag];
+ if(party){
+  const other=bags[guest?0:1],shell=other.getObjectByName('bagShell');
+  shell.material=shell.material.clone();owned.push(shell.material);
+  fitBag(other,remote.bagStyle||itemById('club-bag'));
+ }
  const handlers=party?[driver,passenger]:[passenger];
  box(0,.56,-1.23,1.4,.08,.5,0x313a34);
  root.add(...bags);game.scene.add(root);
