@@ -1,5 +1,3 @@
-// Peer-to-peer, private two-player rooms. PeerJS Cloud provides signaling only.
-// No account verification, server-side scoring, persistent matchmaking or reconnection yet.
 const courses = ['royal', 'ocean', 'summit', 'misty', 'dunes', 'mesa'];
 export class OnlineRoom {
  constructor({onStatus,onStart,onState,onDisconnect,onHosted,onParty,onVote,profile}) {
@@ -13,42 +11,46 @@ export class OnlineRoom {
   const module=await import('https://cdn.jsdelivr.net/npm/peerjs@1.5.5/+esm');
   return module.Peer||module.default;
  }
- cleanup(){this.ballot=null;clearTimeout(this.joinTimer);this.generation=(this.generation||0)+1;const c=this.connection,p=this.peer;this.connection=null;this.peer=null;this.connected=false;this.inMatch=false;this.remoteName='';this.role='';this.room='';c?.close();p?.destroy()}
+ get seats(){return Object.keys(this.members||{}).sort((a,b)=>this.order.indexOf(a)-this.order.indexOf(b))}
+ get remoteName(){return this.seats.filter(k=>k!==this.role).map(k=>this.members[k].name).join(', ')}
+ cleanup(){
+  const peer=this.peer;this.generation=(this.generation||0)+1;clearTimeout(this.joinTimer);
+  this.links=new Map();this.order=['host','guest','third','fourth'];this.members={};this.ballot=null;this.peer=null;this.connected=false;this.inMatch=false;this.role='';this.room='';peer?.destroy();
+ }
+ roster(joined=false){this.onRoster?.(this.members,joined);this.status(this.remoteName?'Lobby · '+this.seats.length+' golfers':'Lobby open')}
+ broadcast(data,except){for(const [seat,c] of this.links)if(seat!==except&&c.open)c.send(data)}
  beginVote(){
-  if(!this.connected||!this.remoteName||this.inMatch||this.ballot)return;
-  if(this.role==='guest'){this.send({type:'requestVote'});return}
-  const id=crypto.randomUUID();this.ballot={id,host:null,guest:null};
-  this.send({type:'ballot',id});this.onVote?.(this.ballot);
+  if(!this.connected||this.inMatch||this.ballot)return;
+  if(this.role!=='host'){this.send({type:'requestVote'});return}
+  this.ballot={id:crypto.randomUUID()};this.broadcast({type:'ballot',ballot:this.ballot});this.onVote?.(this.ballot);
  }
  vote(course){
-  if(!this.ballot||!courses.includes(course)||this.ballot[this.role])return;
-  this.ballot[this.role]=course;
-  this.send({type:'pick',id:this.ballot.id,course});
-  this.updateVote();
+  if(!courses.includes(course)||!this.ballot||this.ballot[this.role])return;
+  if(this.role!=='host'){this.send({type:'pick',id:this.ballot.id,course});return}
+  this.pick('host',course);
  }
- updateVote(){
-  const {host,guest,id}=this.ballot;
-  this.onVote?.(this.ballot);
-  if(this.role!=='host'||!host||!guest)return;
-  const course=host===guest?host:(Math.random()<.5?host:guest);
-  this.inMatch=true;this.ballot=null;
-  this.send({type:'start',id,course});this.onVote?.(null);this.onStart?.(course,this.remoteName);
+ pick(seat,course){
+  if(!this.ballot||this.ballot[seat]||!courses.includes(course))return;
+  this.ballot[seat]=course;this.broadcast({type:'ballot',ballot:this.ballot});this.onVote?.(this.ballot);
+  if(!this.seats.every(k=>this.ballot[k]))return;
+  const counts=courses.map(c=>this.seats.filter(k=>this.ballot[k]===c).length);
+  const top=courses.filter((c,i)=>counts[i]===Math.max(...counts));
+  const chosen=top[Math.floor(Math.random()*top.length)];this.broadcast({type:'start',course:chosen});this.launch(chosen);
  }
- cancelVote(){
-  if(!this.ballot||this.ballot[this.role])return;
-  this.send({type:'cancelVote',id:this.ballot.id});this.ballot=null;this.onVote?.(null);
- }
+ launch(c){this.inMatch=true;this.ballot=null;this.onVote?.(null);this.onStart?.(c,this.remoteName)}
+ cancelVote(){if(!this.ballot)return;if(this.role!=='host'){this.send({type:'cancelVote'});return}this.ballot=null;this.broadcast({type:'ballot',ballot:null});this.onVote?.(null)}
  close(){const active=!!this.peer;this.cleanup();if(active)this.onDisconnect?.();this.status('Disconnected')}
  async host(course,name){
-  this.cleanup();const generation=this.generation;this.role='host';this.course=course;this.name=name;
+  this.cleanup();const generation=this.generation;this.role='host';this.members.host=this.profile();this.course=course;this.name=name;
   this.room=Math.random().toString(36).slice(2,8).toUpperCase();
   this.status('Connecting to matchmaking server…');
   try{
    const Peer=await this.peerClass();if(generation!==this.generation)return;const peer=new Peer('pcc-room-'+this.room.toLowerCase(),{debug:0});this.peer=peer;
    peer.on('open',()=>{this.status('Hosting — friends can join from your profile');this.onHosted?.(this.room,this.course)});
    peer.on('connection',connection=>{
-    if(this.connection){connection.on('open',()=>connection.send({type:'error',message:'Room full'}));connection.on('open',()=>connection.close());return}
-    this.attach(connection);
+    const seat=this.order.slice(1).find(k=>!this.links.has(k));
+    if(!seat||this.inMatch||this.ballot){connection.on('open',()=>{connection.send({type:'error',message:'This lobby is full or already starting a round.'});setTimeout(()=>connection.close(),250)});return}
+    this.attach(connection,seat);
    });
    peer.on('error',error=>this.status(error.type==='unavailable-id'?'Code collision — try hosting again':'Connection failed: '+error.message));
    peer.on('disconnected',()=>this.status('Signaling lost — current match may continue'));
@@ -68,41 +70,41 @@ export class OnlineRoom {
    peer.on('error',error=>this.status('Connection failed: '+error.message));
   }catch(error){this.status('Cannot join: '+error.message);this.cleanup()}
  }
- attach(connection){
-  this.connection=connection;
-  connection.on('open',()=>{
-   if(connection!==this.connection)return;
-   clearTimeout(this.joinTimer);this.connected=true;this.status('Connected to opponent');
-   if(this.role==='guest')this.send({type:'hello',profile:this.profile()});
-  });
-  connection.on('data',data=>{
-   if(!data||typeof data!=='object')return;
-   if(connection!==this.connection)return;
-   if((data.type==='hello'&&this.role==='host')||(data.type==='party'&&this.role==='guest')||data.type==='appearance'){
-    if(!data.profile||typeof data.profile.name!=='string')return;
-    this.remoteName=data.profile.name.slice(0,22)||'Friend';
-    if(data.type==='hello')this.send({type:'party',profile:this.profile()});
-    this.onParty?.(data.profile,data.type!=='appearance');
-   } else if(data.type==='requestVote'&&this.role==='host'){
-    this.beginVote();
-   } else if(data.type==='ballot'&&this.role==='guest'&&!this.ballot&&!this.inMatch&&typeof data.id==='string'){
-    this.ballot={id:data.id,host:null,guest:null};this.onVote?.(this.ballot);
-   } else if(this.ballot&&data.id===this.ballot.id){
-    const other=this.role==='host'?'guest':'host';
-    if(data.type==='cancelVote'){this.ballot=null;this.onVote?.(null)}
-    else if(data.type==='pick'&&!this.ballot[other]&&courses.includes(data.course)){
-     this.ballot[other]=data.course;this.updateVote();
-    }else if(data.type==='start'&&this.role==='guest'&&this.ballot.host&&this.ballot.guest&&[this.ballot.host,this.ballot.guest].includes(data.course)){
-     this.ballot=null;this.inMatch=true;this.onVote?.(null);this.onStart?.(data.course,this.remoteName);
+ attach(connection,seat='host'){
+  this.links.set(seat,connection);
+  const hosting=this.role==='host';
+  connection.on('open',()=>{if(this.links.get(seat)!==connection)return;if(!hosting)connection.send({type:'hello',profile:this.profile()})});
+  connection.on('data',d=>{
+   if(this.links.get(seat)!==connection||!d||typeof d!=='object')return;
+   if(hosting){
+    if(d.type==='hello'&&!this.members[seat]&&!this.inMatch&&!this.ballot&&typeof d.profile?.name==='string'){
+     this.members[seat]=d.profile;this.connected=true;connection.send({type:'seat',seat});this.broadcast({type:'roster',members:this.members});this.roster(true);return;
     }
-   } else if(data.type==='state'&&this.connected)this.onState?.(data);
-   else if(data.type==='error')this.status(String(data.message||'Room unavailable'));
+    if(!this.members[seat])return;
+    if(d.type==='appearance'){if(typeof d.profile?.name!=='string')return;this.members[seat]=d.profile;this.broadcast({type:'roster',members:this.members});this.roster();return}
+    if(d.type==='requestVote'){this.beginVote();return}
+    if(d.type==='pick'&&this.ballot&&this.ballot.id===d.id){this.pick(seat,d.course);return}
+    if(d.type==='cancelVote'){this.cancelVote();return}
+    if(!['walk','state'].includes(d.type))return;
+    d={...d,from:seat};this.broadcast(d,seat);
+   }else{
+    if(d.type==='seat'){this.role=d.seat;clearTimeout(this.joinTimer);return}
+    if(d.type==='roster'){const joined=!this.connected;this.members=d.members;this.connected=true;this.roster(joined);return}
+    if(d.type==='ballot'){this.ballot=d.ballot;this.onVote?.(this.ballot);return}
+    if(d.type==='start'&&courses.includes(d.course)){this.launch(d.course);return}
+    if(d.type==='error'){this.status(d.message);return}
+   }
+   if(d.type==='walk')this.onWalk?.(d);if(d.type==='state')this.onState?.(d);
   });
-  connection.on('close',()=>{if(connection!==this.connection)return;this.connection=null;this.ballot=null;this.onVote?.(null);this.remoteName='';this.inMatch=false;this.connected=false;this.status('Opponent disconnected');this.onDisconnect?.()});
-  connection.on('error',error=>this.status('Peer connection: '+error.message));
+  connection.on('close',()=>{
+   if(this.links.get(seat)!==connection)return;this.links.delete(seat);
+   if(hosting&&!this.inMatch){delete this.members[seat];this.connected=this.seats.length>1;this.cancelVote();this.broadcast({type:'roster',members:this.members});this.roster();return}
+   this.cleanup();this.onVote?.(null);this.onDisconnect?.();this.status('Lobby connection closed');
+  });
+  connection.on('error',e=>this.status(e.message));
  }
- send(data){if(this.connection?.open){try{this.connection.send(data)}catch(error){this.status('Unable to send: '+error.message)}}}
- snapshot(game){
-  return {type:'state',hole:game.index,position:[game.position.x,game.position.y,game.position.z],strokes:game.shots,scores:game.scores.slice(0,18),inFlight:game.swinging,finished:game.modal};
+ send(data){
+  if(this.role==='host'&&data.type==='appearance'){this.members.host=data.profile;this.broadcast({type:'roster',members:this.members});return}
+  this.broadcast({...data,from:this.role});
  }
 }

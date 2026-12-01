@@ -94,28 +94,32 @@ export class FriendsService {
    if(snap.exists())this.friends.push({uid,...snap.data()});this.emit();
   }));
  }
+ invitation(friend,uid=this.user?.uid){
+  const inv=friend?.lobbyInvites?.[uid];
+  if(inv&&inv.room===friend.hosting)return inv;
+  if(friend?.invited===uid&&friend.inviteId)return {id:friend.inviteId,time:friend.inviteTime,room:friend.hosting};
+  return null;
+ }
  pendingInvite(friend){
-  if(!friend || friend.invited!==this.user?.uid || !friend.hosting || !friend.inviteId)return false;
-  const issued=friend.inviteTime?.toMillis?.();
-  return Date.now()-issued<120000 && this.profile?.partyReplies?.[friend.uid]?.id!==friend.inviteId;
+  const inv=this.invitation(friend);return !!inv&&!!friend.hosting&&Date.now()-inv.time?.toMillis?.()<120000&&this.profile?.partyReplies?.[friend.uid]?.id!==inv.id;
  }
  async reply(friend,answer){
   if(!this.pendingInvite(friend))return false;
   const field=new this.api.FieldPath('partyReplies',friend.uid);
-  await this.api.updateDoc(this.api.doc(this.db,'players',this.user.uid),field,{id:friend.inviteId,answer});
+  await this.api.updateDoc(this.api.doc(this.db,'players',this.user.uid),field,{id:this.invitation(friend).id,answer});
   return true;
  }
  async host(code,course,invited=null){
   if(!this.profile?.username)return;
-  if(invited && !this.profile.friends.includes(invited))throw Error('Add this golfer as a friend first.');
-  await this.api.updateDoc(this.api.doc(this.db,'players',this.user.uid),{
-   hosting:code,course,invited,inviteId:invited?crypto.randomUUID():null,
-   inviteTime:invited?this.api.serverTimestamp():null,lastSeen:this.api.serverTimestamp()
-  });
+  if(invited&&!this.profile.friends.includes(invited))throw Error('Add this golfer as a friend first.');
+  const ref=this.api.doc(this.db,'players',this.user.uid),stamp=this.api.serverTimestamp(),id=invited?crypto.randomUUID():null;
+  const fields={hosting:code,course,invited,inviteId:id,inviteTime:invited?stamp:null,lastSeen:stamp};
+  if(invited)fields['lobbyInvites.'+invited]={id,time:stamp,room:code};
+  await this.api.updateDoc(ref,fields);
  }
  async unhost(){
   if(!this.profile?.username)return;
-  await this.api.updateDoc(this.api.doc(this.db,'players',this.user.uid),{hosting:null,course:null,invited:null});
+  await this.api.updateDoc(this.api.doc(this.db,'players',this.user.uid),{hosting:null,course:null,invited:null,lobbyInvites:{}});
  }
 }
 export function isOnline(player){return typeof player?.lastSeen?.toMillis==='function'&&Date.now()-player.lastSeen.toMillis()<90000}

@@ -1,15 +1,16 @@
-import {Match} from './match.js?v=sharedcart1';
-import {Clubhouse} from './clubhouse.js?v=outfitter1';
+import {concierge} from './concierge.js';
+import {Match} from './match.js?v=pavilion1';
+import {Clubhouse} from './clubhouse.js?v=pavilion1';
 import {poloTile} from './polo-patterns.js?v=playergear1';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {lightClubs} from './club-model.js?v=wedges1';
 import * as THREE from 'three';
-import {GolfGame} from './game.js?v=outfitter1';
+import {GolfGame} from './game.js?v=pavilion1';
 import {SoundEngine} from './sound.js?v=strikefield';
-import {OnlineRoom} from './online.js?v=outfitter1';
-import {FriendsService,isOnline} from './friends.js?v=invite2';
+import {OnlineRoom} from './online.js?v=pavilion1';
+import {FriendsService,isOnline} from './friends.js?v=pavilion1';
 import {apparelMark,fitEquipment} from "./pro-gear.js";
-import {walletKey,wallet,slots,catalog,itemById,award,buy,wear} from './locker.js?v=outfitter1';
+import {walletKey,wallet,slots,catalog,itemById,award,buy,wear} from './locker.js?v=pavilion1';
 const $=id=>document.getElementById(id);
 const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'});renderer.localClippingEnabled=true;renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.6));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;$('viewport').appendChild(renderer.domElement);
 const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(54,innerWidth/innerHeight,.1,1100);const sun=new THREE.DirectionalLight(0xffe7c7,2.1);sun.position.set(-65,100,42);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-14;sun.shadow.camera.right=14;sun.shadow.camera.top=14;sun.shadow.camera.bottom=-14;sun.shadow.camera.near=.5;sun.shadow.camera.far=320;sun.shadow.normalBias=.009;sun.shadow.bias=-.00012;scene.add(sun.target);scene.add(sun);scene.add(new THREE.HemisphereLight(0xc3e8ff,0x55513e,1.25));
@@ -25,7 +26,7 @@ function sizeCanvas() {
  renderer.setSize(box.width, box.height);
 }
 new ResizeObserver(sizeCanvas).observe(preview);new ResizeObserver(sizeCanvas).observe(stage);
-const showPage=id=>{if(id!=='playing'&&page==='playing'&&onlineActive)endOnline();if(page==='home')scene.add(game.golfer.root);page=id;document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('selected',b.dataset.page===id));document.body.classList.toggle('is-playing',id==='playing');(id==='home'?stage:id==='golfer'?preview:$('viewport')).appendChild(renderer.domElement);sizeCanvas();if(id==='store'||id==='locker')renderGear();if(id!=='playing'){game.enterMenu();if(id==='golfer')game.enterPreview();if(id==='home'){lobby.enter();refreshTags();if(room.connected)room.send({type:'appearance',profile:playerCard()})}}};
+const showPage=id=>{if(id!=='playing'&&page==='playing'&&onlineActive)endOnline();if(page==='home'){lobby.walk?.keys.clear();scene.add(game.golfer.root)}page=id;document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('selected',b.dataset.page===id));document.body.classList.toggle('is-playing',id==='playing');(id==='home'?stage:id==='golfer'?preview:$('viewport')).appendChild(renderer.domElement);sizeCanvas();if(id==='store'||id==='locker')renderGear();if(id!=='playing'){game.enterMenu();if(id==='golfer')game.enterPreview();if(id==='home'){lobby.enter();refreshTags();if(room.connected)room.send({type:'appearance',profile:playerCard()})}}};
 const showError=msg=>{$('accountFeedback').textContent=msg;$('accountFeedback').classList.remove('hidden')};
 const hex=bytes=>Array.from(new Uint8Array(bytes)).map(b=>b.toString(16).padStart(2,'0')).join('');
 async function hashPassword(password){if(!globalThis.crypto?.subtle)throw new Error('Secure sign-in requires HTTPS. Open the published GitHub Pages website.');const bytes=new TextEncoder().encode(password);return hex(await crypto.subtle.digest('SHA-256',bytes))}
@@ -48,11 +49,11 @@ const openTutorial=()=>{lessonIndex=0;$('tutorialOverlay').classList.remove('hid
 $('coachNext').onclick=()=>{if(++lessonIndex>=lessons.length)closeTutorial();else renderLesson()};$('coachSkip').onclick=closeTutorial;
 const start=async(name='royal',tutorial=false)=>{
  if(room.connected&&!room.inMatch){
-  showPage('home');room.beginVote();return;
+  showPage('home');$('walkStatus').textContent='Collect your bags and meet at Course departures to vote.';return;
  }
  showPage('playing');$('loader').classList.remove('hidden');try{await game.begin(name,tutorial);$('loader').classList.add('hidden');if(tutorial)openTutorial()}catch(e){$('loader').classList.add('hidden');$('error').textContent='Could not start round: '+e.message;$('error').classList.remove('hidden')}};
 document.querySelectorAll('[data-page]').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.page)));
-$('heroPlay').onclick=()=>{if(room.connected){room.beginVote();return}if(!localStorage.getItem('prestiege-v4-tutorial-done'))start('royal',true);else showPage('courses')};document.querySelectorAll('[data-course]').forEach(b=>b.addEventListener('click',()=>start(b.dataset.course,!localStorage.getItem('prestiege-v4-tutorial-done'))));$('rangeTab').onclick=()=>start('range',false);$('exitRound').onclick=()=>showPage('courses');$('toClubhouse').onclick=()=>showPage('courses');$('nextHole').onclick=()=>{if(!match)game.actionNext();else if(match.complete)showPage('home');else match.nextHole()};$('resetAim').onclick=()=>{game.aimDelta(-game.aim)};$('openBag').onclick=()=>game.openBag();
+$('heroPlay').onclick=()=>{if(room.connected){room.beginVote();return}if(!localStorage.getItem('prestiege-v4-tutorial-done'))start('royal',true);else showPage('courses')};document.querySelectorAll('[data-course]').forEach(b=>b.addEventListener('click',()=>start(b.dataset.course,!localStorage.getItem('prestiege-v4-tutorial-done'))));$('rangeTab').onclick=()=>start('range',false);$('exitRound').onclick=()=>showPage('home');$('toClubhouse').onclick=()=>showPage('home');$('nextHole').onclick=()=>{if(!match)game.actionNext();else if(match.complete)showPage('home');else match.nextHole()};$('resetAim').onclick=()=>{game.aimDelta(-game.aim)};$('openBag').onclick=()=>game.openBag();
 $('closeBag').onclick=()=>game.returnFromBag(game.club);
 $('bagContents').addEventListener('click',event=>{
  const button=event.target.closest('[data-pick]');
@@ -74,6 +75,8 @@ function applyGear(){
  const {equipped}=wallet(),shirt=itemById(equipped.shirt),ball=itemById(equipped.ball);
  game.ball.material.color.set(ball.color);
  fitEquipment(game,itemById(equipped.cap),ball,itemById(equipped.bag));
+ game.clubNames=Object.fromEntries(['wood','hybrid','wedge','putter'].filter(k=>itemById(equipped[k]).factor).map(k=>[k,itemById(equipped[k]).name.toUpperCase()]));
+ game.clubFactors=Object.fromEntries(['wood','hybrid','wedge','putter'].map(k=>[k,itemById(equipped[k]).factor||1]));
  game.driverFactor=itemById(equipped.driver).factor||1;game.ironFactor=itemById(equipped.irons).factor||1;
  game.golfer.applyAppearance(palette());
  finishShirt(game.golfer,shirt.id);
@@ -154,8 +157,8 @@ function playerCard(){
 function refreshTags(){
  const name=playerCard().name;
  $('localName').textContent='@'+name;$('headerTag').textContent='@'+name;
- const party=!!room.remoteName;$('partyCount').textContent='PARTY · '+(party?'2':'1')+' / 2';
- $('inviteFriend').hidden=party;$('leaveParty').hidden=!room.room;
+ const party=!!room.remoteName;$('partyCount').textContent='LOBBY · '+(room.seats.length||1)+' / 4';
+ $('inviteFriend').hidden=room.seats.length>=4||party&&room.role!=='host';$('leaveParty').hidden=!room.room;
  $('heroPlay').hidden=party;
  $('onlineJoin').disabled=$('createParty').disabled=party;
  $('multiplayer').querySelector('span').textContent=party?'Vote for course →':'Party play →';
@@ -170,9 +173,9 @@ function refreshInvite(){
  $('inviteDot').hidden=!displayedInvite;
  $('partyPrompt').hidden=!displayedInvite;
  if(!displayedInvite)return;
- $('partyMessage').textContent='@'+displayedInvite.username+' invited you to their party.'+(page==='playing'?' Joining leaves this round.':'');
+ $('partyMessage').textContent='@'+displayedInvite.username+' invited you to their clubhouse lobby.'+(page==='playing'?' Joining leaves this round.':'');
  $('partyJoin').disabled=$('partyDecline').disabled=replyBusy;
- inviteTimer=setTimeout(refreshInvite,Math.max(1,displayedInvite.inviteTime.toMillis()+120000-Date.now()));
+ inviteTimer=setTimeout(refreshInvite,Math.max(1,friends.invitation(displayedInvite).time.toMillis()+120000-Date.now()));
 }
 async function answerInvite(join){
  const invite=displayedInvite;
@@ -199,25 +202,21 @@ const room=new OnlineRoom({
   if(!ballot){if(dialog.open)dialog.close();return}
   onlinePanel.classList.add('hidden');
   if(!dialog.open)dialog.showModal();
-  const picked=ballot[room.role],other=ballot[room.role==='host'?'guest':'host'];
+  const picked=ballot[room.role],other=room.seats.some(k=>k!==room.role&&ballot[k]);
   $('cancelVote').textContent=picked?'Leave party':'Back to lobby';
   for(const button of dialog.querySelectorAll('[data-vote]')){
    button.disabled=!!picked;button.setAttribute('aria-pressed',String(button.dataset.vote===picked));
   }
-  $('voteStatus').textContent=picked?(other?'Votes are in.':'Vote locked. Waiting for @'+room.remoteName+'…'):(other?'Your friend has voted. Choose your course.':'Choose your course.');
+  $('voteStatus').textContent=picked?'Vote locked · '+room.seats.filter(k=>ballot[k]).length+' / '+room.seats.length:(other?'Your friend has voted. Choose your course.':'Choose your course.');
  },
- onParty:(profile,joined)=>{
-  const colors={};for(const key of Object.keys(palette()))if(/^#[0-9a-f]{6}$/i.test(profile.colors?.[key]))colors[key]=profile.colors[key];
-  lobby.member({name:room.remoteName,frame:profile.frame==='female'?'female':'male',colors,bag:profile.bag,cap:profile.cap,pattern:profile.pattern}).catch(showFriendsError);
-  if(joined){joiningInvite=false;onlinePanel.classList.add('hidden');if(page!=='home')showPage('home');if(room.role==='host')friends.unhost().catch(showFriendsError)}
-  renderFriends();
- },
- onHosted:(code,course)=>friends.host(code,course,inviteTo).then(()=>{onlineStatus.textContent=inviteTo?'Party invite sent.':'Party open. Share the invite link or code.'}).catch(err=>onlineStatus.textContent=err.message),
+ onHosted:(code,course)=>friends.host(code,course,inviteTo).then(()=>{onlineStatus.textContent=inviteTo?'Lobby invite sent.':'Party open. Share the invite link or code.'}).catch(err=>onlineStatus.textContent=err.message),
  onStatus:message=>{if(!room.room||message.startsWith('Connection failed')||message.startsWith('Cannot join'))joiningInvite=false;refreshTags();onlineCode.hidden=$('onlineCopy').hidden=room.role!=='host'||!room.room;onlineStatus.textContent=message;onlineCode.textContent=room.role==='host'&&room.room?'ROOM CODE: '+room.room:'';},
  onStart:async(course,opponent)=>{
   onlineActive=true;onlinePanel.classList.add('hidden');
   $('rivalName').textContent=opponent.toUpperCase();rivalStats.hidden=false;
   const session=match=new Match(game,room,lobby);
+  await new Promise(resolve=>lobby.walk.depart(resolve));
+  if(match!==session)return;
   await start(course,false);
   if(match===session&&game.started)session.start();
  },
@@ -225,11 +224,21 @@ const room=new OnlineRoom({
  onDisconnect:()=>{
   if(match?.complete){joiningInvite=false;return}
   const wasPlaying=onlineActive;
-  onlineActive=false;match?.stop();match=null;joiningInvite=false;lobby.member(null);renderFriends();
+  onlineActive=false;match?.stop();match=null;joiningInvite=false;lobby.roster({},'');renderFriends();
   rivalStats.hidden=true;
   if(wasPlaying){showPage('home');onlinePanel.classList.remove('hidden');onlineStatus.textContent='Your friend disconnected. The match has ended.'}
  }
 });
+room.onRoster=(members,joined)=>{
+ lobby.roster(members,room.role).catch(showFriendsError);
+ if(joined){joiningInvite=false;onlinePanel.classList.add('hidden');if(page!=='home')showPage('home')}
+ renderFriends();
+};
+room.onWalk=p=>{if(room.members[p.from]&&[p.x,p.z,p.yaw].every(Number.isFinite)&&Math.abs(p.x)<=14&&Math.abs(p.z)<=28)lobby.poses.set(p.from,{...p,time:performance.now()})};
+const walkingActive=()=>page==='home'&&!document.querySelector('dialog[open]')&&onlinePanel.classList.contains('hidden')&&$('accountGate').classList.contains('hidden');
+let conciergeUI;
+lobby.build({group:()=>room.connected?room.seats.map(k=>k===room.role?game.golfer:lobby.actors.get(k)):[game.golfer],active:walkingActive,hint:(...args)=>conciergeUI?.hint(...args),send:p=>{if(room.connected)room.send(p)}});
+conciergeUI=concierge({lobby,room,active:walkingActive,go:k=>start(k,false),gear:()=>showPage('locker'),refresh:()=>{renderGear();applyGear()}});
 function endOnline(){onlineActive=false;match?.stop();match=null;rivalStats.hidden=true;room.close();friends.unhost().catch(()=>{})}
 function renderFriends(){
  $('friendCount').textContent=friendsReady?' / '+friends.friends.length:'';refreshTags();const login=$('friendsLogin'),content=$('friendsContent'),status=$('onlineStatus'),list=$('friendsList'),inbox=$('friendsInbox');
@@ -250,15 +259,15 @@ function renderFriends(){
   const item=document.createElement('div');item.className='friend-row';
   const name=document.createElement('span');name.textContent='@'+friend.username+' · '+(isOnline(friend)?friend.hosting?'IN LOBBY':'ONLINE':'OFFLINE');
   item.append(name);
-  if(!room.connected&&!joiningInvite){
-   const invite=document.createElement('button');const outgoing=friends.profile.invited===friend.uid&&friends.profile.hosting===room.room&&room.room&&room.role==='host'&&Date.now()-friends.profile.inviteTime?.toMillis?.()<120000;
-   const declined=outgoing&&friend.partyReplies?.[friends.user.uid]?.id===friends.profile.inviteId&&friend.partyReplies[friends.user.uid].answer==='declined';
-   invite.textContent=declined?'Invite again':outgoing?'Invite sent':'Invite to party';invite.disabled=!!outgoing&&!declined;
+  if((!room.connected||room.role==='host'&&room.seats.length<4&&!room.inMatch)&&!joiningInvite&&!room.seats.some(k=>room.members[k].name===friend.username)){
+   const invite=document.createElement('button');const issued=friends.invitation(friends.profile,friend.uid),outgoing=issued&&issued.room===room.room&&room.role==='host'&&Date.now()-issued.time?.toMillis?.()<120000;
+   const declined=outgoing&&friend.partyReplies?.[friends.user.uid]?.id===issued.id&&friend.partyReplies[friends.user.uid].answer==='declined' ;
+   invite.textContent=declined?'Invite again':outgoing?'Invite sent':'Invite to lobby';invite.disabled=!!outgoing&&!declined;
    if(declined)name.textContent+=' · Declined';
    invite.onclick=()=>hostParty(friend.uid);item.append(invite);
   }
-  if(!room.connected&&friend.hosting&&isOnline(friend)&&!friend.invited){
-   const join=document.createElement('button');join.textContent=friend.invited?'ACCEPT INVITE':'JOIN PARTY';
+  if(!room.connected&&friend.hosting&&isOnline(friend)&&(!friend.invited||friends.pendingInvite(friend))){
+   const join=document.createElement('button');join.textContent=friend.invited?'ACCEPT INVITE':'JOIN LOBBY';
    join.onclick=()=>room.join(friend.hosting,friends.profile.username);
    item.append(join);
   }
@@ -284,11 +293,11 @@ function connectFriends(){
  return connectingFriends;
 }
 async function hostParty(uid=null){
- if(room.connected)return;
+ if(room.connected&&(room.role!=='host'||room.seats.length>=4||room.inMatch))return;
  inviteTo=uid;
  if(room.role==='host'&&!room.peer?.open&&room.peer&&!room.peer.destroyed&&!room.peer.disconnected)return;
  if(room.role==='host'&&room.peer?.open){
-  try{await friends.host(room.room,null,uid);onlineStatus.textContent=uid?'Party invite sent':'Party is open'}catch(e){showFriendsError(e)}
+  try{await friends.host(room.room,null,uid);onlineStatus.textContent=uid?'Lobby invite sent':'Party is open'}catch(e){showFriendsError(e)}
  }else await room.host(null,playerCard().name);
 }
 $('homeRange').onclick=()=>$('rangeTab').click();

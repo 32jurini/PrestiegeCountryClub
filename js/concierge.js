@@ -1,0 +1,74 @@
+import * as T from 'three';
+import {clone} from 'three/addons/utils/SkeletonUtils.js';
+import {apparelMark} from './pro-gear.js';
+import {display} from './pavilion.js';
+import {itemById,wallet,checkout} from './locker.js?v=pavilion1';
+
+export function concierge({lobby,room,active,go,gear,refresh}){
+ const $=id=>document.getElementById(id),dialog=$('pavilionDialog'),body=$('pavilionBody'),walk=lobby.walk;
+ const note=t=>{$('walkStatus').textContent=t};
+ const button=(text,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=text;b.onclick=fn;body.append(b);return b};
+ const text=t=>{const e=document.createElement('p');e.textContent=t;body.append(e);return e};
+ const panel=title=>{walk.keys.clear();$('pavilionTitle').textContent=title;body.replaceChildren();if(!dialog.open)dialog.showModal()};
+ function checkoutPanel(){
+  panel('Checkout');const state=wallet();for(const id of [...walk.basket])if(state.owned.includes(id))walk.basket.delete(id);
+  if(!walk.basket.size){text('Your basket is empty. Pick up an item from a shop display.');return}
+  let total=0;for(const id of walk.basket){const item=itemById(id);total+=item.price;button(item.name+' · '+item.price+' cr   ×',()=>{walk.basket.delete(id);checkoutPanel()})}
+  const balance=text(total+' credits total · '+state.credits+' available');
+  const pay=button('Pay '+total+' credits',async()=>{pay.disabled=true;try{await checkout([...walk.basket]);walk.basket.clear();refresh();dialog.close();note('Purchase complete. Your items are in your locker.')}catch(e){balance.textContent=e.message;pay.disabled=false}});
+ }
+ let preview,previewScene,previewCamera,previewRenderer,frame,owned=[];
+ function stop(){cancelAnimationFrame(frame);if(preview)preview.removeFromParent();preview=null;owned.forEach(m=>m.dispose());owned=[]}
+ dialog.addEventListener('close',stop);
+ function product(s,i=0){
+  stop();const item=s.items[i];panel(s.shop);
+  const canvas=document.createElement('div');canvas.className='merch-preview';body.append(canvas);
+  if(!previewRenderer){
+   previewRenderer=new T.WebGLRenderer({alpha:true,antialias:true});previewRenderer.setSize(320,185);previewScene=new T.Scene();previewScene.add(new T.HemisphereLight(0xffffff,0xadb8a4,2.6));
+   const light=new T.DirectionalLight(0xffe7cc,2.3);light.position.set(2,4,3);previewScene.add(light);previewCamera=new T.PerspectiveCamera(33,320/185,.01,20);
+  }
+  canvas.append(previewRenderer.domElement);const tryOn=['shirt','cap'].includes(item.slot)&&lobby.local.outfit;
+  if(tryOn){
+   const figure=clone(lobby.local.model),parts=[];lobby.local.model.traverse(m=>parts.push(m));let index=0;
+   figure.traverse(m=>{
+    const original=parts[index++];if(original===lobby.local.club)m.visible=false;
+    if(m.isSkinnedMesh)owned.push(m.skeleton);
+    if(original!==lobby.local.outfit.mesh)return;
+    const slot=item.slot==='shirt'?1:7,fabric=m.material[slot].clone();owned.push(fabric);
+    m.material=m.material.slice();m.material[slot]=fabric;delete fabric.userData.finish;delete fabric.userData.brand;
+    if(item.slot==='cap'){fabric.color.set(item.color);apparelMark(fabric,item.brand||'',true)}
+    else lobby.finish({outfit:{shirt:fabric}},item.id);
+   });
+   preview=new T.Group();preview.add(figure);figure.position.set(0,0,0);figure.rotation.y=0;
+  }else preview=display(item);
+  previewScene.add(preview);preview.updateMatrixWorld(true);
+  const bounds=new T.Box3().setFromObject(preview),size=bounds.getSize(new T.Vector3()),center=bounds.getCenter(new T.Vector3());
+  const focus=tryOn?new T.Vector3(center.x,bounds.max.y-size.y*(item.slot==='cap'?.12:.30),center.z):center;
+  previewCamera.position.set(focus.x+.18,focus.y+.07,focus.z+(tryOn?size.y*(item.slot==='cap'?.55:.87):Math.max(size.y,size.x*.7)*2.2+.1));previewCamera.lookAt(focus);
+  function spin(){preview.rotation.y=tryOn?.27*Math.sin(performance.now()*.0008):preview.rotation.y+.009;previewRenderer.render(previewScene,previewCamera);frame=requestAnimationFrame(spin)}spin();
+  const name=document.createElement('h3');name.textContent=item.name;body.append(name);text(item.price+' credits'+(item.detail?' · '+item.detail:''));
+  if(s.items.length>1){const nav=document.createElement('select');nav.ariaLabel='Items on this display';s.items.forEach((opt,n)=>nav.add(new Option(opt.name,n,false,n===i)));nav.onchange=()=>product(s,Number(nav.value));body.append(nav)}
+  const purchased=wallet().owned.includes(item.id),picked=walk.basket.has(item.id);
+  button(purchased?'In your locker':picked?'Return to shelf':'Carry to checkout',()=>{if(picked)walk.basket.delete(item.id);else walk.basket.add(item.id);dialog.close();note(picked?'Item returned.':'In your basket. Follow the signs to Checkout.')}).disabled=purchased;
+ }
+ function interact(){
+  const s=walk.nearest();if(!s||!active()||walk.drive)return;
+  if(s.items){product(s);return}
+  if(s.id==='pay'){checkoutPanel();return}
+  if(s.id==='locker'){panel('Member lockers');button(walk.hasBag?'Collect equipped bag again':'Grab my golf bag',()=>{walk.carry();dialog.close();note('Bag collected. Follow the signs to Course departures.')});button('Equip items from my locker',()=>{dialog.close();gear()});return}
+  if(!walk.hasBag){note('Collect your golf bag at Member lockers, on the left.');return}
+  if(room.connected){
+   if(room.seats.some(k=>k!==room.role&&!lobby.poses.get(k)?.bag)){note('Waiting for every golfer to collect their bag.');return}
+   const missing=room.seats.filter(k=>k!==room.role&&Math.hypot(lobby.poses.get(k).x-s.x,lobby.poses.get(k).z-s.z)>4.6);
+   if(missing.length){note('Meet at Course departures with '+missing.map(k=>room.members[k].name).join(', ')+'.');return}
+   room.beginVote();return
+  }
+  panel('Course departures');
+  for(const b of document.querySelectorAll('[data-course]'))button(b.querySelector('h3').textContent,()=>{dialog.close();walk.depart(()=>go(b.dataset.course))});
+ }
+ $('walkUse').onclick=interact;$('pavilionClose').onclick=()=>dialog.close();
+ const keys=/^(Arrow(Up|Down|Left|Right)|Key[WASD])$/;
+ window.addEventListener('keydown',e=>{if(!active()||e.ctrlKey||e.metaKey||e.altKey||walk.drive)return;if(keys.test(e.code)){e.preventDefault();walk.keys.add(e.code)}if(e.code==='KeyE'&&!e.repeat){e.preventDefault();interact()}});
+ window.addEventListener('keyup',e=>walk.keys.delete(e.code));
+ return {hint(s,bag,n){$('walkUse').hidden=!s;$('walkUse').textContent=s?'E   '+s.label:'';$('walkInventory').textContent=(bag?'Bag collected':'Bag in locker')+'   ·   Basket '+n}};
+}

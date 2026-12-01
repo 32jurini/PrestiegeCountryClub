@@ -1,0 +1,13 @@
+#home.active{display:block;position:absolute;inset:0;padding:0;background:#bdcfc9;overflow:hidden}
+#home .home-actions,#localTag,#guestTag{display:none!important}
+#home .lobby-stage{position:absolute;inset:0;width:100%;height:100%;margin:0;overflow:hidden}
+#home .lobby-stage canvas{display:block;width:100%;height:100%}
+#home .party-menu{top:78px;right:24px;position:absolute;z-index:3}
+.pavilion-heading,.walk-controls{position:absolute;left:24px;z-index:3;color:#eff5ec;background:#132e32ed;border:1px solid #98bdaf66;border-radius:14px;padding:14px 20px;box-shadow:0 4px 24px #16312e26;font-family:'DM Sans',sans-serif}
+.pavilion-heading{top:78px;pointer-events:none}.pavilion-heading small{font-size:9px;letter-spacing:.2em;color:#b6d1bc}.pavilion-heading h2{font:500 32px Georgia,serif;letter-spacing:-.04em;margin:4px 0}.pavilion-heading span,.walk-controls span{font-size:12px;color:#c0dbd0}
+.walk-controls{bottom:84px;display:grid;gap:6px;max-width:min(400px,85vw)}.walk-controls strong{font-size:14px}.walk-controls span:empty{display:none}
+#walkUse,#pavilionBody button,#pavilionBody select{border:1px solid #69958c;border-radius:9px;background:#d4eddd;color:#183937;padding:9px 12px;font:600 14px 'DM Sans',sans-serif;cursor:pointer}
+.member-label{position:absolute;z-index:1;transform:translate(-50%,-100%);background:#142e32df;padding:4px 10px;border-radius:8px;color:white;pointer-events:none}
+#pavilionDialog{width:min(420px,90vw);max-height:80vh;overflow:auto;border:1px solid #62897e;border-radius:18px;background:#182e36;color:#ecf4ec;padding:22px}
+#pavilionDialog::backdrop{background:#10232885}#pavilionClose{float:right;border:0;background:transparent;color:#d9eee7;font-size:26px;cursor:pointer}#pavilionTitle{font:32px Georgia,serif;margin:6px 0 18px}
+#pavilionBody{display:grid;gap:10px}#pavilionBody p,#pavilionBody h3{margin:0}#pavilionBody p{color:#c8d8d3;font-size:14px}#pavilionBody button:disabled{opacity:.6}.merch-preview{border-radius:12px;background:radial-gradient(ellipse at 50% 65%,#55736c,#263e45);text-align:center}.merch-preview canvas{max-width:100%}

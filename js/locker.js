@@ -1,8 +1,20 @@
 // The clubhouse supports one local member per browser, including guest play before registration.
 export const walletKey='prestiege-club-wallet-v1';
-export const slots={driver:'Drivers',irons:'Iron sets',cap:'Caps',bag:'Golf bags',shirt:'Polos',ball:'Golf balls'};
-const defaults={cap:'club-cap',bag:'club-bag',driver:'club-driver',irons:'club-irons',shirt:'custom',ball:'white'};
+export const slots={wood:'Fairway woods',hybrid:'Hybrids',wedge:'Wedge sets',putter:'Putters',driver:'Drivers',irons:'Iron sets',cap:'Caps',bag:'Golf bags',shirt:'Polos',ball:'Golf balls'};
+const defaults={wood:'club-wood',hybrid:'club-hybrid',wedge:'club-wedge',putter:'club-putter',cap:'club-cap',bag:'club-bag',driver:'club-driver',irons:'club-irons',shirt:'custom',ball:'white'};
 export const catalog=[
+ {id:'club-wood',slot:'wood',name:'Club fairway wood',price:0},
+ {id:'select-wood',slot:'wood',name:'Meridian 3-wood',price:160,factor:1.025,detail:'2.5% more ball speed.'},
+ {id:'tour-wood',slot:'wood',name:'Apex fairway wood',price:245,factor:1.05,detail:'5% more ball speed.'},
+ {id:'club-hybrid',slot:'hybrid',name:'Club hybrid',price:0},
+ {id:'select-hybrid',slot:'hybrid',name:'Ridge rescue hybrid',price:160,factor:1.025,detail:'2.5% more ball speed.'},
+ {id:'tour-hybrid',slot:'hybrid',name:'Summit tour hybrid',price:245,factor:1.05,detail:'5% more ball speed.'},
+ {id:'club-wedge',slot:'wedge',name:'Club wedges',price:0},
+ {id:'select-wedge',slot:'wedge',name:'Sandstone wedge set',price:160,factor:1.025,detail:'2.5% more ball speed.'},
+ {id:'tour-wedge',slot:'wedge',name:'Copper tour wedges',price:245,factor:1.05,detail:'5% more ball speed.'},
+ {id:'club-putter',slot:'putter',name:'Club putter',price:0},
+ {id:'select-putter',slot:'putter',name:'Arc milled putter',price:160,factor:1.025,detail:'2.5% more ball speed.'},
+ {id:'tour-putter',slot:'putter',name:'Crest tour putter',price:245,factor:1.05,detail:'5% more ball speed.'},
  {id:'club-cap',slot:'cap',name:'Club cap',price:0,color:'#213b45'},
  {id:'nike-cap',slot:'cap',name:'Nike Dri-FIT Club cap',brand:'Nike',price:85,color:'#233449'},
  {id:'adidas-cap',slot:'cap',name:'adidas Tour Snapback',brand:'adidas',price:85,color:'#e9e8df'},
@@ -94,4 +106,14 @@ export function wear(id){
  if(!item||!wallet().owned.includes(id))throw Error('Purchase this item first.');
  // A single-slot write commits before navigation and cannot overwrite a concurrent payout.
  localStorage.setItem(walletKey+'-'+item.slot,id);
+}
+
+export function checkout(ids){
+ return update(state=>{
+  const items=[...new Set(ids)].map(itemById);
+  if(items.some(i=>!i||!i.price))throw Error('This item is unavailable.');
+  const added=items.filter(i=>!state.owned.includes(i.id)),cost=added.reduce((n,i)=>n+i.price,0);
+  if(cost>state.credits)throw Error('You need '+(cost-state.credits)+' more credits.');
+  state.credits-=cost;state.owned.push(...added.map(i=>i.id));return cost;
+ });
 }

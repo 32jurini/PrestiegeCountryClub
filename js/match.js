@@ -11,7 +11,7 @@ function applyPose(o,p){
 export class Match {
  constructor(game,room,lobby){
   Object.assign(this,{game,room,lobby});this.ballColor=game.ball.material.color.getHex();
-  this.hole=0;this.turn='host';this.points={host:0,guest:0};this.card={};this.lastSend=0;
+  this.hole=0;this.turn='host';this.order=room.seats.slice();this.points=Object.fromEntries(this.order.map(k=>[k,0]));this.card={};this.lastSend=0;
  }
  start(){
   this.ready=true;this.playTurn(false);
@@ -26,9 +26,9 @@ export class Match {
   $('roundModal').classList.add('hidden');$('nextHole').hidden=true;
   g.golfer.root.visible=!watch;g.ball.visible=!watch;
   if(watch){g.bag.visible=false;g.shotPreview.group.visible=false;g.contactShadow.visible=false}
-  $('rivalScore').textContent=(watch?'WATCHING @'+this.room.remoteName:'YOUR TURN')+' · HOLE '+(this.hole+1)+' OF '+COURSE_HOLES+' · '+this.standings();
+  $('rivalScore').textContent=(watch?'WATCHING @'+this.room.members[this.turn].name:'YOUR TURN')+' · HOLE '+(this.hole+1)+' OF '+COURSE_HOLES+' · '+this.standings();
   document.body.classList.toggle('watching-golf',watch);
-  if(this.lobby.remote)this.lobby.remote.root.visible=false;
+  for(const actor of this.lobby.actors.values())actor.root.visible=false;
   this.frame=null;this.lastSend=0;
   if(!watch)g.refresh();
  }
@@ -65,7 +65,7 @@ export class Match {
   }
   g.world.waterClock.value+=dt;
   const f=this.frame;if(!f)return;
-  const actor=this.lobby.remote;
+  const actor=this.lobby.actors.get(this.turn);
   if(actor){
    if(actor.root.parent!==g.scene)g.scene.add(actor.root);
    actor.root.visible=true;applyPose(actor.root,f.root);applyPose(actor.model,f.model);
@@ -85,10 +85,11 @@ export class Match {
   g.tee.visible=f.tee;g.ball.visible=f.visible;g.ball.material.color.setHex(f.color);
  }
  receive(m){
+  if(m.from!==(m.kind==='cart'||m.kind==='next'?'host':m.turn))return;
   if(!this.ready){(this.pending??=[]).push(m);return}
   if(m.kind==='cart'){
    const ride=this.game.ride;
-   if(ride&&this.room.role==='guest'&&m.hole===this.hole&&m.turn===this.turn&&
+   if(ride&&this.room.role!=='host'&&m.hole===this.hole&&m.turn===this.turn&&
     [m.loading,m.distance,m.lane,m.unloading].every(Number.isFinite)){
     ride.remoteState={loading:Math.max(0,Math.min(1,m.loading)),distance:Math.max(0,Math.min(ride.length,m.distance)),
      lane:Math.max(-.43,Math.min(.43,m.lane)),unloading:Math.max(0,Math.min(1,m.unloading))};
@@ -97,7 +98,7 @@ export class Match {
   }
   if(this.game.ride){if(m.hole===this.hole+1){if(m.kind==='frame'&&this.rideInbox?.at(-1)?.kind==='frame')this.rideInbox.pop();(this.rideInbox??=[]).push(m)}return}
   if(m.hole!==this.hole||m.turn!==this.turn)return;
-  if(m.kind==='next'&&this.room.role==='guest'&&this.result){this.advance();return}
+  if(m.kind==='next'&&this.room.role!=='host'&&this.result){this.advance();return}
   if(this.room.role===this.turn||this.result)return;
   if(m.kind==='finish'&&validScore(m.score)){this.finish(m.score);return}
   if(m.kind==='frame'&&m.camera?.length===10&&m.ball?.length===3&&Array.isArray(m.bones)){
@@ -111,30 +112,28 @@ export class Match {
  }
  finish(score){
   this.card[this.turn]=score;
-  if(this.turn==='host'){
-   this.turn='guest';this.playTurn(this.room.role==='guest');return;
-  }
-  this.result=true;const {host,guest}=this.card;
-  const winner=host===guest?null:host<guest?'host':'guest';
-  if(winner)this.points[winner]++;
+  const nextSeat=this.order[this.order.indexOf(this.turn)+1];
+  if(nextSeat){this.turn=nextSeat;this.playTurn(this.room.role===nextSeat);return}
+  this.result=true;
+  const winners=this.order.filter(k=>this.card[k]===Math.min(...Object.values(this.card)));
+  const winner=winners.length===1?winners[0]:null;if(winner)this.points[winner]++;
   this.complete=this.hole+1===COURSE_HOLES;
-  const title=(side,subject)=>side===null?subject+' TIED':side===this.room.role?'YOU WIN THE '+subject:'@'+this.room.remoteName+' WINS THE '+subject;
-  const courseWinner=this.points.host===this.points.guest?null:this.points.host>this.points.guest?'host':'guest';
+  const title=(side,subject)=>side===null?subject+' TIED':side===this.room.role?'YOU WIN THE '+subject:'@'+this.room.members[side].name+' WINS THE '+subject;
+  const leaders=this.order.filter(k=>this.points[k]===Math.max(...Object.values(this.points)));
+  const courseWinner=leaders.length===1?leaders[0]:null;
   $('roundEyebrow').textContent=this.complete?'COURSE COMPLETE · 18 OF 18':'HOLE '+(this.hole+1)+' OF 18 COMPLETE';
   $('roundTitle').textContent=this.complete?title(courseWinner,'COURSE'):title(winner,'HOLE');
-  const local=this.card[this.room.role],other=this.card[this.room.role==='host'?'guest':'host'];
-  $('roundDescription').textContent='Hole '+(this.hole+1)+' strokes · You '+local+' / @'+this.room.remoteName+' '+other;
+  $('roundDescription').textContent='Strokes · '+this.order.map(k=>this.room.members[k].name+' '+this.card[k]).join(' / ');
   $('scorecard').textContent=this.standings()+(this.complete?'':' · Continuing to hole '+(this.hole+2));
   const next=$('nextHole');
-  next.hidden=false;next.disabled=!this.complete&&this.room.role==='guest';
+  next.hidden=false;next.disabled=!this.complete&&this.room.role!=='host';
   next.textContent=this.complete?'RETURN TO CLUBHOUSE':this.room.role==='host'?'DRIVE TO TEE '+(this.hole+2):'NEXT TEE · HOLE '+(this.hole+2);
   $('toClubhouse').hidden=true;
   $('roundModal').classList.remove('hidden');
   if(!this.complete&&this.room.role==='host')this.timer=setTimeout(()=>this.nextHole(),4500);
  }
  standings(){
-  const me=this.room.role,other=me==='host'?'guest':'host';
-  return 'Holes won · You '+this.points[me]+' / @'+this.room.remoteName+' '+this.points[other];
+  return 'Holes won · '+this.order.map(k=>this.room.members[k].name+' '+this.points[k]).join(' / ');
  }
  nextHole(){
   if(!this.result||this.complete||this.room.role!=='host')return;
@@ -144,17 +143,16 @@ export class Match {
   if(!this.result||this.complete)return;
   clearTimeout(this.timer);
   if(this.game.ride)return;
-  if(this.lobby.remote)this.lobby.remote.root.visible=false;
+  for(const actor of this.lobby.actors.values())actor.root.visible=false;
   this.game.driveTo(this.hole+1,()=>{
    this.hole++;this.card={};this.result=false;this.turn='host';this.playTurn(false);
    for(const m of this.rideInbox||[])this.receive(m);
    this.rideInbox=[];
-  },{role:this.room.role,driverName:this.room.remoteName,remote:this.lobby.remote});
+  },{players:this.order.map(k=>k===this.room.role?this.game.golfer:this.lobby.actors.get(k)).filter(a=>a?.model),role:this.room.role==='host'?'host':'guest',driverName:this.room.members.host.name,remote:this.lobby.actors.get(this.room.role==='host'?this.order[1]:'host')});
  }
  stop(){
   clearTimeout(this.timer);this.ready=false;this.game.spectating=false;this.game.ball.material.color.setHex(this.ballColor);
   document.body.classList.remove('watching-golf');$('nextHole').hidden=false;$('nextHole').disabled=false;$('toClubhouse').hidden=false;
-  const actor=this.lobby.remote;
-  if(actor){this.lobby.scene.add(actor.root);actor.root.visible=true;actor.root.position.set(.79,0,-.95);actor.root.rotation.set(0,-.22,0);actor.club.visible=false;actor.animate('idle',true)}
+  for(const actor of this.lobby.actors.values()){this.lobby.scene.add(actor.root);actor.root.visible=true;actor.club.visible=false;actor.animate('idle',true)}
  }
 }

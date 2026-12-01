@@ -17,7 +17,7 @@ function clip(world,plane){
 }
 
 // Seat the fitted character using bone directions in cart space. The live swing rig stays independent.
-function rider(actor,passenger,owned,caddie=false){
+export function rider(actor,passenger,owned,caddie=false){
  const figure=clone(actor.model),source=[],copies=[];
  actor.model.traverse(o=>source.push(o));figure.traverse(o=>copies.push(o));
  figure.position.set(0,0,0);figure.quaternion.identity();
@@ -155,18 +155,23 @@ function cart(game,party){
  box(-.4,.89,.51,.055,.38,.055,0x303532).rotation.x=-.45;
  const remote=party?.remote?.model?party.remote:game.golfer;
  const guest=party?.role==='guest';
- const driver=rider(guest?remote:game.golfer,false,owned);
- const passenger=rider(guest||!party?game.golfer:remote,true,owned,!party);
+ const players=party?.players;
+ const driver=rider(players?.[0]||(guest?remote:game.golfer),false,owned);
+ const passenger=rider(players?.[1]||(guest||!party?game.golfer:remote),true,owned,!party);
  root.add(driver.seat,passenger.seat);
  driver.seat.position.set(-.4,.83,-.42);passenger.seat.position.set(.4,.83,-.42);
  const bag=game.bag;game.showBagClubs(null);bag.visible=true;
- const bags=party?[guest?bagDisplay(bag):bag,guest?bag:bagDisplay(bag)]:[bag];
- if(party){
-  const other=bags[guest?0:1],shell=other.getObjectByName('bagShell');
-  shell.material=shell.material.clone();owned.push(shell.material);
-  fitBag(other,remote.bagStyle||itemById('club-bag'));
- }
+ const playersInCart=players||(party?(guest?[remote,game.golfer]:[game.golfer,remote]):[game.golfer]);
+ const bags=playersInCart.map(a=>{
+  if(a===game.golfer)return bag;
+  const other=bagDisplay(bag),shell=other.getObjectByName('bagShell');
+  shell.material=shell.material.clone();owned.push(shell.material);fitBag(other,a.bagStyle||itemById('club-bag'));return other;
+ });
  const handlers=party?[driver,passenger]:[passenger];
+ if(playersInCart.length>2){
+  box(0,.55,-1.75,1.68,.19,1.6,color);box(0,.76,-1.50,1.48,.20,.62,0xdcd5be);box(0,.98,-1.82,1.48,.4,.14,0xdcd5be);
+  for(const a of playersInCart.slice(2)){const back=rider(a,true,owned);handlers.push(back);root.add(back.seat)}
+ }
  box(0,.56,-1.23,1.4,.08,.5,0x313a34);
  root.add(...bags);game.scene.add(root);
  const phase=(t,a,b)=>ease(T.MathUtils.clamp((t-a)/(b-a),0,1));
@@ -200,7 +205,7 @@ function cart(game,party){
  function loadBags(t,ground){
   const floor=(x,z)=>{const p=root.localToWorld(v(x,0,z));return ground(p.x,p.z)-root.position.y};
   for(let i=0;i<bags.length;i++){
-   const person=handlers[i],side=person===driver?-1:1,rack=side*.40,item=bags[i];
+   const person=handlers[i],side=party?(i%2?1:-1):1,rack=side*.40,item=bags[i];
    const feet=footwork(t,side,floor),a=feet[0],b=feet[1],cx=(a.x+b.x)/2,cz=(a.z+b.z)/2;
    const sit=phase(t,.89,1),bend=phase(t,0,.09)*(1-phase(t,.12,.23));
    const hipFloor=(a.y+b.y)/2;
@@ -216,6 +221,7 @@ function cart(game,party){
     T.MathUtils.lerp(floor(cx-.17,cz+.37)+.29*lift,.60,stow),
     T.MathUtils.lerp(cz+.37,-1.24,stow));
    item.rotation.set(-.09*stow,0,0);
+   if(i>=2){person.seat.position.z-=1.1;item.position.z-=1.1}
    person.reach(item.localToWorld(v(.035,.77,-.10)),phase(t,0,.09)*(1-phase(t,.53,.58)));
   }
  }

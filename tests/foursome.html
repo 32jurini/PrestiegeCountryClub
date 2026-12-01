@@ -1,0 +1,31 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Foursome lobby and scorecard regression</title><body><pre id="result">Checking lobby and turn order…</pre><script type="module">
+const run=async()=>{
+ const {OnlineRoom}=await import('../js/online.js?v=pavilion1'),{Match}=await import('../js/match.js?v=pavilion1');
+ const tags=['rivalScore','roundModal','nextHole','toClubhouse','roundEyebrow','roundTitle','roundDescription','scorecard','strokeLabel'];for(const id of tags){let e=document.createElement('div');e.id=id;document.body.append(e)}
+ const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));async function until(f){for(let n=0;n<1800;n++){if(f())return;await sleep(10)}throw Error('timeout '+f)}
+ const names=['Mira','Jen','Alex','Sam'],rooms=[],matches=[],starts=[],walks=[];
+ for(let i=0;i<4;i++){let room=new OnlineRoom({profile:()=>({name:names[i]}),onStart:c=>starts.push(c),onState:m=>matches[i]?.receive(m)});room.cleanup();room.role=i?'guest':'host';room.onWalk=d=>walks.push([i,d.from]);rooms.push(room)}
+ const host=rooms[0];host.members.host=host.profile();
+ function pair(){
+  const listeners=[{},{}];
+  return [0,1].map(i=>({open:true,on:(k,fn)=>listeners[i][k]=fn,send:d=>{const msg=structuredClone(d);queueMicrotask(()=>listeners[1-i].data(msg))},start:()=>listeners[i].open()}));
+ }
+ for(let i=1;i<4;i++){
+  const [a,b]=pair();host.attach(a,host.order[i]);rooms[i].attach(b);a.start();b.start();await until(()=>rooms[i].connected);
+ }
+ await until(()=>rooms.every(r=>r.seats.length===4));
+ rooms[2].send({type:'walk',x:1,z:8,yaw:0});await until(()=>walks.length===3);
+ rooms[3].beginVote();await until(()=>rooms.every(r=>r.ballot));rooms.forEach((r,i)=>r.vote(i%2?'mesa':'dunes'));await until(()=>starts.length===4);if(new Set(starts).size!==1)throw Error('vote divergence');
+ for(const r of rooms){
+  const game={ball:{material:{color:{getHex:()=>0,setHex(){}}}},golfer:{root:{}},bag:{},shotPreview:{group:{}},contactShadow:{},refresh(){},startHole(){},driveTo(i,done){done()}};
+  const m=new Match(game,r,{actors:new Map()});m.start();matches.push(m);
+ }
+ for(let hole=0;hole<18;hole++){
+  for(let i=0;i<4;i++){await until(()=>matches.every(m=>m.turn===host.order[i]));matches[i].holed(i===2?2:4)}
+  await until(()=>matches.every(m=>m.result));if(hole<17){matches[0].nextHole();await until(()=>matches.every(m=>m.hole===hole+1))}
+ }
+ if(matches.some(m=>!m.complete||m.points.third!==18))throw Error('score mismatch');
+ return {players:4,vote:starts[0],turns:72,standings:matches[0].points,movementRecipients:walks.length};
+};
+try{document.querySelector("#result").textContent="PASS "+JSON.stringify(await run())}catch(error){document.querySelector("#result").textContent="FAIL "+error.message;throw error}
+</script></body></html>
