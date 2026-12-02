@@ -5,7 +5,7 @@ import {buildBag} from './golf-bag.js?v=journey1';
 import {contactTime} from './shot-pose.js?v=approach2';
 import {CLUB_IRONS,curveAcceleration} from './irons.js?v=irons1';
 import * as THREE from 'three';
-import {CourseRide} from './course-ride.js?v=retail2';
+import {CourseRide} from './course-ride.js?v=village1';
 import {World,COURSES} from './world.js?v=outfitter1';
 import {Golfer} from './actors.js?v=journey1';
 const clamp=THREE.MathUtils.clamp,$=id=>document.getElementById(id);

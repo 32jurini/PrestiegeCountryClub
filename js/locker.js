@@ -1,3 +1,4 @@
+import {arrivals,provisions} from './arrivals.js?v=village1';
 // The clubhouse supports one local member per browser, including guest play before registration.
 export const walletKey='prestiege-club-wallet-v1';
 export const slots={wood:'Fairway woods',hybrid:'Hybrids',wedge:'Wedge sets',putter:'Putters',driver:'Drivers',irons:'Iron sets',cap:'Caps',bag:'Golf bags',shirt:'Polos',ball:'Golf balls'};
@@ -18,6 +19,7 @@ export function setWalletAccount(...profiles){
  return changed;
 }
 export const catalog=[
+ ...arrivals,...provisions,
  {id:'the-sniper',slot:'ball',name:'The Sniper',private:true,price:0,color:'#b7e7ca',stamp:'THE SNIPER',line:'PIN SEEKER',detail:'PickroNiko exclusive. In a solo round, full swings curve toward the flag and putts track into the cup. Online matches and the driving range use regular ball physics.'},
  ...poloLines.flatMap(([brand,line,knit,price])=>swatches.map(([shade,color])=>({
   id:[brand,line,shade].join('-').toLowerCase().replaceAll(' ','-'),slot:'shirt',brand,knit,color,price,
@@ -109,6 +111,7 @@ export function wallet(){
  const raw=(isPickroNiko&&localStorage.getItem(walletKey+'-pickroniko'))||localStorage.getItem(walletKey);
  const state=raw?JSON.parse(raw):{credits:0,owned:['custom','white'],equipped:{shirt:'custom',ball:'white'},rounds:{}};
  state.equipped??={};
+ state.provisions??={};
  state.unlimited=isPickroNiko;
  state.owned=state.owned.filter(id=>!itemById(id)?.private);
  if(isPickroNiko)state.owned.push('the-sniper');
@@ -159,8 +162,14 @@ export function checkout(ids){
  return update(state=>{
   const items=[...new Set(ids)].map(itemById);
   if(items.some(i=>!i||!i.price))throw Error('This item is unavailable.');
-  const added=items.filter(i=>!state.owned.includes(i.id)),cost=added.reduce((n,i)=>n+i.price,0);
+  const added=items.filter(i=>i.slot==='provision'||!state.owned.includes(i.id)),cost=added.reduce((n,i)=>n+i.price,0);
   if(!state.unlimited&&cost>state.credits)throw Error('You need '+(cost-state.credits)+' more credits.');
-  if(!state.unlimited)state.credits-=cost;state.owned.push(...added.map(i=>i.id));return cost;
+  if(!state.unlimited)state.credits-=cost;
+  for(const item of added){if(item.slot==='provision')state.provisions[item.id]=(state.provisions[item.id]||0)+1;else state.owned.push(item.id)}
+  return cost;
  });
+}
+
+export function useProvision(id){
+ return update(state=>{if(!state.provisions[id])return false;state.provisions[id]--;return true});
 }

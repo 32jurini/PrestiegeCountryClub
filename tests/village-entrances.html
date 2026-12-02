@@ -1,0 +1,26 @@
+<!doctype html><meta charset="utf-8"><title>Village roads and automatic doors</title>
+<base href="../"><pre id="result">Checking access to the village…</pre>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/","jszip":"https://cdn.jsdelivr.net/npm/jszip@3.10.1/+esm"}}</script>
+<script type="module">
+import * as T from 'three';
+import {Estate} from './js/estate.js?v=village1';
+import {buildings,roadX} from './js/village-roads.js?v=village1';
+import {SlidingEntrance} from './js/club-fixtures.js?v=village1';
+const log=[],result=document.querySelector('#result');
+function check(ok,message){if(!ok){result.textContent='FAILED · '+message;throw Error(message)}log.push(message)}
+for(const site of buildings){
+ const drive=Estate.prototype.allowed;
+ check(site.route[0].distanceTo(new T.Vector3(roadX(site.junction),0,site.junction))<.01,site.name+' connects to the main road');
+ check(site.route.every(p=>drive(p.x,p.z))&&drive(site.lot.x,site.lot.z),site.name+' has a continuous drivable route');
+ check(!drive(site.x,site.z),site.name+' interior excludes cars');
+}
+for(const rate of [24,60,120]){
+ const door=new SlidingEntrance(new T.Scene(),4,10);
+ check(!door.allows(4),'Closed door blocks at '+rate+' fps');
+ for(let f=0;f<rate;f++)door.update(1/rate,4,12.6);
+ check(door.allows(4)&&!door.allows(6.1),'Open doorway and fixed glass at '+rate+' fps');
+ for(let f=0;f<rate*3;f++)door.update(1/rate,4,16);
+ check(door.open<.005&&!door.allows(4),'Door closes after leaving at '+rate+' fps');
+}
+result.textContent=log.join('\n');
+</script>

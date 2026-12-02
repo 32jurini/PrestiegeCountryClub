@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {brandTexture} from './pro-gear.js?v=retail2';
+import {brandTexture} from './pro-gear.js?v=village1';
 
 // A single continuous garment silhouette includes the shoulder, sleeve and underarm seams.
 export function hangingPolo(item,base){
@@ -40,10 +40,10 @@ export function fitShop(g,walk,name,side,z,tone,stock,{box,mesh,material,sign,di
  const apparel=name==='Nike'||name==='adidas',bags=name==='Bag House',supply=name==='Club Supply';
  const accent=({Nike:'#ac5037',adidas:'#bbc9cf',TaylorMade:'#81afa6',Callaway:'#75a084',PING:'#c68462','Bag House':'#c9a87e'})[name]||'#89aba8';
  // Millwork behind the wall bays, with illuminated upper fascia and timber end walls.
- for(let i=-14;i<=14;i++)box(g,side*13.15,1.93,z+i*.34,.14,3.78,.18,i%2?tone:'#536361');
- const fascia=sign(g,name.toUpperCase()+'   /   '+(apparel?'GOLF APPAREL':bags?'BAG COLLECTION':supply?'CLUB ESSENTIALS':'CUSTOM FITTING'),side*13,3.25,z,7.6,.52,tone);
+ for(let i=-14;i<=14;i++)box(g,side*15.78,1.93,z+i*.34,.14,3.78,.18,i%2?tone:'#536361');
+ const fascia=sign(g,name.toUpperCase()+'   /   '+(apparel?'GOLF APPAREL':bags?'BAG COLLECTION':supply?'CLUB ESSENTIALS':'CUSTOM FITTING'),side*15.64,3.25,z,7.6,.52,tone);
  fascia.rotation.y=-side*Math.PI/2;
- box(g,side*12.94,2.91,z,.08,.043,9.4,'#e7ece1');
+ box(g,side*15.58,2.91,z,.08,.043,9.4,'#e7ece1');
  for(const edge of [-1,1]){
   const pz=z+edge*3.6,x=side*8.2;
   box(g,x,.15,pz,1.46,.28,1.95,'#4a5558');box(g,x,.32,pz,1.52,.08,2.0,accent);
@@ -58,5 +58,31 @@ export function fitShop(g,walk,name,side,z,tone,stock,{box,mesh,material,sign,di
   const bounds=new T.Box3().setFromObject(stand),hit=new T.Mesh(new T.BoxGeometry(...bounds.getSize(new T.Vector3()).toArray()),new T.MeshBasicMaterial({visible:false}));
   bounds.getCenter(hit.position);hit.userData={station,index:0};walk.stockTargets.push(hit);g.add(hit);
   const ticket=sign(g,item.name,x-side*.77,.23,pz,1.72,.18,tone);ticket.rotation.y=-side*Math.PI/2;ticket.userData={station,index:0};walk.stockTargets.push(ticket);
+ }
+}
+
+// Low side-wall displays keep new arrivals at hand height and leave the center aisle open.
+export function sideDisplays(g,walk,name,side,z,items,{box,sign,display}){
+ const metal='#526461',wood='#ae9272',surface='#e0daca';
+ for(const edge of [-1,1]){
+  const selection=items.filter((_,i)=>i%2===(edge+1)/2);if(!selection.length)continue;
+  const face=-edge,back=z+edge*4.70,rotation=face<0?Math.PI:0;
+  box(g,side*11.9,.41,back,5.2,.77,.72,metal);box(g,side*11.9,.83,back,5.36,.10,.90,surface);
+  for(let x=9.52;x<14.4;x+=.28)box(g,side*x,.41,back+face*.37,.082,.66,.032,wood);
+  walk.walls.push([side*11.9,back,2.94,.70]);
+  const category=selection.every(i=>i.slot==='cap')?'HEADWEAR':'NEW ARRIVALS';
+  const label=sign(g,category,side*11.9,2.42,back+edge*.32,3,.36,metal);label.rotation.y=rotation;
+  const per=Math.min(5,selection.length);
+  selection.forEach((item,i)=>{
+   const x=side*(11.9+(i%per-(per-1)/2)*(4.65/per)),row=Math.floor(i/per),y=.90+row*.59;
+   if(row&&i%per===0)box(g,side*11.9,y-.045,back,5.22,.07,.82,surface);
+   const m=display(item);m.rotation.y=rotation;m.position.set(x,y,back);
+   m.scale.setScalar(['driver','wood','hybrid','irons','wedge','putter'].includes(item.slot)?.77:item.slot==='cap'?1.14:.93);g.add(m);
+   const s={x,z:back+face*.95,side,centerZ:z,shop:name,label:'Inspect '+item.name,items:[item]};walk.stations.push(s);
+   const bounds=new T.Box3().setFromObject(m),size=bounds.getSize(new T.Vector3());
+   const target=new T.Mesh(new T.BoxGeometry(Math.max(.35,size.x),Math.max(.25,size.y),Math.max(.28,size.z)),new T.MeshBasicMaterial({visible:false}));bounds.getCenter(target.position);g.add(target);
+   const ticket=sign(g,item.price+' CR',x,y-.055,back+face*.456,.49,.10,metal);ticket.rotation.y=rotation;
+   for(const obj of [ticket,target]){obj.userData={station:s,index:0};walk.stockTargets.push(obj)}
+  });
  }
 }
