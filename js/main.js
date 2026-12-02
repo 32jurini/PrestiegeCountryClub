@@ -1,11 +1,12 @@
-import {concierge} from './concierge.js?v=estate1';
+import {courseGuide} from './course-guide.js';
+import {concierge} from './concierge.js?v=galleria1';
 import {Match} from './match.js?v=pavilion1';
-import {Clubhouse} from './clubhouse.js?v=estate1';
+import {Clubhouse} from './clubhouse.js?v=galleria1';
 import {poloTile} from './polo-patterns.js?v=playergear1';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {lightClubs} from './club-model.js?v=wedges1';
 import * as THREE from 'three';
-import {GolfGame} from './game.js?v=estate1';
+import {GolfGame} from './game.js?v=galleria1';
 import {SoundEngine} from './sound.js?v=strikefield';
 import {OnlineRoom} from './online.js?v=pavilion1';
 import {FriendsService,isOnline} from './friends.js?v=pavilion1';
@@ -53,7 +54,7 @@ const start=async(name='royal',tutorial=false)=>{
  }
  showPage('playing');$('loader').classList.remove('hidden');try{await game.begin(name,tutorial);$('loader').classList.add('hidden');if(tutorial)openTutorial()}catch(e){$('loader').classList.add('hidden');$('error').textContent='Could not start round: '+e.message;$('error').classList.remove('hidden')}};
 document.querySelectorAll('[data-page]').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.page)));
-$('heroPlay').onclick=()=>{if(room.connected){room.beginVote();return}if(!localStorage.getItem('prestiege-v4-tutorial-done'))start('royal',true);else showPage('courses')};document.querySelectorAll('[data-course]').forEach(b=>b.addEventListener('click',()=>start(b.dataset.course,!localStorage.getItem('prestiege-v4-tutorial-done'))));$('exitRound').onclick=()=>showPage('home');$('toClubhouse').onclick=()=>showPage('home');$('nextHole').onclick=()=>{if(!match)game.actionNext();else if(match.complete)showPage('home');else match.nextHole()};$('resetAim').onclick=()=>{game.aimDelta(-game.aim)};$('openBag').onclick=()=>game.openBag();
+$('heroPlay').onclick=()=>{if(room.connected){room.beginVote();return}if(!localStorage.getItem('prestiege-v4-tutorial-done'))start('royal',true);else showPage('courses')};document.querySelectorAll('[data-course]').forEach(b=>b.addEventListener('click',()=>courseGuide(b.dataset.course,key=>start(key,!localStorage.getItem('prestiege-v4-tutorial-done')))));$('exitRound').onclick=()=>showPage('home');$('toClubhouse').onclick=()=>showPage('home');$('nextHole').onclick=()=>{if(!match)game.actionNext();else if(match.complete)showPage('home');else match.nextHole()};$('resetAim').onclick=()=>{game.aimDelta(-game.aim)};$('openBag').onclick=()=>game.openBag();
 $('closeBag').onclick=()=>game.returnFromBag(game.club);
 $('bagContents').addEventListener('click',event=>{
  const button=event.target.closest('[data-pick]');
@@ -199,7 +200,7 @@ const room=new OnlineRoom({
  profile:playerCard,
  onVote:ballot=>{
   const dialog=$('courseVote');
-  if(!ballot){if(dialog.open)dialog.close();return}
+  if(!ballot){if(dialog.open){document.getElementById('courseGuide').close();dialog.close()}return}
   onlinePanel.classList.add('hidden');
   if(!dialog.open)dialog.showModal();
   const picked=ballot[room.role],other=room.seats.some(k=>k!==room.role&&ballot[k]);
@@ -307,7 +308,7 @@ $('cancelVote').onclick=()=>{
  if(room.ballot?.[room.role]){endOnline();$('courseVote').close()}else room.cancelVote();
 };
 $('courseVote').addEventListener('cancel',event=>{event.preventDefault();room.cancelVote()});
-for(const button of document.querySelectorAll('[data-vote]'))button.onclick=()=>room.vote(button.dataset.vote);
+for(const button of document.querySelectorAll('[data-vote]'))button.onclick=()=>courseGuide(button.dataset.vote,key=>room.vote(key),'Start · cast vote');
 $('leaveParty').onclick=()=>{endOnline();refreshTags()};
 $('createParty').onclick=()=>hostParty();
 $('onlineJoin').onclick=()=>room.join($('onlineJoinCode').value,playerCard().name);

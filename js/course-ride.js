@@ -262,12 +262,14 @@ function clearRocks(world,track){
  });
 }
 
+export function teeTransfer(course,index){
+ const [distance,bend]=themes[course],side=course==='ocean'?-1:(index%2?1:-1);
+ return {side,bend,spread:distance+5*Math.sin(index*1.91),dx:side*(8+Math.abs(bend)*.6)};
+}
 export class CourseRide{
  constructor(g,index){
   this.game=g;this.from=g.world;this.to=new World(g.scene,g.course,index,this.from);
-  const [distance,bend]=themes[g.course],pin=this.from.holePosition;
-  const side=g.course==='ocean'?-1:(index%2?1:-1);
-  const spread=distance+5*Math.sin(index*1.91),dx=side*(8+Math.abs(bend)*.6);
+  const {bend,side,spread,dx}=teeTransfer(g.course,index),pin=this.from.holePosition;
   this.offset=v(pin.x+dx,0,pin.z-spread-70);this.seam=pin.z-spread*.5;
   const center=pin.x+dx*.52;
   this.offset.y=this.from.groundHeight(center,this.seam)-this.to.groundHeight(center-this.offset.x,this.seam-this.offset.z);

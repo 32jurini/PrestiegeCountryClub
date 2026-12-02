@@ -3,14 +3,14 @@ import {Golfer} from './actors.js?v=portrait1';
 import {apparelMark,fitBag} from './pro-gear.js';
 import {itemById} from './locker.js?v=pavilion1';
 import {buildBag} from './golf-bag.js?v=outfitter1';
-import {Pavilion} from './pavilion.js?v=estate1';
+import {Pavilion} from './pavilion.js?v=galleria1';
 
 export class Clubhouse{
  constructor(local,stage,finish){
   Object.assign(this,{local,stage,finish,actors:new Map(),profiles:new Map(),poses:new Map(),tags:new Map(),bags:new Map()});
   this.scene=new T.Scene();this.camera=new T.PerspectiveCamera(48,1,.1,180);
-  this.scene.add(new T.HemisphereLight(0xfff4df,0x889c97,2.15));
-  const sun=new T.DirectionalLight(0xffe5bb,2.5);sun.position.set(-14,26,9);sun.target.position.set(0,0,-7);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-25,right:25,top:27,bottom:-27,near:.5,far:65});sun.shadow.normalBias=.025;this.scene.add(sun,sun.target);
+  this.scene.add(new T.HemisphereLight(0xe6f2fb,0x789492,2.15));
+  const sun=new T.DirectionalLight(0xeaf3f3,2.15);sun.position.set(-14,26,9);sun.target.position.set(0,0,-7);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-25,right:25,top:27,bottom:-27,near:.5,far:65});sun.shadow.normalBias=.025;this.scene.add(sun,sun.target);
  }
  build(actions){this.actions=actions;this.walk=new Pavilion(this,actions)}
  enter(){this.scene.add(this.local.root);this.local.stanceGround=null;this.local.setVisible(true);this.local.club.visible=false;this.local.root.rotation.y=Math.PI;this.local.animate('idle',true)}

@@ -1,7 +1,8 @@
+import {courseGuide} from './course-guide.js';
 import * as T from 'three';
 import {clone} from 'three/addons/utils/SkeletonUtils.js';
 import {apparelMark} from './pro-gear.js';
-import {display} from './pavilion.js?v=estate1';
+import {display} from './pavilion.js?v=galleria1';
 import {itemById,wallet,checkout} from './locker.js?v=pavilion1';
 
 export function concierge({lobby,room,active,go,gear,visit,refresh}){
@@ -69,7 +70,7 @@ export function concierge({lobby,room,active,go,gear,visit,refresh}){
    room.beginVote();return
   }
   panel('Course departures');
-  for(const b of document.querySelectorAll('[data-course]'))button(b.querySelector('h3').textContent,()=>{dialog.close();walk.depart(()=>go(b.dataset.course))});
+  for(const b of document.querySelectorAll('[data-course]'))button(b.querySelector('h3').textContent,()=>courseGuide(b.dataset.course,key=>{dialog.close();walk.depart(()=>go(key))}));
  }
  $('walkUse').onclick=interact;$('pavilionClose').onclick=()=>dialog.close();
  const keys=/^(Arrow(Up|Down|Left|Right)|Key[WASD])$/;

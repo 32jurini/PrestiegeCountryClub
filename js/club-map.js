@@ -12,8 +12,8 @@ export function drawMap(w){
   p.fillStyle='#e8bb67';p.fillRect(X(e.car.position.x)-2,Z(e.car.position.z)-2,5,5);
  }else{
   rect(0,-6,28,43,'#374d4c');rect(0,-5,6.6,41,'#60645b');
-  for(const [x,z,name] of [[-8,0,'Long Game'],[8,0,'Iron Works'],[-8,-12,'Clothiers'],[8,-12,'Caddie Supply'],[-8,-21,'Lockers'],[8,-21,'Checkout']]){rect(x,z,10,7,'#435e5a');label(name,x,z+.8)}
-  label('Departures',0,-26);label('Range',-8,9);label('Reception',8,9);rect(0,-8,1.6,4.3,'#74bdca');
+  for(const [x,z,name] of [[-10,0,'Nike'],[10,0,'adidas'],[-10,-12,'Club Studio'],[10,-12,'Club Supply'],[-8,-21,'Lockers'],[8,-21,'Checkout']]){rect(x,z,10,7,'#435e5a');label(name,x,z+.8)}
+  label('Departures',0,-26);label('Range',-8,9);label('Reception',8,9);p.fillStyle='#74bdca';p.beginPath();p.arc(X(0),Z(-6),5,0,Math.PI*2);p.fill();
   for(const a of w.lobby.poses.values()){if(a.outside||performance.now()-a.time>1800)continue;p.fillStyle='#9ac8ed';p.beginPath();p.arc(X(a.x),Z(a.z),2.8,0,7);p.fill()}
  }
  p.save();p.translate(X(point.x),Z(point.z));p.rotate(outside&&e.driving?-e.yaw:Math.PI-w.lobby.local.root.rotation.y);

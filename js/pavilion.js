@@ -1,9 +1,9 @@
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {rider} from './course-ride.js?v=estate1';
+import {rider} from './course-ride.js?v=galleria1';
 import {Estate,wheel} from './estate.js';
-import {fitAtrium} from './atrium.js';
-import {drawMap} from './club-map.js';
+import {fitAtrium} from './atrium.js?v=galleria1';
+import {drawMap} from './club-map.js?v=galleria1';
 import {clubModel,heelSocket} from './club-model.js?v=wedges1';
 import {buildBag} from './golf-bag.js?v=outfitter1';
 import {fitBag} from './pro-gear.js';
@@ -46,10 +46,10 @@ function display(item){
  products.set(item.id,g);return g.clone();
 }
 const shops=[
- ['Long Game','Drivers · Woods · Hybrids',['driver','wood','hybrid'],-1,0,'#295556'],
- ['The Iron Works','Irons · Wedges · Putters',['irons','wedge','putter'],1,0,'#344957'],
- ['Fairway Clothiers','Polos · Headwear',['shirt','cap'],-1,-12,'#64533e'],
- ['Caddie Supply','Golf balls · Bags',['ball','bag'],1,-12,'#325048']
+ ['Nike','Golf apparel',i=>i.brand==='Nike',-1,0,'#233940'],
+ ['adidas','Golf apparel',i=>i.brand==='adidas',1,0,'#28454a'],
+ ['Club Studio','Drivers, woods & irons',i=>['driver','irons','wood','hybrid','wedge','putter'].includes(i.slot),-1,-12,'#2c444d'],
+ ['Club Supply','Bags, balls & apparel',i=>!i.brand&&['shirt','cap','bag','ball'].includes(i.slot),1,-12,'#315548']
 ];
 // Bake the fixed architecture into one draw call per finish.
 function batchArchitecture(scene){
@@ -63,7 +63,7 @@ function batchArchitecture(scene){
 }
 function flooring(wood){
  const c=document.createElement('canvas');c.width=c.height=256;const p=c.getContext('2d');
- p.fillStyle=wood?'#bf9d77':'#bcbdb1';p.fillRect(0,0,256,256);
+ p.fillStyle=wood?'#bf9d77':'#aebbbd';p.fillRect(0,0,256,256);
  let seed=17;const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
  for(let i=0;i<1900;i++){p.fillStyle=rand()>.5?'#ffffff12':'#342c2312';p.fillRect(rand()*256,rand()*256,wood?2+rand()*34:1+rand()*3,1)}
  p.strokeStyle=wood?'#896d5580':'#827f7166';p.lineWidth=1;
@@ -75,39 +75,30 @@ export class Pavilion{
   this.lobby=lobby;this.actions=actions;this.world=lobby.scene;this.keys=new Set();this.stations=[];this.walls=[];this.paths=new Map();this.pos=new T.Vector3(0,0,8);this.remotes=new Map();this.basket=new Set();
   const g=this.world;g.background=new T.Color(0xb4d4da);g.fog=new T.FogExp2(0xc3d8d5,.014);
   const wall=(x,z,w,h,d,color)=>{box(g,x,h/2,z,w,h,d,color);this.walls.push([x,z,w/2+.26,d/2+.26])};
-  box(g,0,-.22,-7,150,.35,150,'#76946d');box(g,0,-.1,-6,31,.20,44,'#d4cdb9');
-  box(g,0,.01,-6,5.5,.024,44,'#babeb1').material=flooring(false);
-  for(const x of [-2.8,2.8])box(g,x,.034,-6,.065,.02,44,'#9c865a');
-  for(let z=-27;z<17;z+=2)box(g,0,.026,z,5.46,.012,.018,'#979e95');
-  for(const [name,types,slots,side,z,tone] of shops){
-   const x=side*8;
-   box(g,x,.02,z,9,.04,9.8,'#c3ab8d').material=flooring(true);
-   // Framed course photography anchors the retail bays, with brass rails and timber columns.
-   const image=new T.TextureLoader().load('./assets/course/card-'+(side<0?(z?'ocean':'royal'):(z?'mesa':'summit'))+'.webp');image.colorSpace=T.SRGBColorSpace;
-   box(g,x,1.45,z-4.60,4.0,1.72,.11,'#bb9b66');
-   mesh(g,new T.PlaneGeometry(3.86,1.58),new T.MeshBasicMaterial({map:image}),x,1.45,z-4.53);
-   for(const k of [-1,1]){
-    box(g,x+4.15*k,1.6,z+.65,.20,3.2,.24,'#927451');
-    box(g,x+4.15*k,.14,z+.65,.48,.28,.48,'#9f9b88');
+  box(g,0,-.22,-7,150,.35,150,'#76946d');box(g,0,-.1,-6,31,.20,44,'#b9c5c6');
+  box(g,0,.01,-6,13.25,.024,44,'#a6b5b6').material=flooring(false);
+  for(const x of [-6.48,6.48])box(g,x,.034,-6,.065,.02,44,'#748e91');
+  for(let z=-27;z<17;z+=4)box(g,0,.026,z,12.96,.012,.012,'#9aa9a8');
+  for(const [name,types,accept,side,z,tone] of shops){
+   const x=side*10,front=side*6.7;
+   box(g,x,.025,z,6.6,.05,10.4,'#adb8b6');
+   wall(side*13.3,z,.18,3.94,10.55,tone);
+   for(const edge of [-1,1])wall(x,z+edge*5.2,6.75,3.94,.16,tone);
+   const items=catalog.filter(i=>i.price&&accept(i));
+   const groups=[...new Set(items.map(i=>i.slot))];
+   // Two quiet wall bays per shop. Every item is available through its bay selector.
+   for(let j=0;j<2;j++){
+    const selection=items.filter(i=>groups.indexOf(i.slot)%2===j);
+    if(!selection.length)continue;
+    const shelfX=side*12.55,pz=z+(j?2.35:-2.35);
+    box(g,shelfX,.58,pz,1.15,1.14,3.35,'#52646a');
+    box(g,shelfX,1.17,pz,1.29,.10,3.45,'#becbc7');
+    const model=display(selection[0]);model.position.set(shelfX,1.22,pz);model.rotation.y=-side*Math.PI/2;g.add(model);
+    const placard=sign(g,selection[0].name,shelfX-side*.66,.92,pz,2.64,.34,tone);placard.rotation.y=-side*Math.PI/2;
+    this.stations.push({x:shelfX-side*1.35,z:pz,label:'Browse '+selection.map(i=>i.slot).filter((v,i,a)=>a.indexOf(v)===i).join(' / '),items:selection,shop:name});
+    this.walls.push([shelfX,pz,.86,1.88]);
    }
-   box(g,x,2.93,z+.84,8.9,.035,.07,'#f6d593');
-   wall(x,z-4.85,9,3.4,.18,tone);wall(x+side*4.45,z,.18,3.4,9.8,tone);
-   for(let n=-4;n<=4;n+=.4)box(g,x+n,2.8,z-4.71,.055,1.2,.08,'#af936d');
-
-   box(g,x,3.23,z-4.7,8.95,.19,.19,'#695d4e');
-   box(g,x,3.18,z+.65,8.95,.30,.4,tone);
-   sign(g,name.toUpperCase(),x,3.08,z+.88,6.5,.64,tone);sign(g,types,x,2.47,z-4.49,5.7,.47,tone);
-   const items=catalog.filter(i=>slots.includes(i.slot)&&i.price);
-   const count=Math.min(items.length,8);
-   for(let i=0;i<count;i++){
-    const slotItems=items.filter((_,j)=>j%count===i);
-    const px=x+(i%4-1.5)*1.8,pz=z-2.6+Math.floor(i/4)*3.25;
-    box(g,px,.36,pz,1.35,.72,.78,'#cbb89e');box(g,px,.75,pz,1.48,.08,.9,'#f0e8d7');
-    const model=display(slotItems[0]);model.position.set(px,.8,pz);g.add(model);
-    sign(g,slotItems[0].name,px,.55,pz+.40,1.26,.25);
-    this.stations.push({x:px,z:pz+.82,label:'Browse '+slotItems[0].name,items:slotItems,model,placard:{px,pz},shop:name});
-    this.walls.push([px,pz,.84,.53]);
-   }
+   sign(g,name.toUpperCase(),side*7.55,3.36,z+5.31,2.7,.63,tone);
   }
   const counter=(x,z,name,id,color)=>{
    wall(x,z,4.8,1.04,1.0,color);box(g,x,1.08,z,5,.10,1.2,'#e3d7b8');sign(g,name,x,1.65,z,4,.66,color);
@@ -116,24 +107,9 @@ export class Pavilion{
   counter(-7,-21,'Member lockers','locker','#2e4c50');counter(7,-21,'Checkout','pay','#365e52');
   for(let j=0;j<8;j++){box(g,-11+j,1.25,-22.5,.94,2.5,.8,'#526b69');box(g,-10.69+j,1.12,-22.07,.04,.24,.035,'#ddd4b3')}
   counter(0,-26,'Course departures','depart','#25474e');
-  for(const [z,left,right] of [[6,'← Long Game','Iron Works →'],[-6,'← Clothiers','Caddie Supply →'],[-17,'← Lockers','Checkout →']]){
-   box(g,0,.98,z,.12,1.96,.12,'#846e50');sign(g,left+'    '+right,0,2,z+.09,3.9,.52);
-   sign(g,'↑  COURSE DEPARTURES',0,1.57,z+.09,2.8,.33,'#c9bb91','#233d38');
-   this.walls.push([0,z,.33,.33]);
-  }
   counter(-8,9,'Driving range','range','#28494a');counter(8,9,'Member services','services','#334a54');
   this.stations.push({x:0,z:13.5,label:'Exit to the motor court',id:'exit'});
   this.fountain=fitAtrium(g,this,{box,mesh,material,sign,display,shops,catalog});
-  for(const z of [8,-4,-16]){
-   for(const side of [-1,1]){
-    const x=side*3.85;box(g,x,.35,z,1.05,.66,.88,'#536a63');
-    for(let n=0;n<11;n++){
-     const a=n*2.4;const leaf=mesh(g,new T.SphereGeometry(1,8,6),material(n%2?'#476f52':'#70916a'),x+Math.cos(a)*.28,.98+(n%3)*.10,z+Math.sin(a)*.21);
-     leaf.scale.set(.11,.47,.14);leaf.rotation.z=Math.cos(a)*.55;
-    }
-    this.walls.push([x,z,.72,.64]);
-   }
-  }
   batchArchitecture(g);
   g.traverse(m=>{if(m.isMesh){m.receiveShadow=true;if(m.geometry.type!=='PlaneGeometry')m.castShadow=true}});
 
