@@ -3,7 +3,7 @@ import * as T from 'three';
 import {clone} from 'three/addons/utils/SkeletonUtils.js';
 import {apparelMark} from './pro-gear.js?v=retail2';
 import {display} from './pavilion.js?v=journey1';
-import {itemById,wallet,checkout} from './locker.js?v=journey1';
+import {itemById,wallet,checkout,slots} from './locker.js?v=sniper1';
 
 export function concierge({lobby,room,active,go,gear,visit,refresh}){
  const $=id=>document.getElementById(id),dialog=$('pavilionDialog'),body=$('pavilionBody'),walk=lobby.walk;
@@ -15,14 +15,15 @@ export function concierge({lobby,room,active,go,gear,visit,refresh}){
   panel('Checkout');const state=wallet();for(const id of [...walk.basket])if(state.owned.includes(id))walk.basket.delete(id);
   if(!walk.basket.size){text('Your basket is empty. Pick up an item from a shop display.');return}
   let total=0;for(const id of walk.basket){const item=itemById(id);total+=item.price;button(item.name+' · '+item.price+' cr   ×',()=>{walk.basket.delete(id);checkoutPanel()})}
-  const balance=text(total+' credits total · '+state.credits+' available');
+  const balance=text(total+' credits total · '+(state.unlimited?'Unlimited credits':state.credits+' available'));
   const pay=button('Pay '+total+' credits',async()=>{pay.disabled=true;try{await checkout([...walk.basket]);walk.basket.clear();refresh();dialog.close();note('Purchase complete. Your items are in your locker.')}catch(e){balance.textContent=e.message;pay.disabled=false}});
  }
  let preview,previewScene,previewCamera,previewRenderer,frame,owned=[];
  function stop(){cancelAnimationFrame(frame);if(preview)preview.removeFromParent();preview=null;owned.forEach(m=>m.dispose());owned=[]}
- dialog.addEventListener('close',stop);
- function product(s,i=0){
+ dialog.addEventListener('close',()=>{stop();dialog.classList.remove('product-dialog')});
+ function product(s,i=0,action){
   stop();const item=s.items[i];panel(s.shop);
+  dialog.classList.add('product-dialog');
   const canvas=document.createElement('div');canvas.className='merch-preview';body.append(canvas);
   if(!previewRenderer){
    previewRenderer=new T.WebGLRenderer({alpha:true,antialias:true});previewRenderer.setSize(320,185);previewScene=new T.Scene();previewScene.add(new T.HemisphereLight(0xffffff,0xadb8a4,2.6));
@@ -50,7 +51,22 @@ export function concierge({lobby,room,active,go,gear,visit,refresh}){
   const focus=tryOn?new T.Vector3(center.x,bounds.max.y-size.y*(item.slot==='cap'?.12:.30),center.z):center;
   previewCamera.position.set(focus.x+.18,focus.y+.07,focus.z+(tryOn?size.y*(item.slot==='cap'?.55:.87):Math.max(size.y,size.x*.7)*2.2+.1));previewCamera.lookAt(focus);
   function spin(){preview.rotation.y=tryOn?.27*Math.sin(performance.now()*.0008):preview.rotation.y+.009;previewRenderer.render(previewScene,previewCamera);frame=requestAnimationFrame(spin)}spin();
-  const name=document.createElement('h3');name.textContent=item.name;body.append(name);text(item.price+' credits'+' · '+(item.detail||({shirt:'Changes the polo worn by your golfer.',cap:'Changes your golfer’s cap.',ball:'Changes the appearance of your golf ball.',bag:'Changes the bag you carry on the course.'}[item.slot]||'Equip in your locker.')));
+  const name=document.createElement('h3');name.textContent=item.name;body.append(name);
+  text(slots[item.slot]+' · '+(item.private?'Account exclusive':item.price?item.price+' credits':'Starter equipment'));
+  const use={
+   driver:'Built for long tee shots and open fairways.',
+   wood:'A long club for tight tee shots or a second shot from the fairway.',
+   hybrid:'For long approaches from the fairway or light rough.',
+   irons:'Equip this set to replace the irons in your golf bag.',
+   wedge:'Use for short approaches, chips, and bunker escapes.',
+   putter:'Use on the green to roll the ball toward the cup.',
+   shirt:'Equip this polo in your Locker to wear it on the course and around the clubhouse.',
+   cap:'Equip this cap in your Locker to wear it on the course and around the clubhouse.',
+   ball:'Equip this ball in your Locker to change the ball you play with.',
+   bag:'Equip this bag in your Locker to carry it around the clubhouse and on the course.'
+  };
+  text([item.detail,use[item.slot]].filter(Boolean).join(' '));
+  if(action){button(action.textContent,()=>{dialog.close();action.click()}).disabled=action.disabled;return}
   if(s.items.length>1){const nav=document.createElement('select');nav.ariaLabel='Items on this display';s.items.forEach((opt,n)=>nav.add(new Option(opt.name,n,false,n===i)));nav.onchange=()=>product(s,Number(nav.value));body.append(nav)}
   const purchased=wallet().owned.includes(item.id),picked=walk.basket.has(item.id);
   button(purchased?'In your locker':picked?'Return to shelf':'Carry to checkout',()=>{if(picked)walk.basket.delete(item.id);else walk.basket.add(item.id);dialog.close();note(picked?'Item returned.':'In your basket. Follow the signs to Checkout.')}).disabled=purchased;
@@ -80,5 +96,5 @@ export function concierge({lobby,room,active,go,gear,visit,refresh}){
  const keys=/^(Arrow(Up|Down|Left|Right)|Key[WASD])$/;
  window.addEventListener('keydown',e=>{if(!active()||e.ctrlKey||e.metaKey||e.altKey||walk.drive)return;if(keys.test(e.code)||(e.code==='Space'&&walk.outside&&walk.estate.driving)){e.preventDefault();walk.keys.add(e.code)}if(e.code==='KeyE'&&!e.repeat){e.preventDefault();interact()}});
  window.addEventListener('keyup',e=>walk.keys.delete(e.code));
- return {hint(s,bag,n){$('walkUse').hidden=!s;$('walkUse').textContent=s?'E   '+s.label:'';$('walkInventory').textContent=(bag?'Bag collected':'Bag in locker')+'   ·   Basket '+n}};
+ return {inspect(item,view,action){product({shop:view==='locker'?'Locker':'Store',items:[item]},0,action)},hint(s,bag,n){$('walkUse').hidden=!s;$('walkUse').textContent=s?'E   '+s.label:'';$('walkInventory').textContent=(bag?'Bag collected':'Bag in locker')+'   ·   Basket '+n}};
 }

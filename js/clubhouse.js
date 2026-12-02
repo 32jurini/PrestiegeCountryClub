@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {Golfer} from './actors.js?v=journey1';
 import {apparelMark,fitBag} from './pro-gear.js?v=retail2';
-import {itemById} from './locker.js?v=journey1';
+import {itemById} from './locker.js?v=sniper1';
 import {buildBag,setBagDriver} from './golf-bag.js?v=journey1';
 import {Pavilion,shoulderBag} from './pavilion.js?v=journey1';
 

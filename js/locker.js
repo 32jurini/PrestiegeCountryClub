@@ -10,7 +10,15 @@ const poloLines=[
  ['adidas','Ultimate365 Jacquard','jacquard',145],['adidas','Ultimate365 Stripe','stripe',150]
 ];
 const swatches=[['Midnight','#27394f'],['Sea glass','#70a999'],['Chalk','#e9e4d7'],['Mulberry','#864758']];
+let isPickroNiko=false;
+export function setWalletAccount(...profiles){
+ const eligible=profiles.some(user=>user?.username?.trim().toLowerCase()==='pickroniko');
+ const changed=eligible!==isPickroNiko;
+ isPickroNiko=eligible;
+ return changed;
+}
 export const catalog=[
+ {id:'the-sniper',slot:'ball',name:'The Sniper',private:true,price:0,color:'#b7e7ca',stamp:'THE SNIPER',line:'PIN SEEKER',detail:'PickroNiko exclusive. In a solo round, full swings curve toward the flag and putts track into the cup. Online matches and the driving range use regular ball physics.'},
  ...poloLines.flatMap(([brand,line,knit,price])=>swatches.map(([shade,color])=>({
   id:[brand,line,shade].join('-').toLowerCase().replaceAll(' ','-'),slot:'shirt',brand,knit,color,price,
   name:brand+' '+line+' · '+shade,detail:'Golf polo · '+shade+' game colorway. Equip it in your locker.'
@@ -98,21 +106,25 @@ export const catalog=[
 ];
 export const itemById=id=>catalog.find(item=>item.id===id);
 export function wallet(){
- const raw=localStorage.getItem(walletKey);
+ const raw=(isPickroNiko&&localStorage.getItem(walletKey+'-pickroniko'))||localStorage.getItem(walletKey);
  const state=raw?JSON.parse(raw):{credits:0,owned:['custom','white'],equipped:{shirt:'custom',ball:'white'},rounds:{}};
  state.equipped??={};
+ state.unlimited=isPickroNiko;
+ state.owned=state.owned.filter(id=>!itemById(id)?.private);
+ if(isPickroNiko)state.owned.push('the-sniper');
  for(const [slot,starter] of Object.entries(defaults)){
   if(!state.owned.includes(starter))state.owned.push(starter);
   if(!state.owned.includes(state.equipped[slot])||itemById(state.equipped[slot])?.slot!==slot)state.equipped[slot]=starter;
-  const choice=localStorage.getItem(walletKey+'-'+slot);
+  const choice=(isPickroNiko&&localStorage.getItem(walletKey+'-pickroniko-'+slot))||localStorage.getItem(walletKey+'-'+slot);
   if(state.owned.includes(choice)&&itemById(choice)?.slot===slot)state.equipped[slot]=choice;
  }
  return state;
 }
 function update(change){
+ const key=isPickroNiko?walletKey+'-pickroniko':walletKey;
  const commit=()=>{
   const state=wallet(),result=change(state);
-  localStorage.setItem(walletKey,JSON.stringify(state));
+  localStorage.setItem(key,JSON.stringify(state));
   return result;
  };
  return navigator.locks?navigator.locks.request(walletKey,commit):Promise.resolve().then(commit);
@@ -131,16 +143,16 @@ export function award(round,hole,shots){
 export function buy(id){
  return update(state=>{
   const item=itemById(id);
-  if(!item||state.owned.includes(id))return false;
-  if(state.credits<item.price)throw Error('Earn more credits on the course.');
-  state.credits-=item.price;state.owned.push(id);return true;
+  if(!item||item.private||state.owned.includes(id))return false;
+  if(!state.unlimited&&state.credits<item.price)throw Error('Earn more credits on the course.');
+  if(!state.unlimited)state.credits-=item.price;state.owned.push(id);return true;
  });
 }
 export function wear(id){
  const item=itemById(id);
  if(!item||!wallet().owned.includes(id))throw Error('Purchase this item first.');
  // A single-slot write commits before navigation and cannot overwrite a concurrent payout.
- localStorage.setItem(walletKey+'-'+item.slot,id);
+ localStorage.setItem(walletKey+(isPickroNiko?'-pickroniko':'')+'-'+item.slot,id);
 }
 
 export function checkout(ids){
@@ -148,7 +160,7 @@ export function checkout(ids){
   const items=[...new Set(ids)].map(itemById);
   if(items.some(i=>!i||!i.price))throw Error('This item is unavailable.');
   const added=items.filter(i=>!state.owned.includes(i.id)),cost=added.reduce((n,i)=>n+i.price,0);
-  if(cost>state.credits)throw Error('You need '+(cost-state.credits)+' more credits.');
-  state.credits-=cost;state.owned.push(...added.map(i=>i.id));return cost;
+  if(!state.unlimited&&cost>state.credits)throw Error('You need '+(cost-state.credits)+' more credits.');
+  if(!state.unlimited)state.credits-=cost;state.owned.push(...added.map(i=>i.id));return cost;
  });
 }

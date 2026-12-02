@@ -9,7 +9,7 @@ import {drawMap} from './club-map.js?v=journey1';
 import {clubModel,heelSocket} from './club-model.js?v=journey1';
 import {buildBag} from './golf-bag.js?v=journey1';
 import {fitBag} from './pro-gear.js?v=retail2';
-import {catalog,itemById,wallet} from './locker.js?v=journey1';
+import {catalog,itemById,wallet} from './locker.js?v=sniper1';
 import {poloTile} from './polo-patterns.js?v=playergear1';
 
 const hitMaterial=new T.MeshBasicMaterial({visible:false});
