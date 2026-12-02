@@ -1,11 +1,11 @@
-import {concierge} from './concierge.js';
+import {concierge} from './concierge.js?v=estate1';
 import {Match} from './match.js?v=pavilion1';
-import {Clubhouse} from './clubhouse.js?v=pavilion1';
+import {Clubhouse} from './clubhouse.js?v=estate1';
 import {poloTile} from './polo-patterns.js?v=playergear1';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {lightClubs} from './club-model.js?v=wedges1';
 import * as THREE from 'three';
-import {GolfGame} from './game.js?v=pavilion1';
+import {GolfGame} from './game.js?v=estate1';
 import {SoundEngine} from './sound.js?v=strikefield';
 import {OnlineRoom} from './online.js?v=pavilion1';
 import {FriendsService,isOnline} from './friends.js?v=pavilion1';
@@ -53,7 +53,7 @@ const start=async(name='royal',tutorial=false)=>{
  }
  showPage('playing');$('loader').classList.remove('hidden');try{await game.begin(name,tutorial);$('loader').classList.add('hidden');if(tutorial)openTutorial()}catch(e){$('loader').classList.add('hidden');$('error').textContent='Could not start round: '+e.message;$('error').classList.remove('hidden')}};
 document.querySelectorAll('[data-page]').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.page)));
-$('heroPlay').onclick=()=>{if(room.connected){room.beginVote();return}if(!localStorage.getItem('prestiege-v4-tutorial-done'))start('royal',true);else showPage('courses')};document.querySelectorAll('[data-course]').forEach(b=>b.addEventListener('click',()=>start(b.dataset.course,!localStorage.getItem('prestiege-v4-tutorial-done'))));$('rangeTab').onclick=()=>start('range',false);$('exitRound').onclick=()=>showPage('home');$('toClubhouse').onclick=()=>showPage('home');$('nextHole').onclick=()=>{if(!match)game.actionNext();else if(match.complete)showPage('home');else match.nextHole()};$('resetAim').onclick=()=>{game.aimDelta(-game.aim)};$('openBag').onclick=()=>game.openBag();
+$('heroPlay').onclick=()=>{if(room.connected){room.beginVote();return}if(!localStorage.getItem('prestiege-v4-tutorial-done'))start('royal',true);else showPage('courses')};document.querySelectorAll('[data-course]').forEach(b=>b.addEventListener('click',()=>start(b.dataset.course,!localStorage.getItem('prestiege-v4-tutorial-done'))));$('exitRound').onclick=()=>showPage('home');$('toClubhouse').onclick=()=>showPage('home');$('nextHole').onclick=()=>{if(!match)game.actionNext();else if(match.complete)showPage('home');else match.nextHole()};$('resetAim').onclick=()=>{game.aimDelta(-game.aim)};$('openBag').onclick=()=>game.openBag();
 $('closeBag').onclick=()=>game.returnFromBag(game.club);
 $('bagContents').addEventListener('click',event=>{
  const button=event.target.closest('[data-pick]');
@@ -220,7 +220,7 @@ const room=new OnlineRoom({
   await start(course,false);
   if(match===session&&game.started)session.start();
  },
- onState:state=>match?.receive(state),
+ onState:state=>{if(state.kind==='skipTransfer'){if(room.role==='host'&&match?.hole===state.hole&&game.ride)game.ride.skip=true;return}match?.receive(state)},
  onDisconnect:()=>{
   if(match?.complete){joiningInvite=false;return}
   const wasPlaying=onlineActive;
@@ -238,7 +238,7 @@ room.onWalk=p=>{if(room.members[p.from]&&[p.x,p.z,p.yaw].every(Number.isFinite)&
 const walkingActive=()=>page==='home'&&!document.querySelector('dialog[open]')&&onlinePanel.classList.contains('hidden')&&$('accountGate').classList.contains('hidden');
 let conciergeUI;
 lobby.build({group:()=>room.connected?room.seats.map(k=>k===room.role?game.golfer:lobby.actors.get(k)):[game.golfer],active:walkingActive,hint:(...args)=>conciergeUI?.hint(...args),send:p=>{if(room.connected)room.send(p)}});
-conciergeUI=concierge({lobby,room,active:walkingActive,go:k=>start(k,false),gear:()=>showPage('locker'),refresh:()=>{renderGear();applyGear()}});
+conciergeUI=concierge({lobby,room,active:walkingActive,go:k=>start(k,false),gear:()=>showPage('locker'),visit:showPage,refresh:()=>{renderGear();applyGear()}});
 function endOnline(){onlineActive=false;match?.stop();match=null;rivalStats.hidden=true;room.close();friends.unhost().catch(()=>{})}
 function renderFriends(){
  $('friendCount').textContent=friendsReady?' / '+friends.friends.length:'';refreshTags();const login=$('friendsLogin'),content=$('friendsContent'),status=$('onlineStatus'),list=$('friendsList'),inbox=$('friendsInbox');
@@ -300,7 +300,7 @@ async function hostParty(uid=null){
   try{await friends.host(room.room,null,uid);onlineStatus.textContent=uid?'Lobby invite sent':'Party is open'}catch(e){showFriendsError(e)}
  }else await room.host(null,playerCard().name);
 }
-$('homeRange').onclick=()=>$('rangeTab').click();
+$('homeRange').onclick=()=>start('range',false);
 $('inviteFriend').onclick=openFriends;
 $('multiplayer').onclick=()=>room.connected?room.beginVote():openFriends();
 $('cancelVote').onclick=()=>{
@@ -325,3 +325,10 @@ function loop(){requestAnimationFrame(loop);const dt=Math.min(game.clock.getDelt
  sun.target.position.copy(game.position);sun.position.copy(game.position).add(sunOffset);renderer.render(scene,camera)}window.addEventListener('resize',sizeCanvas);showPage('home');connectFriends().catch(()=>{});loop();
 window.dispatchEvent(new Event('pcc-game-ready'));
 (async()=>{$('loader').classList.add('hidden');const account=readAccount();if(account){activeUser=account;$('accountBtn').textContent=account.username.toUpperCase()}$('accountGate').classList.add('hidden');document.body.classList.remove('gated');refreshTags();try{await equip()}catch(e){console.warn('Golfer preview unavailable:',e);$('modelSource').textContent='MODEL WILL LOAD WHEN ASSETS ARE AVAILABLE'}})();
+
+$('skipDeparture').onclick=()=>{if(lobby.walk.drive)lobby.walk.drive.t=4.2};
+$('skipTransfer').onclick=()=>{
+ if(!game.ride)return;
+ if(match&&room.role!=='host')room.send({type:'state',kind:'skipTransfer',hole:match.hole});
+ else game.ride.skip=true;
+};

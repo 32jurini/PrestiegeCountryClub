@@ -1,7 +1,9 @@
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {rider} from './course-ride.js?v=pavilion1';
-import {plantTrees} from './course-detail.js?v=rockpath1';
+import {rider} from './course-ride.js?v=estate1';
+import {Estate,wheel} from './estate.js';
+import {fitAtrium} from './atrium.js';
+import {drawMap} from './club-map.js';
 import {clubModel,heelSocket} from './club-model.js?v=wedges1';
 import {buildBag} from './golf-bag.js?v=outfitter1';
 import {fitBag} from './pro-gear.js';
@@ -91,7 +93,7 @@ export class Pavilion{
    box(g,x,2.93,z+.84,8.9,.035,.07,'#f6d593');
    wall(x,z-4.85,9,3.4,.18,tone);wall(x+side*4.45,z,.18,3.4,9.8,tone);
    for(let n=-4;n<=4;n+=.4)box(g,x+n,2.8,z-4.71,.055,1.2,.08,'#af936d');
-   for(let i=0;i<=12;i++)box(g,x-4.3+i*.716,3.37,z-2.0,.095,.14,5.8,'#98805d');
+
    box(g,x,3.23,z-4.7,8.95,.19,.19,'#695d4e');
    box(g,x,3.18,z+.65,8.95,.30,.4,tone);
    sign(g,name.toUpperCase(),x,3.08,z+.88,6.5,.64,tone);sign(g,types,x,2.47,z-4.49,5.7,.47,tone);
@@ -119,10 +121,9 @@ export class Pavilion{
    sign(g,'↑  COURSE DEPARTURES',0,1.57,z+.09,2.8,.33,'#c9bb91','#233d38');
    this.walls.push([0,z,.33,.33]);
   }
-  const trees=[];for(let i=0;i<60;i++){
-   const a=i*2.39996,r=25+(i%8)*3;trees.push([Math.cos(a)*r,Math.sin(a)*r-8,7+i%6,(i*.618)%1]);
-  }
-  plantTrees({root:g,groundHeight:()=>-.12,treeContact:{add(){}}},trees,'oak');
+  counter(-8,9,'Driving range','range','#28494a');counter(8,9,'Member services','services','#334a54');
+  this.stations.push({x:0,z:13.5,label:'Exit to the motor court',id:'exit'});
+  this.fountain=fitAtrium(g,this,{box,mesh,material,sign,display,shops,catalog});
   for(const z of [8,-4,-16]){
    for(const side of [-1,1]){
     const x=side*3.85;box(g,x,.35,z,1.05,.66,.88,'#536a63');
@@ -141,15 +142,25 @@ export class Pavilion{
   this.tote.visible=false;
   this.cart=new T.Group();g.add(this.cart);this.cart.position.set(3,0,-25);
   const q=this.cart;box(q,0,.53,0,1.6,.33,2.5,'#37645c');box(q,0,.88,.05,1.3,.24,.7,'#d8cfad');box(q,0,1.09,.40,1.3,.50,.15,'#d8cfad');box(q,0,2,0,1.75,.12,2.4,'#e4dec8');
-  for(const x of [-.7,.7])for(const z of [-.88,.88]){box(q,x,1.36,z,.055,1.24,.055,'#36474a');mesh(q,new T.CylinderGeometry(.30,.30,.19,16),material('#253033'),x,.32,z).rotation.z=Math.PI/2}
+  this.cartWheels=[];for(const x of [-.7,.7])for(const z of [-.88,.88]){box(q,x,1.36,z,.055,1.24,.055,'#36474a');this.cartWheels.push(wheel(q,x,.32,z,.30))}
   this.bag=buildBag().bag;g.add(this.bag);this.bag.visible=false;
+  this.estate=new Estate(this);this.outside=true;this.viewYaw=0;this.time=0;
+  const stage=lobby.stage;
+  stage.addEventListener('pointerdown',e=>{if(!this.outside&&!this.drive&&e.target.tagName==='CANVAS'){this.dragX=e.clientX;stage.setPointerCapture(e.pointerId)}});
+  stage.addEventListener('pointermove',e=>{if(this.dragX==null)return;this.viewYaw-=(e.clientX-this.dragX)*.008;this.dragX=e.clientX});
+  for(const event of ['pointerup','pointercancel','lostpointercapture'])stage.addEventListener(event,()=>{this.dragX=null});
   window.addEventListener('blur',()=>this.keys.clear());
  }
+ enterArcade(){
+  this.outside=false;this.keys.clear();this.pos.set(0,0,11.4);this.viewYaw=0;this.world.add(this.lobby.local.root);this.lobby.local.root.rotation.y=Math.PI;
+  document.getElementById('walkStatus').textContent='';
+ }
+ exitArcade(){this.keys.clear();this.outside=true;this.estate.pos.set(0,.09,-89);this.estate.mode='foot';this.actions.send({type:'walk',outside:true,x:0,z:0,yaw:0,bag:false})}
  can(x,z){return x>=-13&&x<=13&&z>=-26&&z<=14&&!this.walls.some(([a,b,w,d])=>Math.abs(x-a)<w&&Math.abs(z-b)<d)}
  nearest(){let best=null,d=2.05;for(const s of this.stations){const n=Math.hypot(s.x-this.pos.x,s.z-this.pos.z);if(n<d){best=s;d=n}}return best}
  carry(){this.hasBag=true;fitBag(this.bag,itemById(wallet().equipped.bag));this.bag.visible=true}
  depart(done){
-  this.keys.clear();this.cart.position.set(3,0,-25);this.cart.rotation.y=Math.PI;
+  if(this.outside)this.enterArcade();this.keys.clear();this.cart.position.set(3,0,-25);this.cart.rotation.y=Math.PI;
   const actors=this.actions.group().filter(a=>a?.model),parts=[],owned=[];
   actors.forEach((actor,i)=>{
    const r=rider(actor,i!==0,owned);this.cart.add(r.seat);r.seat.position.set(i%2?.40:-.40,.83,.10-Math.floor(i/2)*.96);r.pose(1,0);parts.push(r.seat);
@@ -162,17 +173,28 @@ export class Pavilion{
  }
  tick(dt,active){
   const actor=this.lobby.local,root=actor.root,cam=this.lobby.camera;
+  this.time+=dt;if(this.outside)this.estate.tick(dt,active);else this.fountain(this.time);
+  const mode=this.outside?(this.estate.driving?'drive':this.estate.pos.z<-68?'arrival':'home'):'arcade';
+  if(this.lastMode!==mode){
+   this.lastMode=mode;const headings={drive:['Clubhouse drive','W / S accelerate & reverse · A / D steer · Space brake'],home:['Your residence','Walk to your car and press E to get in'],arrival:['Motor court','Park by the veranda and walk to the entrance'],arcade:['The Galleria','Club shops & course departures']};
+   const [title,help]=headings[mode];document.querySelector('.pavilion-heading h2').textContent=title;document.querySelector('.pavilion-heading span').textContent=help;
+   document.querySelector('.walk-controls strong').textContent=mode==='drive'?'WASD / arrows to drive':mode==='arcade'?'WASD / arrows to walk · Drag to look':'WASD / arrows to walk';
+  }
+  if(!this.lastMap||this.time-this.lastMap>.08){drawMap(this);this.lastMap=this.time}
+  document.getElementById('skipDeparture').hidden=!this.drive;
+  if(this.outside){document.getElementById('walkInventory').textContent=this.estate.driving?Math.round(Math.abs(this.estate.speed)*2.237)+' MPH · Clubhouse ↑':'';return}
   if(this.drive){
-   const d=this.drive;d.t+=dt;const t=Math.min(1,d.t/4.2);
+   const d=this.drive;const previous=this.cart.position.clone();d.t+=dt;const t=Math.min(1,d.t/4.2);
    this.cart.position.set(3+7*t*t,0,-25-19*t);this.cart.rotation.y=Math.PI-.44*t;
-   root.position.copy(this.cart.position);root.visible=false;
+   this.cartWheels.forEach(w=>w.rotation.x+=this.cart.position.distanceTo(previous)/.30);root.position.copy(this.cart.position);root.visible=false;
    if(t===1){
     for(const o of d.parts){o.removeFromParent();o.traverse(m=>{if(m.isSkinnedMesh)m.skeleton.dispose()})}
     d.owned.forEach(m=>m.dispose());this.world.add(this.bag,...this.lobby.bags.values());
     this.drive=null;this.cart.position.set(3,0,-25);this.cart.rotation.y=Math.PI;d.done();return
    }
   }else{
-   const k=this.keys,x=Number(k.has('KeyD')||k.has('ArrowRight'))-Number(k.has('KeyA')||k.has('ArrowLeft')),z=Number(k.has('KeyS')||k.has('ArrowDown'))-Number(k.has('KeyW')||k.has('ArrowUp'));
+   const k=this.keys,side=Number(k.has('KeyD')||k.has('ArrowRight'))-Number(k.has('KeyA')||k.has('ArrowLeft')),forward=Number(k.has('KeyS')||k.has('ArrowDown'))-Number(k.has('KeyW')||k.has('ArrowUp'));
+   const x=side*Math.cos(this.viewYaw)+forward*Math.sin(this.viewYaw),z=forward*Math.cos(this.viewYaw)-side*Math.sin(this.viewYaw);
    const speed=active?dt*4.5/(Math.hypot(x,z)||1):0;
    if(this.can(this.pos.x+x*speed,this.pos.z))this.pos.x+=x*speed;
    if(this.can(this.pos.x,this.pos.z+z*speed))this.pos.z+=z*speed;
@@ -186,7 +208,9 @@ export class Pavilion{
   actor.club.visible=false;actor.update(dt);
   if(actor.actions.get(actor.mode)?.time>.18)this.readyModel=actor.model;
   root.visible=!this.drive&&!!actor.model&&this.readyModel===actor.model;
-  cam.position.set(root.position.x,root.position.y+3.65,root.position.z+6.5);cam.lookAt(root.position.x,root.position.y+1.15,root.position.z-1.0);
+  const sn=Math.sin(this.viewYaw),cs=Math.cos(this.viewYaw);
+  cam.position.set(T.MathUtils.clamp(root.position.x+4.4*sn,-13.3,13.3),root.position.y+2.52,Math.min(15.1,root.position.z+4.4*cs));
+  cam.lookAt(root.position.x-sn,root.position.y+1.80,root.position.z-cs);
  }
 }
 export {display};

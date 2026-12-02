@@ -135,6 +135,7 @@ function cart(game,party){
   const m=new T.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=true;root.add(m);return m;
  };
  const box=(x,y,z,w,h,d,c)=>part(new RoundedBoxGeometry(w,h,d,2,Math.min(.075,h*.34,w*.25,d*.25)),c,x,y,z);
+ const wheels=[];
  const color=themes[game.course][2];
  box(0,.40,0,1.7,.19,2.55,color);box(0,.78,.91,1.67,.48,.55,color);
  box(0,.68,-.38,1.48,.19,.62,0xdcd5be);box(0,.96,-.71,1.49,.42,.12,0xdcd5be);
@@ -142,6 +143,8 @@ function cart(game,party){
   box(x,1.37,z,.055,1.82,.055,0x27332e);
   const tire=part(new T.CylinderGeometry(.30,.30,.19,20),0x242927,x,.32,z);tire.rotation.z=Math.PI/2;
   const hub=part(new T.CylinderGeometry(.15,.15,.2,16),0xaaafa6,x,.32,z);hub.rotation.z=Math.PI/2;
+  const pivot=new T.Group();pivot.position.copy(tire.position);root.add(pivot);pivot.attach(tire);pivot.attach(hub);
+  const spoke=box(x+Math.sign(x)*.11,.32,z,.025,.245,.035,0x424a4c);pivot.attach(spoke);wheels.push(pivot);
  }
  box(0,2.3,0,1.89,.12,2.4,0xe4dfcb);
  box(0,.56,-1.04,1.60,.29,.44,color);box(0,.38,-1.29,1.54,.10,.12,0x292e2c);
@@ -225,7 +228,7 @@ function cart(game,party){
    person.reach(item.localToWorld(v(.035,.77,-.10)),phase(t,0,.09)*(1-phase(t,.53,.58)));
   }
  }
- return {root,bags,loadBags,dispose(){
+ return {root,bags,wheels,loadBags,dispose(){
   game.scene.add(bag);bag.rotation.set(0,0,0);bag.visible=false;root.removeFromParent();owned.forEach(o=>o.dispose());
   root.traverse(o=>{if(o.isSkinnedMesh)o.skeleton.dispose()});
  }};
@@ -319,7 +322,7 @@ export class CourseRide{
  }
  height(x,z){return this.grade(x,z)+.085}
  update(dt){
-  this.elapsed+=dt;const g=this.game;
+  this.elapsed+=dt;const g=this.game,prior=this.distance;
   if(this.party?.role==='guest'){
    if(this.remoteState){
     const state=this.remoteState,mix=1-Math.exp(-dt*32);
@@ -328,7 +331,7 @@ export class CourseRide{
     this.lane=T.MathUtils.lerp(this.lane,state.lane,mix);
     this.unloading=state.unloading===1?1:T.MathUtils.lerp(this.unloading,state.unloading,mix);
    }
-  }else if(this.loading<1)this.loading=Math.min(1,this.loading+dt/5.8);
+  }else if(this.skip){this.distance=this.length;this.loading=this.unloading=1;this.elapsed=Math.max(this.elapsed,2)}else if(this.loading<1)this.loading=Math.min(1,this.loading+dt/5.8);
   else if(this.distance>=this.length)this.unloading=Math.min(1,this.unloading+dt/5.8);
   else{
   const speed=Math.min(g.cartBoost?11:6.7,Math.sqrt(7*(this.length-this.distance))+.65);
@@ -338,6 +341,7 @@ export class CourseRide{
   const t=this.distance/this.length,p=this.curve.getPointAt(t),dir=this.curve.getTangentAt(t);
   p.x-=dir.z*this.lane;p.z+=dir.x*this.lane;
   p.y=this.height(p.x,p.z);this.cart.root.position.copy(p);this.cart.root.rotation.y=Math.atan2(dir.x,dir.z);
+  this.cart.wheels.forEach(w=>w.rotation.x+=(this.distance-prior)/.30);
   const loading=this.loading<1||this.unloading>0;
   if(loading||!this.seated){this.cart.loadBags(this.loading-this.unloading,(x,z)=>this.transferGround(x,z));this.seated=!loading}
   const transferView=1-ease(T.MathUtils.clamp((this.loading-this.unloading-.91)/.09,0,1));

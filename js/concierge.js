@@ -1,10 +1,10 @@
 import * as T from 'three';
 import {clone} from 'three/addons/utils/SkeletonUtils.js';
 import {apparelMark} from './pro-gear.js';
-import {display} from './pavilion.js';
+import {display} from './pavilion.js?v=estate1';
 import {itemById,wallet,checkout} from './locker.js?v=pavilion1';
 
-export function concierge({lobby,room,active,go,gear,refresh}){
+export function concierge({lobby,room,active,go,gear,visit,refresh}){
  const $=id=>document.getElementById(id),dialog=$('pavilionDialog'),body=$('pavilionBody'),walk=lobby.walk;
  const note=t=>{$('walkStatus').textContent=t};
  const button=(text,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=text;b.onclick=fn;body.append(b);return b};
@@ -52,7 +52,12 @@ export function concierge({lobby,room,active,go,gear,refresh}){
   button(purchased?'In your locker':picked?'Return to shelf':'Carry to checkout',()=>{if(picked)walk.basket.delete(item.id);else walk.basket.add(item.id);dialog.close();note(picked?'Item returned.':'In your basket. Follow the signs to Checkout.')}).disabled=purchased;
  }
  function interact(){
-  const s=walk.nearest();if(!s||!active()||walk.drive)return;
+  if(!active()||walk.drive)return;
+  if(walk.outside){walk.estate.interact();return}
+  const s=walk.nearest();if(!s)return;
+  if(s.id==='exit'){walk.exitArcade();return}
+  if(s.id==='range'){go('range');return}
+  if(s.id==='services'){panel('Member services');for(const [name,id] of [['My Player','golfer'],['Club information','about']])button(name,()=>{dialog.close();visit(id)});return}
   if(s.items){product(s);return}
   if(s.id==='pay'){checkoutPanel();return}
   if(s.id==='locker'){panel('Member lockers');button(walk.hasBag?'Collect equipped bag again':'Grab my golf bag',()=>{walk.carry();dialog.close();note('Bag collected. Follow the signs to Course departures.')});button('Equip items from my locker',()=>{dialog.close();gear()});return}
@@ -68,7 +73,7 @@ export function concierge({lobby,room,active,go,gear,refresh}){
  }
  $('walkUse').onclick=interact;$('pavilionClose').onclick=()=>dialog.close();
  const keys=/^(Arrow(Up|Down|Left|Right)|Key[WASD])$/;
- window.addEventListener('keydown',e=>{if(!active()||e.ctrlKey||e.metaKey||e.altKey||walk.drive)return;if(keys.test(e.code)){e.preventDefault();walk.keys.add(e.code)}if(e.code==='KeyE'&&!e.repeat){e.preventDefault();interact()}});
+ window.addEventListener('keydown',e=>{if(!active()||e.ctrlKey||e.metaKey||e.altKey||walk.drive)return;if(keys.test(e.code)||(e.code==='Space'&&walk.outside&&walk.estate.driving)){e.preventDefault();walk.keys.add(e.code)}if(e.code==='KeyE'&&!e.repeat){e.preventDefault();interact()}});
  window.addEventListener('keyup',e=>walk.keys.delete(e.code));
  return {hint(s,bag,n){$('walkUse').hidden=!s;$('walkUse').textContent=s?'E   '+s.label:'';$('walkInventory').textContent=(bag?'Bag collected':'Bag in locker')+'   ·   Basket '+n}};
 }
