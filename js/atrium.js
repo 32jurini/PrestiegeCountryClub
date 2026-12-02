@@ -6,14 +6,14 @@ export function fitAtrium(g,walk,{box,mesh,material,sign,display,shops,catalog})
  const glow=new T.MeshBasicMaterial({color:0xe2f5f6});
  const light=(x,y,z,w,h,d)=>mesh(g,new T.BoxGeometry(w,h,d),glow,x,y,z);
  for(const side of [-1,1]){
-  box(g,side*14,3.1,-6,.30,6.2,44,cream);
-  box(g,side*10.3,4.25,-6,7.4,.36,44,'#a8b9ba');box(g,side*10.3,6.65,-6,7.4,.32,44,cream);
-  box(g,side*6.7,4.37,-6,.17,.14,44,trim);light(side*6.73,4.05,-6,.09,.08,44);
-  mesh(g,new T.BoxGeometry(.035,.97,44),glass,side*6.80,4.91,-6);box(g,side*6.8,5.42,-6,.065,.065,44,trim);
-  for(let z=-27;z<16;z+=2.7){box(g,side*6.8,4.93,z,.05,1.02,.05,dark);box(g,side*13.75,5.55,z, .06,1.85,2.25,'#51656a')}
+  box(g,side*14,3.1,6,.30,6.2,68,cream);
+  box(g,side*10.3,4.25,6,7.4,.36,68,'#a8b9ba');box(g,side*10.3,6.65,6,7.4,.32,68,cream);
+  box(g,side*6.7,4.37,6,.17,.14,68,trim);light(side*6.73,4.05,6,.09,.08,68);
+  mesh(g,new T.BoxGeometry(.035,.97,68),glass,side*6.80,4.91,6);box(g,side*6.8,5.42,6,.065,.065,68,trim);
+  for(let z=-27;z<40;z+=2.7){box(g,side*6.8,4.93,z,.05,1.02,.05,dark);box(g,side*13.75,5.55,z, .06,1.85,2.25,'#51656a')}
  }
- box(g,0,3.55,15.7,28,7.1,.28,cream);box(g,0,3.55,-28,28,7.1,.28,cream);
- for(const end of [-28,15.5]){for(let x=-11;x<=12;x+=3.7){box(g,x,2.25,end+.17*(end<0?1:-1),2.65,3.9,.12,'#36515a');box(g,x,2.25,end+.27*(end<0?1:-1),.065,3.9,.04,trim)}}
+ box(g,0,3.55,39.7,28,7.1,.28,cream);box(g,0,3.55,-28,28,7.1,.28,cream);
+ for(const end of [-28,39.5]){for(let x=-11;x<=12;x+=3.7){box(g,x,2.25,end+.17*(end<0?1:-1),2.65,3.9,.12,'#36515a');box(g,x,2.25,end+.27*(end<0?1:-1),.065,3.9,.04,trim)}}
  // A single wall treatment frames the departures desk at the end of the promenade.
  for(let j=-15;j<=15;j++)box(g,j*.37,3.0,-27.52,.17,5.75,.14,j%2?'#526d70':'#607b7d');
  box(g,0,3.86,-27.37,8.3,1.12,.12,'#304b50');
@@ -27,9 +27,9 @@ export function fitAtrium(g,walk,{box,mesh,material,sign,display,shops,catalog})
  const radius=6.8,rise=2.35,base=6.3,slices=14;
  for(let i=0;i<slices;i++){const a=Math.PI*i/slices,b=Math.PI*(i+1)/slices,x1=radius*Math.cos(a),x2=radius*Math.cos(b),y1=base+rise*Math.sin(a),y2=base+rise*Math.sin(b);
   const width=Math.hypot(x2-x1,y2-y1),tilt=Math.atan2(y2-y1,x2-x1);
-  mesh(g,new T.BoxGeometry(width,.04,43.7),glass,(x1+x2)/2,(y1+y2)/2,-6.1).rotation.z=tilt;
-  box(g,x1,y1,-6.1,.06,.08,43.7,'#bebfb1');
-  for(let z=-28;z<16;z+=3.6)box(g,(x1+x2)/2,(y1+y2)/2,z,width+.04,.16,.12,cream).rotation.z=tilt;
+  mesh(g,new T.BoxGeometry(width,.04,67.7),glass,(x1+x2)/2,(y1+y2)/2,5.9).rotation.z=tilt;
+  box(g,x1,y1,5.9,.06,.08,67.7,'#bebfb1');
+  for(let z=-28;z<40;z+=3.6)box(g,(x1+x2)/2,(y1+y2)/2,z,width+.04,.16,.12,cream).rotation.z=tilt;
  }
  const jets=[],rings=[];
  const stone=material('#456569'),water=new T.MeshPhysicalMaterial({color:0x4c9aa9,roughness:.16,metalness:.22,clearcoat:.9});

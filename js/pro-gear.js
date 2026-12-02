@@ -49,7 +49,7 @@ export function fitEquipment(game,cap,ball,bag){
 export function fitBag(model,bag){
  model.getObjectByName('bagShell').material.color.set(bag.color);
  for(const part of model.children){
-  if(part.name==='standLeg')part.visible=bag.id==='stand-bag';
-  if(part.name==='staffPocket')part.visible=bag.id==='staff-bag';
+  if(part.name==='standLeg')part.visible=bag.style==='stand'||bag.id==='stand-bag';
+  if(part.name==='staffPocket')part.visible=bag.style==='staff'||bag.id==='staff-bag';
  }
 }

@@ -103,7 +103,7 @@ export class Estate{
  nearCar(){return this.pos.distanceTo(this.car.position)<3.6}
  atDoor(){return Math.abs(this.pos.x)<3&&this.pos.z<-88.7}
  interact(){
-  if(this.driving){if(Math.abs(this.speed)>.65)return;this.speed=0;this.mode='foot';const v=new T.Vector3(-1.9,0,0).applyAxisAngle(new T.Vector3(0,1,0),this.yaw);this.pos.copy(this.car.position).add(v);return}
+  if(this.driving){if(Math.abs(this.speed)>.65)return;this.speed=0;this.mode='foot';this.walk.viewYaw=this.walk.facing=this.yaw;this.walk.motionKey='';const v=new T.Vector3(-1.9,0,0).applyAxisAngle(new T.Vector3(0,1,0),this.yaw);this.pos.copy(this.car.position).add(v);return}
   if(this.atDoor()){this.walk.enterArcade();return}
   if(this.nearCar()){this.mode='drive';this.walk.keys.clear()}
  }
@@ -124,11 +124,12 @@ export class Estate{
    const chase=new T.Vector3(0,2.85,6.85).applyAxisAngle(new T.Vector3(0,1,0),this.yaw);cam.position.copy(this.car.position).add(chase);
    cam.lookAt(this.car.localToWorld(new T.Vector3(0,1.35,-5)));
   }else{
-   const step=dt*4.8/(Math.hypot(side,forward)||1),nx=this.pos.x+side*step,nz=this.pos.z-forward*step;
+   const {x,z}=walk.heading(side,-forward,dt);const step=dt*4.8/(Math.hypot(side,forward)||1),nx=this.pos.x+x*step,nz=this.pos.z+z*step;
    if(nx>=-22&&nx<=22&&nz>=-90.2&&nz<=76&&!(nx<-7&&nx>-17&&nz>60&&nz<68))this.pos.set(nx,.09,nz);
-   const moving=!!(side||forward);if(moving)a.root.rotation.y=Math.atan2(side,-forward);
+   const moving=!!(side||forward);if(moving)a.root.rotation.y=Math.atan2(x,z);
    if(a.root.parent!==this.scene)this.scene.add(a.root);a.root.position.copy(this.pos);a.club.visible=false;const clip=moving?'walk':'idle';a.animate(clip,a.actions.has(clip)&&!a.actions.get(clip).isRunning());a.update(dt);a.root.visible=!!a.model&&!!a.actions.get(a.mode)?.time;
-   const home=this.pos.z>49;cam.position.copy(this.pos).add(new T.Vector3(home?.8:0,home?3.6:2.9,home?8.4:6));cam.lookAt(this.pos.x+(home?.7:0),1.25,this.pos.z-1.7);
+   const sn=Math.sin(walk.viewYaw),cs=Math.cos(walk.viewYaw);
+   cam.position.copy(this.pos).add(new T.Vector3(sn*5.4,2.85,cs*5.4));cam.lookAt(this.pos.x-sn,1.5,this.pos.z-cs);
   }
   this.sky.position.copy(cam.position);this.sky.scale.setScalar(.87);
   const label=this.driving?(Math.abs(this.speed)<.65?'Exit car':null):this.atDoor()?'Enter clubhouse':this.nearCar()?'Get in car':null;

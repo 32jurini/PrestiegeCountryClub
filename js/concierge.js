@@ -1,9 +1,9 @@
-import {courseGuide} from './course-guide.js';
+import {courseGuide} from './course-guide.js?v=equipment1';
 import * as T from 'three';
 import {clone} from 'three/addons/utils/SkeletonUtils.js';
-import {apparelMark} from './pro-gear.js';
-import {display} from './pavilion.js?v=galleria1';
-import {itemById,wallet,checkout} from './locker.js?v=pavilion1';
+import {apparelMark} from './pro-gear.js?v=equipment1';
+import {display} from './pavilion.js?v=equipment1';
+import {itemById,wallet,checkout} from './locker.js?v=equipment1';
 
 export function concierge({lobby,room,active,go,gear,visit,refresh}){
  const $=id=>document.getElementById(id),dialog=$('pavilionDialog'),body=$('pavilionBody'),walk=lobby.walk;
@@ -47,11 +47,12 @@ export function concierge({lobby,room,active,go,gear,visit,refresh}){
   const focus=tryOn?new T.Vector3(center.x,bounds.max.y-size.y*(item.slot==='cap'?.12:.30),center.z):center;
   previewCamera.position.set(focus.x+.18,focus.y+.07,focus.z+(tryOn?size.y*(item.slot==='cap'?.55:.87):Math.max(size.y,size.x*.7)*2.2+.1));previewCamera.lookAt(focus);
   function spin(){preview.rotation.y=tryOn?.27*Math.sin(performance.now()*.0008):preview.rotation.y+.009;previewRenderer.render(previewScene,previewCamera);frame=requestAnimationFrame(spin)}spin();
-  const name=document.createElement('h3');name.textContent=item.name;body.append(name);text(item.price+' credits'+(item.detail?' · '+item.detail:''));
+  const name=document.createElement('h3');name.textContent=item.name;body.append(name);text(item.price+' credits'+' · '+(item.detail||({shirt:'Changes the polo worn by your golfer.',cap:'Changes your golfer’s cap.',ball:'Changes the appearance of your golf ball.',bag:'Changes the bag you carry on the course.'}[item.slot]||'Equip in your locker.')));
   if(s.items.length>1){const nav=document.createElement('select');nav.ariaLabel='Items on this display';s.items.forEach((opt,n)=>nav.add(new Option(opt.name,n,false,n===i)));nav.onchange=()=>product(s,Number(nav.value));body.append(nav)}
   const purchased=wallet().owned.includes(item.id),picked=walk.basket.has(item.id);
   button(purchased?'In your locker':picked?'Return to shelf':'Carry to checkout',()=>{if(picked)walk.basket.delete(item.id);else walk.basket.add(item.id);dialog.close();note(picked?'Item returned.':'In your basket. Follow the signs to Checkout.')}).disabled=purchased;
  }
+ walk.inspect=product;
  function interact(){
   if(!active()||walk.drive)return;
   if(walk.outside){walk.estate.interact();return}

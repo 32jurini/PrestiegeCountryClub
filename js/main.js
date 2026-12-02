@@ -1,17 +1,17 @@
-import {courseGuide} from './course-guide.js';
-import {concierge} from './concierge.js?v=galleria1';
+import {courseGuide} from './course-guide.js?v=equipment1';
+import {concierge} from './concierge.js?v=equipment1';
 import {Match} from './match.js?v=pavilion1';
-import {Clubhouse} from './clubhouse.js?v=galleria1';
+import {Clubhouse} from './clubhouse.js?v=equipment1';
 import {poloTile} from './polo-patterns.js?v=playergear1';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {lightClubs} from './club-model.js?v=wedges1';
 import * as THREE from 'three';
-import {GolfGame} from './game.js?v=galleria1';
+import {GolfGame} from './game.js?v=equipment1';
 import {SoundEngine} from './sound.js?v=strikefield';
 import {OnlineRoom} from './online.js?v=pavilion1';
 import {FriendsService,isOnline} from './friends.js?v=pavilion1';
-import {apparelMark,fitEquipment} from "./pro-gear.js";
-import {walletKey,wallet,slots,catalog,itemById,award,buy,wear} from './locker.js?v=pavilion1';
+import {apparelMark,fitEquipment} from "./pro-gear.js?v=equipment1";
+import {walletKey,wallet,slots,catalog,itemById,award,buy,wear} from './locker.js?v=equipment1';
 const $=id=>document.getElementById(id);
 const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'});renderer.localClippingEnabled=true;renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.6));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;$('viewport').appendChild(renderer.domElement);
 const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(54,innerWidth/innerHeight,.1,1100);const sun=new THREE.DirectionalLight(0xffe7c7,2.1);sun.position.set(-65,100,42);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-14;sun.shadow.camera.right=14;sun.shadow.camera.top=14;sun.shadow.camera.bottom=-14;sun.shadow.camera.near=.5;sun.shadow.camera.far=320;sun.shadow.normalBias=.009;sun.shadow.bias=-.00012;scene.add(sun.target);scene.add(sun);scene.add(new THREE.HemisphereLight(0xc3e8ff,0x55513e,1.25));
@@ -76,7 +76,7 @@ function applyGear(){
  const {equipped}=wallet(),shirt=itemById(equipped.shirt),ball=itemById(equipped.ball);
  game.ball.material.color.set(ball.color);
  fitEquipment(game,itemById(equipped.cap),ball,itemById(equipped.bag));
- game.clubNames=Object.fromEntries(['wood','hybrid','wedge','putter'].filter(k=>itemById(equipped[k]).factor).map(k=>[k,itemById(equipped[k]).name.toUpperCase()]));
+ game.clubNames=Object.fromEntries(['driver','irons','wood','hybrid','wedge','putter'].filter(k=>itemById(equipped[k]).factor).map(k=>[k,itemById(equipped[k]).name.toUpperCase()]));
  game.clubFactors=Object.fromEntries(['wood','hybrid','wedge','putter'].map(k=>[k,itemById(equipped[k]).factor||1]));
  game.driverFactor=itemById(equipped.driver).factor||1;game.ironFactor=itemById(equipped.irons).factor||1;
  game.golfer.applyAppearance(palette());
@@ -235,7 +235,7 @@ room.onRoster=(members,joined)=>{
  if(joined){joiningInvite=false;onlinePanel.classList.add('hidden');if(page!=='home')showPage('home')}
  renderFriends();
 };
-room.onWalk=p=>{if(room.members[p.from]&&[p.x,p.z,p.yaw].every(Number.isFinite)&&Math.abs(p.x)<=14&&Math.abs(p.z)<=28)lobby.poses.set(p.from,{...p,time:performance.now()})};
+room.onWalk=p=>{if(room.members[p.from]&&[p.x,p.z,p.yaw].every(Number.isFinite)&&Math.abs(p.x)<=14&&p.z>=-28&&p.z<=39)lobby.poses.set(p.from,{...p,time:performance.now()})};
 const walkingActive=()=>page==='home'&&!document.querySelector('dialog[open]')&&onlinePanel.classList.contains('hidden')&&$('accountGate').classList.contains('hidden');
 let conciergeUI;
 lobby.build({group:()=>room.connected?room.seats.map(k=>k===room.role?game.golfer:lobby.actors.get(k)):[game.golfer],active:walkingActive,hint:(...args)=>conciergeUI?.hint(...args),send:p=>{if(room.connected)room.send(p)}});
