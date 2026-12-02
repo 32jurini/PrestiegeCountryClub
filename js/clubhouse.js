@@ -1,9 +1,9 @@
 import * as T from 'three';
-import {Golfer} from './actors.js?v=portrait1';
+import {Golfer} from './actors.js?v=journey1';
 import {apparelMark,fitBag} from './pro-gear.js?v=retail2';
-import {itemById} from './locker.js?v=retail2';
-import {buildBag} from './golf-bag.js?v=outfitter1';
-import {Pavilion,shoulderBag} from './pavilion.js?v=retail2';
+import {itemById} from './locker.js?v=journey1';
+import {buildBag,setBagDriver} from './golf-bag.js?v=journey1';
+import {Pavilion,shoulderBag} from './pavilion.js?v=journey1';
 
 export class Clubhouse{
  constructor(local,stage,finish){
@@ -13,7 +13,7 @@ export class Clubhouse{
   const sun=new T.DirectionalLight(0xeaf3f3,2.15);sun.position.set(-14,26,9);sun.target.position.set(0,0,-7);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-25,right:25,top:27,bottom:-27,near:.5,far:65});sun.shadow.normalBias=.025;this.scene.add(sun,sun.target);
  }
  build(actions){this.actions=actions;this.walk=new Pavilion(this,actions)}
- enter(){this.scene.add(this.local.root);this.local.stanceGround=null;this.local.setVisible(true);this.local.club.visible=false;this.local.root.rotation.y=Math.PI;this.local.animate('idle',true)}
+ enter(){this.scene.add(this.local.root);this.local.stanceGround=null;this.local.setVisible(true);this.local.club.visible=false;this.local.root.rotation.y=this.walk.outside&&this.walk.estate.inside()?0:Math.PI;this.local.animate('idle',true)}
  async roster(members,self){
   for(const k of this.profiles.keys())if(!members[k]||k===self){
    this.profiles.delete(k);this.actors.get(k)?.root.removeFromParent();this.actors.delete(k);this.tags.get(k)?.remove();this.tags.delete(k);this.poses.delete(k);this.bags.get(k)?.removeFromParent();this.bags.delete(k);
@@ -22,17 +22,17 @@ export class Clubhouse{
    const key=JSON.stringify(p);if(this.profiles.get(k)===key)return;this.profiles.set(k,key);
    const actor=new Golfer(new T.Group());await actor.load(p.frame==='female'?'female':'male');await actor.loadAllAnimations(['idle','walk']);
    if(this.profiles.get(k)!==key)return;
-   actor.applyAppearance(p.colors);actor.bagStyle=itemById(p.bag)?.slot==='bag'?itemById(p.bag):itemById('club-bag');
+   actor.applyAppearance(p.colors);actor.driverModel=itemById(p.driver)?.slot==='driver'?p.driver:undefined;actor.bagStyle=itemById(p.bag)?.slot==='bag'?itemById(p.bag):itemById('club-bag');
    const cap=itemById(p.cap),mat=actor.outfit?.mesh.material[7];if(mat&&cap?.slot==='cap'){mat.color.set(cap.color);apparelMark(mat,cap.brand||'',true)}
    this.finish(actor,p.pattern);actor.club.visible=false;this.actors.get(k)?.root.removeFromParent();this.scene.add(actor.root);this.actors.set(k,actor);
    const tag=this.tags.get(k)||document.createElement('span');tag.className='member-label';tag.textContent='@'+p.name;this.stage.append(tag);this.tags.set(k,tag);
-   const bag=this.bags.get(k)||buildBag().bag;fitBag(bag,actor.bagStyle);this.bags.set(k,bag);this.scene.add(bag);
+   const bag=this.bags.get(k)||buildBag().bag;fitBag(bag,actor.bagStyle);setBagDriver(bag,actor.driverModel);this.bags.set(k,bag);this.scene.add(bag);
   }));
  }
  draw(renderer,dt){
   const w=this.stage.clientWidth,h=this.stage.clientHeight;if(!w||!h)return;
   this.camera.aspect=w/h;this.camera.updateProjectionMatrix();this.walk.tick(dt,this.actions.active());this.camera.updateMatrixWorld();
-  if(this.walk.outside){for(const t of this.tags.values())t.hidden=true;renderer.render(this.walk.estate.scene,this.camera);return}
+  if(this.walk.outside){for(const t of this.tags.values())t.hidden=true;renderer.render(this.walk.drive?.scene||this.walk.estate.scene,this.camera);return}
   for(const [k,a] of this.actors){
    if(this.walk.drive||this.poses.get(k)?.outside||!this.poses.has(k)){a.root.visible=false;this.bags.get(k).visible=false;this.tags.get(k).hidden=true;continue}
    if(a.root.parent!==this.scene)this.scene.add(a.root);a.root.visible=true;const p=this.poses.get(k);

@@ -1,13 +1,13 @@
 import {reachForClub,carryClub} from './club-grip.js?v=curl2';
 import {WaterSplash} from './water.js?v=coast2';
 import {WEDGES,wedgeLaunch} from './wedges.js';
-import {buildBag} from './golf-bag.js?v=outfitter1';
+import {buildBag} from './golf-bag.js?v=journey1';
 import {contactTime} from './shot-pose.js?v=approach2';
 import {CLUB_IRONS,curveAcceleration} from './irons.js?v=irons1';
 import * as THREE from 'three';
 import {CourseRide} from './course-ride.js?v=retail2';
 import {World,COURSES} from './world.js?v=outfitter1';
-import {Golfer} from './actors.js?v=portrait1';
+import {Golfer} from './actors.js?v=journey1';
 const clamp=THREE.MathUtils.clamp,$=id=>document.getElementById(id);
 const SHAPES=['HOOK','DRAW','STRAIGHT','FADE','SLICE'];
 const BAG_TAGS={driver:'Driver',wood:'3W',hybrid:'4H',pitching:'PW',approach:'AW',wedge:'SW',lob:'LW',putter:'Putter'};
@@ -79,9 +79,10 @@ export class GolfGame{
   }
   const surface = lie === 'BUNKER' ? .68 : lie === 'ROUGH' ? .84 : 1;
   const speed = club.speed * (this.club==='driver'?(this.driverFactor||1):club.isIron?(this.ironFactor||1):(this.clubFactors?.[this.club]||1)) * Math.pow(power, .8) * surface;
-  const velocity = this.shotDirection().multiplyScalar(speed * Math.sqrt(1 - club.loft ** 2));
+  const loft=this.club==='driver'?(this.driverLaunch??club.loft):club.loft;
+  const velocity = this.shotDirection().multiplyScalar(speed * Math.sqrt(1 - loft ** 2));
   if (this.club === 'putter') velocity.multiplyScalar(.8 * (1 + .5 * THREE.MathUtils.smoothstep(power,.25,1)));
-  velocity.y = this.club === 'putter' ? 1.2 : speed * club.loft;
+  velocity.y = this.club === 'putter' ? 1.2 : speed * loft;
   return velocity;
  }
  advanceFlight(position, velocity, dt, airborne) {
@@ -91,7 +92,7 @@ export class GolfGame{
    velocity.x *= drag;
    velocity.z *= drag;
   }
-  if (airborne){velocity.x += this.wind*.18*dt;if(this.club!=='putter'){const lateral=curveAcceleration(this.flightShape,velocity);velocity.x+=lateral.x*dt;velocity.z+=lateral.z*dt;}}
+  if (airborne){velocity.x += this.wind*.18*dt;if(this.club!=='putter'){const lateral=curveAcceleration(this.flightShape*(this.club==='driver'&&Math.abs(this.flightShape)>1?(this.driverForgiveness||1):1),velocity);velocity.x+=lateral.x*dt;velocity.z+=lateral.z*dt;}}
   velocity.y -= (driving ? 6.4 : 9.81) * dt;
   if(!this.world.treeContact?.deflect(position,velocity,dt))position.addScaledVector(velocity,dt);
  }

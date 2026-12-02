@@ -86,8 +86,17 @@ function forgedIron(head,id){
  pin(head,[.038,-.006,-.005],socket.toArray(),.009,.0074,nickel);
  pin(head,socket.clone().add(new T.Vector3(-.002,-.005,0)).toArray(),socket.toArray(),.0076,.0073,insert);
 }
-export function clubModel(id){
- if(templates.has(id))return templates.get(id).clone();
+const driverFinish={
+ 'tm-driver':['#252a2b','#cedbd6','#467d69','Qi35',1.08],
+ 'cw-driver':['#1e2924','#c0c8bb','#8ac150','ELYTE',.96],
+ 'pg-driver':['#172531','#a5bbc7','#4596cc','G440',1.13],
+ 'cw-ai-smoke-max':['#43484b','#e3e3e0','#49b1dc','Ai SMOKE',1.04],
+ 'velocity':['#293346','#9faac7','#d7ad64','VELOCITY',.89]
+};
+export function clubModel(id,modelId){
+ const finish=id==='driver'?driverFinish[modelId]:null;
+ const key=finish?modelId:id;
+ if(templates.has(key))return templates.get(key).clone();
  const head=new T.Group(),wood=['driver','wood','hybrid'].includes(id),putt=id==='putter';
  if(wood){
   const corners=[[-.052,-.014],[-.035,-.024],[.021,-.027],[.052,-.014],[.060,-.002],[.059,.011],[.046,.022],[.006,.029],[-.033,.025],[-.054,.011]];
@@ -98,14 +107,29 @@ export function clubModel(id){
   for(const [scale,z] of rings){
    // The crown broadens behind the toe and tapers away from the shaft at the heel.
    const toeOffset=.013*(z/.09)**2;
-   for(const [x,y] of profile)verts.push(x*scale-toeOffset,y*scale+.005*Math.sin(-z*32),z);
+   for(const [x,y] of profile)verts.push(x*scale-toeOffset,y*scale+.005*Math.sin(-z*32),z*(finish?.[4]??1));
   }
   for(let r=0;r<rings.length-1;r++)for(let i=0;i<profile.length;i++){
    const a=r*profile.length+i,b=r*profile.length+(i+1)%profile.length;
    idx.push(a,b,a+profile.length,b,b+profile.length,a+profile.length);
   }
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(verts,3));g.setIndex(idx);g.computeVertexNormals();
-  carbon.side=T.DoubleSide;head.add(new T.Mesh(g,carbon));
+  carbon.side=T.DoubleSide;
+  const crown=finish?new T.MeshStandardMaterial({color:finish[0],roughness:.32,metalness:.44,side:T.DoubleSide}):carbon;
+  head.add(new T.Mesh(g,crown));
+  if(finish){
+   const trim=new T.MeshStandardMaterial({color:finish[1],roughness:.33,metalness:.52});
+   const accent=new T.MeshStandardMaterial({color:finish[2],roughness:.38});
+   const rail=new T.Mesh(new T.TorusGeometry(.032,.0028,8,36,Math.PI*1.22),trim);
+   rail.rotation.x=-Math.PI/2;rail.position.set(-.004,-.017,-.046);head.add(rail);
+   const weight=new T.Mesh(new T.BoxGeometry(.034,.004,.01),accent);weight.position.set(-.006,-.015,-.069);head.add(weight);
+   const canvas=document.createElement('canvas');canvas.width=256;canvas.height=64;
+   const ctx=canvas.getContext('2d');ctx.fillStyle=finish[1];ctx.font='bold 52px sans-serif';ctx.textAlign='center';ctx.fillText(finish[3],128,50,242);
+   const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;
+   const mark=new T.Mesh(new T.PlaneGeometry(.063,.016),new T.MeshBasicMaterial({map,transparent:true,depthWrite:false}));
+   mark.rotation.x=-Math.PI/2;mark.position.set(-.008,.025,-.033);head.add(mark);
+   head.name=finish[3];head.userData.driverModel=modelId;
+  }
   plate(head,profile,.002,face);stripes(head,5,-.037,.041,-.014,.006,.004,sole);
   const size=id==='driver'?1:id==='wood'?.84:.72;head.scale.set(size,id==='driver'?1:size*.88,size);
  }else if(putt){
@@ -138,7 +162,7 @@ export function clubModel(id){
   pin(head,[.034,-.001,-.004],heelSocket(id).toArray(),.009,.007,nickel);
  }
  const group=new T.Group();group.add(head);
- group.traverse(o=>{if(o.isMesh)o.castShadow=true});templates.set(id,group);return group.clone();
+ group.traverse(o=>{if(o.isMesh)o.castShadow=true});templates.set(key,group);return group.clone();
 }
 // Socket centers lie inside the heel casting so the shaft enters the head directly.
 export function heelSocket(id){

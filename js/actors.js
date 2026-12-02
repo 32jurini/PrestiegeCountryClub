@@ -1,5 +1,5 @@
 import {fitPalm} from './club-grip.js?v=curl2';
-import {clubModel,makeShaft,heelSocket} from './club-model.js?v=wedges1';
+import {clubModel,makeShaft,heelSocket} from './club-model.js?v=journey1';
 import {loadFittedModel,fitToRig,tintGolfer} from './tour-golfer.js?v=portrait1';
 import {measureShot,contactTime} from './shot-pose.js?v=approach2';
 import * as THREE from 'three';
@@ -42,8 +42,9 @@ export class Golfer{
   this.gripPose=new THREE.Quaternion();this.gripLength=1;this.setClub('driver');
  }
  setClub(type){
-  if(this.clubType===type)return;this.clubType=type;this.socket=heelSocket(type);
-  this.clubHead.clear();const model=clubModel(type);
+  const modelId=type==='driver'?this.driverModel:undefined;
+  if(this.clubType===type&&this.visibleDriver===modelId)return;this.clubType=type;this.visibleDriver=modelId;this.socket=heelSocket(type);
+  this.clubHead.clear();const model=clubModel(type,modelId);
   const bounds=new THREE.Box3();
   // Measure before applying the world rig transform.
   model.updateMatrixWorld(true);bounds.setFromObject(model,true);this.clubHead.add(model);

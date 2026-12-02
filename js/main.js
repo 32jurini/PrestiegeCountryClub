@@ -1,17 +1,18 @@
+import {setBagDriver} from './golf-bag.js?v=journey1';
 import {courseGuide} from './course-guide.js?v=retail2';
-import {concierge} from './concierge.js?v=retail2';
+import {concierge} from './concierge.js?v=journey1';
 import {Match} from './match.js?v=pavilion1';
-import {Clubhouse} from './clubhouse.js?v=retail2';
+import {Clubhouse} from './clubhouse.js?v=journey1';
 import {poloTile} from './polo-patterns.js?v=playergear1';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
-import {lightClubs} from './club-model.js?v=wedges1';
+import {lightClubs} from './club-model.js?v=journey1';
 import * as THREE from 'three';
-import {GolfGame} from './game.js?v=retail2';
+import {GolfGame} from './game.js?v=journey1';
 import {SoundEngine} from './sound.js?v=strikefield';
 import {OnlineRoom} from './online.js?v=pavilion1';
 import {FriendsService,isOnline} from './friends.js?v=pavilion1';
 import {apparelMark,fitEquipment} from "./pro-gear.js?v=retail2";
-import {walletKey,wallet,slots,catalog,itemById,award,buy,wear} from './locker.js?v=retail2';
+import {walletKey,wallet,slots,catalog,itemById,award,buy,wear} from './locker.js?v=journey1';
 const $=id=>document.getElementById(id);
 const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'});renderer.localClippingEnabled=true;renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.6));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;$('viewport').appendChild(renderer.domElement);
 const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(54,innerWidth/innerHeight,.1,1100);const sun=new THREE.DirectionalLight(0xffe7c7,2.1);sun.position.set(-65,100,42);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-14;sun.shadow.camera.right=14;sun.shadow.camera.top=14;sun.shadow.camera.bottom=-14;sun.shadow.camera.near=.5;sun.shadow.camera.far=320;sun.shadow.normalBias=.009;sun.shadow.bias=-.00012;scene.add(sun.target);scene.add(sun);scene.add(new THREE.HemisphereLight(0xc3e8ff,0x55513e,1.25));
@@ -27,7 +28,7 @@ function sizeCanvas() {
  renderer.setSize(box.width, box.height);
 }
 new ResizeObserver(sizeCanvas).observe(preview);new ResizeObserver(sizeCanvas).observe(stage);
-const showPage=id=>{if(id!=='playing'&&page==='playing'&&onlineActive)endOnline();if(page==='home'){lobby.walk?.keys.clear();if(lobby.walk){lobby.walk.bag.visible=false;lobby.walk.world.add(lobby.walk.bag)}scene.add(game.golfer.root)}page=id;document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('selected',b.dataset.page===id));document.body.classList.toggle('is-playing',id==='playing');(id==='home'?stage:id==='golfer'?preview:$('viewport')).appendChild(renderer.domElement);sizeCanvas();if(id==='store'||id==='locker')renderGear();if(id!=='playing'){game.enterMenu();if(id==='golfer')game.enterPreview();if(id==='home'){lobby.enter();refreshTags();if(room.connected)room.send({type:'appearance',profile:playerCard()})}}};
+const showPage=id=>{if(lobby.walk?.drive)return;if(id!=='playing'&&page==='playing'&&onlineActive)endOnline();if(page==='home'){lobby.walk?.keys.clear();if(lobby.walk){lobby.walk.bag.visible=false;lobby.walk.purchase.visible=false;lobby.walk.world.add(lobby.walk.bag)}scene.add(game.golfer.root)}page=id;document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('selected',b.dataset.page===id));document.body.classList.toggle('is-playing',id==='playing');(id==='home'?stage:id==='golfer'?preview:$('viewport')).appendChild(renderer.domElement);sizeCanvas();if(id==='store'||id==='locker')renderGear();if(id!=='playing'){game.enterMenu();if(id==='golfer')game.enterPreview();if(id==='home'){lobby.enter();refreshTags();if(room.connected)room.send({type:'appearance',profile:playerCard()})}}};
 const showError=msg=>{$('accountFeedback').textContent=msg;$('accountFeedback').classList.remove('hidden')};
 const hex=bytes=>Array.from(new Uint8Array(bytes)).map(b=>b.toString(16).padStart(2,'0')).join('');
 async function hashPassword(password){if(!globalThis.crypto?.subtle)throw new Error('Secure sign-in requires HTTPS. Open the published GitHub Pages website.');const bytes=new TextEncoder().encode(password);return hex(await crypto.subtle.digest('SHA-256',bytes))}
@@ -48,13 +49,17 @@ const renderLesson=()=>{const [title,body,action]=lessons[lessonIndex];$('coachT
 const closeTutorial=()=>{$('tutorialOverlay').classList.add('hidden');try{localStorage.setItem('prestiege-v4-tutorial-done','yes')}catch{}};
 const openTutorial=()=>{lessonIndex=0;$('tutorialOverlay').classList.remove('hidden');renderLesson()};
 $('coachNext').onclick=()=>{if(++lessonIndex>=lessons.length)closeTutorial();else renderLesson()};$('coachSkip').onclick=closeTutorial;
+const takeCourseRide=(key,tutorial=false)=>{
+ showPage('home');
+ lobby.walk.depart(key,()=>start(key,tutorial));
+};
 const start=async(name='royal',tutorial=false)=>{
  if(room.connected&&!room.inMatch){
   showPage('home');$('walkStatus').textContent='Collect your bags and meet at Course departures to vote.';return;
  }
  showPage('playing');$('loader').classList.remove('hidden');try{await game.begin(name,tutorial);$('loader').classList.add('hidden');if(tutorial)openTutorial()}catch(e){$('loader').classList.add('hidden');$('error').textContent='Could not start round: '+e.message;$('error').classList.remove('hidden')}};
 document.querySelectorAll('[data-page]').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.page)));
-$('heroPlay').onclick=()=>{if(room.connected){room.beginVote();return}if(!localStorage.getItem('prestiege-v4-tutorial-done'))start('royal',true);else showPage('courses')};document.querySelectorAll('[data-course]').forEach(b=>b.addEventListener('click',()=>courseGuide(b.dataset.course,key=>start(key,!localStorage.getItem('prestiege-v4-tutorial-done')))));$('exitRound').onclick=()=>showPage('home');$('toClubhouse').onclick=()=>showPage('home');$('nextHole').onclick=()=>{if(!match)game.actionNext();else if(match.complete)showPage('home');else match.nextHole()};$('resetAim').onclick=()=>{game.aimDelta(-game.aim)};$('openBag').onclick=()=>game.openBag();
+$('heroPlay').onclick=()=>{if(room.connected){room.beginVote();return}if(!localStorage.getItem('prestiege-v4-tutorial-done'))takeCourseRide('royal',true);else showPage('courses')};document.querySelectorAll('[data-course]').forEach(b=>b.addEventListener('click',()=>courseGuide(b.dataset.course,key=>takeCourseRide(key,!localStorage.getItem('prestiege-v4-tutorial-done')))));$('exitRound').onclick=()=>showPage('home');$('toClubhouse').onclick=()=>showPage('home');$('nextHole').onclick=()=>{if(!match)game.actionNext();else if(match.complete)showPage('home');else match.nextHole()};$('resetAim').onclick=()=>{game.aimDelta(-game.aim)};$('openBag').onclick=()=>game.openBag();
 $('closeBag').onclick=()=>game.returnFromBag(game.club);
 $('bagContents').addEventListener('click',event=>{
  const button=event.target.closest('[data-pick]');
@@ -78,6 +83,12 @@ function applyGear(){
  fitEquipment(game,itemById(equipped.cap),ball,itemById(equipped.bag));
  game.clubNames=Object.fromEntries(['driver','irons','wood','hybrid','wedge','putter'].filter(k=>itemById(equipped[k]).factor).map(k=>[k,itemById(equipped[k]).name.toUpperCase()]));
  game.clubFactors=Object.fromEntries(['wood','hybrid','wedge','putter'].map(k=>[k,itemById(equipped[k]).factor||1]));
+ const driver=itemById(equipped.driver);
+ game.golfer.driverModel=driver.id;game.golfer.setClub(game.golfer.clubType);
+ setBagDriver(game.bag,driver.id);
+ if(lobby.walk)setBagDriver(lobby.walk.bag,driver.id);
+ game.driverLaunch=driver.launchSine;
+ game.driverForgiveness=driver.forgiveness||1;
  game.driverFactor=itemById(equipped.driver).factor||1;game.ironFactor=itemById(equipped.irons).factor||1;
  game.golfer.applyAppearance(palette());
  finishShirt(game.golfer,shirt.id);
@@ -154,7 +165,7 @@ const onlinePanel=$('onlinePanel'),onlineStatus=$('onlineStatus'),onlineCode=$('
 let onlineActive=false,match=null;
 let friendsReady=false,connectingFriends=null,inviteTo=null;
 function playerCard(){
- return {name:friends.profile?.username||activeUser?.username||$('golferName').value||'Rookie',frame:$('golferFrame').value,colors:palette(),bag:wallet().equipped.bag,cap:wallet().equipped.cap,pattern:wallet().equipped.shirt};
+ return {name:friends.profile?.username||activeUser?.username||$('golferName').value||'Rookie',frame:$('golferFrame').value,colors:palette(),bag:wallet().equipped.bag,cap:wallet().equipped.cap,pattern:wallet().equipped.shirt,driver:wallet().equipped.driver};
 }
 function refreshTags(){
  const name=playerCard().name;
@@ -216,8 +227,9 @@ const room=new OnlineRoom({
  onStart:async(course,opponent)=>{
   onlineActive=true;onlinePanel.classList.add('hidden');
   $('rivalName').textContent=opponent.toUpperCase();rivalStats.hidden=false;
+  if(page!=='home')showPage('home');
   const session=match=new Match(game,room,lobby);
-  await new Promise(resolve=>lobby.walk.depart(resolve));
+  await new Promise(resolve=>lobby.walk.depart(course,resolve));
   if(match!==session)return;
   await start(course,false);
   if(match===session&&game.started)session.start();
@@ -239,7 +251,7 @@ room.onRoster=(members,joined)=>{
 room.onWalk=p=>{if(room.members[p.from]&&[p.x,p.z,p.yaw].every(Number.isFinite)&&Math.abs(p.x)<=14&&p.z>=-28&&p.z<=39)lobby.poses.set(p.from,{...p,time:performance.now()})};
 const walkingActive=()=>page==='home'&&!document.querySelector('dialog[open]')&&onlinePanel.classList.contains('hidden')&&$('accountGate').classList.contains('hidden');
 let conciergeUI;
-lobby.build({group:()=>room.connected?room.seats.map(k=>k===room.role?game.golfer:lobby.actors.get(k)):[game.golfer],active:walkingActive,hint:(...args)=>conciergeUI?.hint(...args),send:p=>{if(room.connected)room.send(p)}});
+lobby.build({prepareCourse:key=>{if(game.world.current!==key||game.world.holeIndex!==0)game.world.create(key,0);return game.world},group:()=>room.connected?room.seats.map(k=>k===room.role?game.golfer:lobby.actors.get(k)):[game.golfer],active:walkingActive,hint:(...args)=>conciergeUI?.hint(...args),send:p=>{if(room.connected)room.send(p)}});
 conciergeUI=concierge({lobby,room,active:walkingActive,go:k=>start(k,false),gear:()=>showPage('locker'),visit:showPage,refresh:()=>{renderGear();applyGear()}});
 function endOnline(){onlineActive=false;match?.stop();match=null;rivalStats.hidden=true;room.close();friends.unhost().catch(()=>{})}
 function renderFriends(){
@@ -328,7 +340,7 @@ function loop(){requestAnimationFrame(loop);const dt=Math.min(game.clock.getDelt
 window.dispatchEvent(new Event('pcc-game-ready'));
 (async()=>{$('loader').classList.add('hidden');const account=readAccount();if(account){activeUser=account;$('accountBtn').textContent=account.username.toUpperCase()}$('accountGate').classList.add('hidden');document.body.classList.remove('gated');refreshTags();try{await equip()}catch(e){console.warn('Golfer preview unavailable:',e);$('modelSource').textContent='MODEL WILL LOAD WHEN ASSETS ARE AVAILABLE'}})();
 
-$('skipDeparture').onclick=()=>{if(lobby.walk.drive)lobby.walk.drive.t=9.3};
+$('skipDeparture').onclick=()=>{if(lobby.walk.drive)lobby.walk.drive.skip=true};
 $('skipTransfer').onclick=()=>{
  if(!game.ride)return;
  if(match&&room.role!=='host')room.send({type:'state',kind:'skipTransfer',hole:match.hole});

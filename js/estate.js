@@ -1,3 +1,4 @@
+import {furnishHome} from './residence.js?v=journey1';
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {plantTrees} from './course-detail.js?v=rockpath1';
@@ -26,7 +27,15 @@ function gable(g,x,y,z,w,h,d,m){
 function building(g,x,z,large){
  const w=large?42:9,d=large?12:7,h=large?6.8:3.6;
  const walls=textured(large?'#a3937a':'#aeb8b0','shingle',large?8:3,2),roof=textured('#514e49','shingle',6,3),trim='#f3ead6',glass='#314c54',front=z+d/2;
- box(g,x,h/2,z,w,h,d,walls);
+ if(large)box(g,x,h/2,z,w,h,d,walls);
+ else {
+  box(g,x,h/2,z-d/2,w,h,.19,walls);
+  for(const side of [-1,1]){
+   box(g,x+side*(w/2-.09),h/2,z,.19,h,d,walls);
+   box(g,x+side*(w/4+.46),h/2,front,w/2-.92,h,.19,walls);
+  }
+  box(g,x,3.18,front,1.84,.84,.19,walls);
+ }
  const pitch=.52,rise=d/2*Math.tan(pitch);
  for(const side of [-1,1])box(g,x,h+rise/2,z+side*d/4,w+.75,.22,(d/2+.6)/Math.cos(pitch),roof).rotation.x=side*pitch;
  for(const end of [-1,1])gable(g,x+end*(w/2-.10),h,z,d,rise,.20,walls).rotation.y=Math.PI/2;
@@ -40,7 +49,7 @@ function building(g,x,z,large){
  box(g,x,.18,front+pd/2,pw,.36,pd,trim);box(g,x,ph,front+pd/2,pw+.4,.27,pd+.55,trim);
  for(let i=0;i<(large?15:4);i++){const px=x+(i/((large?15:4)-1)-.5)*(pw-.6);if(Math.abs(px-x)<1.35)continue;
   box(g,px,ph/2,front+pd-.23,.21,ph,.21,trim);box(g,px,.35,front+pd-.23,.38,.67,.38,trim)}
- for(const side of [-1,1]){box(g,x+side*.68,1.48,front+.12,1.28,2.85,.14,'#4b4539');window(x+side*.68,1.82,front+.25,.87,1.57)}
+ if(large)for(const side of [-1,1]){box(g,x+side*.68,1.48,front+.12,1.28,2.85,.14,'#4b4539');window(x+side*.68,1.82,front+.25,.87,1.57)}
  for(let i=0;i<3;i++)box(g,x,.045+i*.055,front+pd+.9-i*.35,4.5-i*.2,.1+i*.10,.62,trim);
  if(large){
   for(const dx of [-13,0,13]){const fw=dx?5.8:7.5;gable(g,x+dx,h-.42,front-.4,fw,2.7,2.5,walls);for(const k of [-1,1])box(g,x+dx+k*fw/4,h+.96,front-.4,Math.hypot(fw/2,2.7)+.4,.20,3.1,roof).rotation.z=-k*Math.atan2(2.7,fw/2);window(x+dx,h+.45,front+1,1.35,1.45)}
@@ -97,13 +106,24 @@ export class Estate{
   const trees=[];for(let i=0;i<180;i++){const z=92-(i%90)*2.5,x=(i%2?-1:1)*(14+((i*47)%37));if((z<-68&&Math.abs(x)<30)||(z>54&&Math.abs(x)<21))continue;trees.push([x,z,7+(i*7)%8,(i*.618)%1])}
   plantTrees({root:g,groundHeight:()=>0,treeContact:{add(){}}},trees,'oak');
   const auto=car();this.car=auto.g;this.wheels=auto.wheels;this.scene.add(this.car);this.car.position.set(0,0,65);
-  this.pos=new T.Vector3(-5.8,.09,66);this.yaw=0;this.speed=0;
+  this.home=furnishHome(this.scene,box,part,mat);this.pos=new T.Vector3(-12,.075,64.9);this.walk.viewYaw=Math.PI;this.yaw=0;this.speed=0;
+ }
+ inside(){return Math.abs(this.pos.x+12)<4.5&&Math.abs(this.pos.z-64)<3.5}
+ nearDog(){return this.inside()&&Math.hypot(this.pos.x+9,this.pos.z-65.42)<1.55}
+ canWalk(x,z){
+  if(x<-22||x>22||z<-90.2||z>76)return false;
+  const dx=Math.abs(x+12);
+  const sideWall=Math.abs(dx-4.4)<.30&&z>60.3&&z<67.8;
+  const endWall=dx<4.6&&(Math.abs(z-60.5)<.27||(Math.abs(z-67.5)<.27&&dx>.76));
+  const furniture=(x<-14.45&&x>-16.2&&z>60.75&&z<64.2)||(Math.abs(x+13.1)<.66&&Math.abs(z-62.5)<.99)||(x>-10.6&&x<-7.8&&z>60.65&&z<62);
+  return !sideWall&&!endWall&&!furniture;
  }
  get driving(){return this.mode==='drive'}
  nearCar(){return this.pos.distanceTo(this.car.position)<3.6}
  atDoor(){return Math.abs(this.pos.x)<3&&this.pos.z<-88.7}
  interact(){
   if(this.driving){if(Math.abs(this.speed)>.65)return;this.speed=0;this.mode='foot';this.walk.viewYaw=this.walk.facing=this.yaw;this.walk.motionKey='';const v=new T.Vector3(-1.9,0,0).applyAxisAngle(new T.Vector3(0,1,0),this.yaw);this.pos.copy(this.car.position).add(v);return}
+  if(this.nearDog()){this.home.greet();return}
   if(this.atDoor()){this.walk.enterArcade();return}
   if(this.nearCar()){this.mode='drive';this.walk.keys.clear()}
  }
@@ -125,14 +145,21 @@ export class Estate{
    cam.lookAt(this.car.localToWorld(new T.Vector3(0,1.35,-5)));
   }else{
    const {x,z}=walk.motion(dt,active);const step=dt*4.8,nx=this.pos.x+x*step,nz=this.pos.z+z*step;
-   if(nx>=-22&&nx<=22&&nz>=-90.2&&nz<=76&&!(nx<-7&&nx>-17&&nz>60&&nz<68))this.pos.set(nx,.09,nz);
+   if(this.canWalk(nx,this.pos.z))this.pos.x=nx;
+   if(this.canWalk(this.pos.x,nz))this.pos.z=nz;
+   this.home.animate(walk.time,this.home.greetUntil>performance.now());
    const moving=!!(x||z);if(moving)walk.face(a.root,x,z,dt);
    if(a.root.parent!==this.scene)this.scene.add(a.root);a.root.position.copy(this.pos);a.club.visible=false;const clip=moving?'walk':'idle';a.animate(clip,a.actions.has(clip)&&!a.actions.get(clip).isRunning());a.update(dt);a.root.visible=!!a.model&&!!a.actions.get(a.mode)?.time;
    const sn=Math.sin(walk.viewYaw),cs=Math.cos(walk.viewYaw);
-   cam.position.copy(this.pos).add(new T.Vector3(sn*5.4,1.85+5.4*Math.sin(walk.lookPitch),cs*5.4));cam.lookAt(this.pos.x-sn,1.65-.8*Math.sin(walk.lookPitch),this.pos.z-cs);
+   let back=this.inside()?2.3:5.4;
+   for(let d=.18;d<back;d+=.18){if(!this.canWalk(this.pos.x+sn*d,this.pos.z+cs*d)){back=Math.max(.14,d-.17);break}}
+   cam.position.copy(this.pos).add(new T.Vector3(sn*back,1.78+back*Math.sin(walk.lookPitch),cs*back));cam.lookAt(this.pos.x-sn,1.65-.8*Math.sin(walk.lookPitch),this.pos.z-cs);
   }
   this.sky.position.copy(cam.position);this.sky.scale.setScalar(.87);
-  const label=this.driving?(Math.abs(this.speed)<.65?'Exit car':null):this.atDoor()?'Enter clubhouse':this.nearCar()?'Get in car':null;
+  const label=this.driving?(Math.abs(this.speed)<.65?'Exit car':null):this.nearDog()?'Greet your dog':this.atDoor()?'Enter clubhouse':this.nearCar()?'Get in car':null;
   walk.actions.hint(label?{label}:null,false,0);
+  if(this.inside())document.getElementById('walkStatus').textContent=this.home.greetUntil>performance.now()?'Your dog wags its tail.':'Walk out the front door to reach your car.';
+  else if(this.wasInside)document.getElementById('walkStatus').textContent='';
+  this.wasInside=this.inside();
  }
 }

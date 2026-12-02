@@ -1,6 +1,16 @@
-import {roadX} from './estate.js?v=retail2';
+import {roadX} from './estate.js?v=journey1';
 export function drawMap(w){
  const canvas=document.getElementById('clubMap'),p=canvas.getContext('2d'),outside=!!w.outside;
+ if(w.drive?.arrival){
+  p.fillStyle='#172e32';p.fillRect(0,0,184,164);
+  const path=w.drive.arrival,X=x=>92+(x+4)*6,Z=z=>132-(path(0).z-z)*2.15;
+  p.strokeStyle='#b6ae99';p.lineWidth=7;p.beginPath();
+  for(let i=0;i<=24;i++){const {x,z}=path(i/24);if(i)p.lineTo(X(x),Z(z));else p.moveTo(X(x),Z(z))}
+  p.stroke();
+  p.fillStyle='#e9eee4';p.font='bold 11px system-ui';p.textAlign='center';p.fillText('First tee',92,16);
+  p.fillStyle='#b9f3bd';p.beginPath();p.arc(X(w.cart.position.x),Z(w.cart.position.z),4,0,Math.PI*2);p.fill();
+  return;
+ }
  const e=w.estate,point=w.drive?w.cart.position:outside?(e.driving?e.car.position:e.pos):w.pos;
  const X=x=>outside?89+x*1.5:92+x*5.5,Z=z=>outside?15+(z+102)*.75:12+(z+28)*2.08;
  const rect=(x,z,width,depth,c)=>{p.fillStyle=c;p.fillRect(X(x-width/2),Z(z-depth/2),X(x+width/2)-X(x-width/2),Z(z+depth/2)-Z(z-depth/2))};

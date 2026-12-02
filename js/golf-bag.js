@@ -1,4 +1,4 @@
-import {clubModel,heelSocket} from './club-model.js?v=wedges1';
+import {clubModel,heelSocket} from './club-model.js?v=journey1';
 import * as T from 'three';
 
 // A divided cart bag, with the tallest clubs in the rear row.
@@ -48,4 +48,13 @@ export function buildBag(){
   pouch.scale.set(.135,.32,.16);pouch.name='staffPocket';pouch.visible=false;
  }
  bag.visible=false;return {bag,heads};
+}
+
+export function setBagDriver(bag,id){
+ const slot=bag.children.find(head=>head.userData.club==='driver');
+ if(!slot||slot.userData.driverModel===id)return;
+ slot.clear();
+ const model=clubModel('driver',id);
+ for(const part of [...model.children])slot.add(part);
+ slot.userData.driverModel=id;
 }
