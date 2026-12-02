@@ -124,12 +124,12 @@ export class Estate{
    const chase=new T.Vector3(0,2.85,6.85).applyAxisAngle(new T.Vector3(0,1,0),this.yaw);cam.position.copy(this.car.position).add(chase);
    cam.lookAt(this.car.localToWorld(new T.Vector3(0,1.35,-5)));
   }else{
-   const {x,z}=walk.heading(side,-forward,dt);const step=dt*4.8/(Math.hypot(side,forward)||1),nx=this.pos.x+x*step,nz=this.pos.z+z*step;
+   const {x,z}=walk.motion(dt,active);const step=dt*4.8,nx=this.pos.x+x*step,nz=this.pos.z+z*step;
    if(nx>=-22&&nx<=22&&nz>=-90.2&&nz<=76&&!(nx<-7&&nx>-17&&nz>60&&nz<68))this.pos.set(nx,.09,nz);
-   const moving=!!(side||forward);if(moving)a.root.rotation.y=Math.atan2(x,z);
+   const moving=!!(x||z);if(moving)walk.face(a.root,x,z,dt);
    if(a.root.parent!==this.scene)this.scene.add(a.root);a.root.position.copy(this.pos);a.club.visible=false;const clip=moving?'walk':'idle';a.animate(clip,a.actions.has(clip)&&!a.actions.get(clip).isRunning());a.update(dt);a.root.visible=!!a.model&&!!a.actions.get(a.mode)?.time;
    const sn=Math.sin(walk.viewYaw),cs=Math.cos(walk.viewYaw);
-   cam.position.copy(this.pos).add(new T.Vector3(sn*5.4,2.85,cs*5.4));cam.lookAt(this.pos.x-sn,1.5,this.pos.z-cs);
+   cam.position.copy(this.pos).add(new T.Vector3(sn*5.4,1.85+5.4*Math.sin(walk.lookPitch),cs*5.4));cam.lookAt(this.pos.x-sn,1.65-.8*Math.sin(walk.lookPitch),this.pos.z-cs);
   }
   this.sky.position.copy(cam.position);this.sky.scale.setScalar(.87);
   const label=this.driving?(Math.abs(this.speed)<.65?'Exit car':null):this.atDoor()?'Enter clubhouse':this.nearCar()?'Get in car':null;

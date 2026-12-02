@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {brandTexture} from './pro-gear.js?v=retail2';
 
 // Public gallery, display windows and the barrel-vaulted glass roof share the playable floor plan.
 export function fitAtrium(g,walk,{box,mesh,material,sign,display,shops,catalog}){
@@ -47,10 +48,6 @@ export function fitAtrium(g,walk,{box,mesh,material,sign,display,shops,catalog})
  for(let i=0;i<5;i++){const a=i*2.4;jets.push(mesh(g,new T.CylinderGeometry(.018,.068,1,10),stream,.19*Math.cos(a),1,-6+.19*Math.sin(a)))}
  for(let i=0;i<3;i++){const ring=mesh(g,new T.TorusGeometry(1,.009,6,60),material('#a1d1cf'),0,.472,-6);ring.rotation.x=Math.PI/2;rings.push(ring)}
  walk.walls.push([0,-6,2.22,2.22]);
- const photo=(file,w,h,x,y,z,side)=>{
-  const tex=new T.TextureLoader().load('./assets/galleria/'+file+'.webp');tex.colorSpace=T.SRGBColorSpace;
-  mesh(g,new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:tex}),x,y,z).rotation.y=-side*Math.PI/2;
- };
  for(const [name,,,side,z,tone] of shops){
   const x=side*6.7;
   for(const k of [-1,1]){
@@ -62,10 +59,7 @@ export function fitAtrium(g,walk,{box,mesh,material,sign,display,shops,catalog})
   const plate=sign(g,name==='adidas'?name:name.toUpperCase(),x-side*.16,3.5,z,5.9,.72,tone);plate.rotation.y=-side*Math.PI/2;
   for(const offset of [-3.6,0,3.6])light(side*10,3.99,z+offset,5.7,.045,.075);
   if(name==='Nike'){
-   const swoosh=new T.Shape();swoosh.moveTo(-.72,.06);swoosh.bezierCurveTo(-.94,-.28,-.66,-.34,-.32,-.23);swoosh.lineTo(.79,.22);swoosh.lineTo(-.34,-.06);swoosh.quadraticCurveTo(-.67,-.18,-.72,.06);
-   const mark=mesh(g,new T.ShapeGeometry(swoosh),new T.MeshBasicMaterial({color:'#f4fbf9',side:T.DoubleSide}),x-side*.18,3.56,z+side*3.28);mark.rotation.y=-side*Math.PI/2;
-   photo('nike-shop',3.45,2.36,side*13.16,2.15,z,side);
-   photo('nike-facade',3.0,1.94,side*7.36,1.86,z-3.49,side);
+   const mark=mesh(g,new T.PlaneGeometry(1.65,.82),new T.MeshBasicMaterial({map:brandTexture('Nike'),transparent:true,depthWrite:false}),x-side*.18,3.51,z+side*3.48);mark.rotation.y=-side*Math.PI/2;
   }else if(name==='adidas'){
    for(let i=0;i<3;i++){const h=.19+i*.14;box(g,x-side*.18,3.40+h/2,z+side*(3.08+i*.16),.05,h,.11,'#f0f6f5').rotation.x=side*.34}
    for(let i=0;i<3;i++){const h=.78+i*.33;box(g,side*13.13,2.12,z+(i-1)*.55,.10,h,.32,'#e9f1ed').rotation.x=-.35}

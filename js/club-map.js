@@ -1,7 +1,7 @@
-import {roadX} from './estate.js?v=equipment1';
+import {roadX} from './estate.js?v=retail2';
 export function drawMap(w){
  const canvas=document.getElementById('clubMap'),p=canvas.getContext('2d'),outside=!!w.outside;
- const e=w.estate,point=outside?(e.driving?e.car.position:e.pos):w.pos;
+ const e=w.estate,point=w.drive?w.cart.position:outside?(e.driving?e.car.position:e.pos):w.pos;
  const X=x=>outside?89+x*1.5:92+x*5.5,Z=z=>outside?15+(z+102)*.75:12+(z+28)*2.08;
  const rect=(x,z,width,depth,c)=>{p.fillStyle=c;p.fillRect(X(x-width/2),Z(z-depth/2),X(x+width/2)-X(x-width/2),Z(z+depth/2)-Z(z-depth/2))};
  const label=(t,x,z)=>{p.fillStyle='#e9eee4';p.textAlign='center';p.font='bold 10px system-ui';p.fillText(t,X(x),Z(z))};
@@ -16,6 +16,6 @@ export function drawMap(w){
   label('Departures',0,-26);label('Range',-8,33);label('Reception',8,33);p.fillStyle='#74bdca';p.beginPath();p.arc(X(0),Z(-6),5,0,Math.PI*2);p.fill();
   for(const a of w.lobby.poses.values()){if(a.outside||performance.now()-a.time>1800)continue;p.fillStyle='#9ac8ed';p.beginPath();p.arc(X(a.x),Z(a.z),2.8,0,7);p.fill()}
  }
- p.save();p.translate(X(point.x),Z(point.z));p.rotate(outside&&e.driving?-e.yaw:Math.PI-w.lobby.local.root.rotation.y);
+ p.save();p.translate(X(point.x),Z(point.z));p.rotate(w.drive?Math.PI-w.cart.rotation.y:outside&&e.driving?-e.yaw:Math.PI-w.lobby.local.root.rotation.y);
  p.fillStyle='#b9f3bd';p.strokeStyle='#132c29';p.lineWidth=2;p.beginPath();p.moveTo(0,-6);p.lineTo(4,4);p.lineTo(0,2);p.lineTo(-4,4);p.closePath();p.fill();p.stroke();p.restore();
 }

@@ -1,9 +1,9 @@
-import {courseGuide} from './course-guide.js?v=equipment1';
+import {courseGuide} from './course-guide.js?v=retail2';
 import * as T from 'three';
 import {clone} from 'three/addons/utils/SkeletonUtils.js';
-import {apparelMark} from './pro-gear.js?v=equipment1';
-import {display} from './pavilion.js?v=equipment1';
-import {itemById,wallet,checkout} from './locker.js?v=equipment1';
+import {apparelMark} from './pro-gear.js?v=retail2';
+import {display} from './pavilion.js?v=retail2';
+import {itemById,wallet,checkout} from './locker.js?v=retail2';
 
 export function concierge({lobby,room,active,go,gear,visit,refresh}){
  const $=id=>document.getElementById(id),dialog=$('pavilionDialog'),body=$('pavilionBody'),walk=lobby.walk;
@@ -34,6 +34,9 @@ export function concierge({lobby,room,active,go,gear,visit,refresh}){
    figure.traverse(m=>{
     const original=parts[index++];if(original===lobby.local.club)m.visible=false;
     if(m.isSkinnedMesh)owned.push(m.skeleton);
+    if(item.slot==='shirt'&&item.color&&Array.isArray(m.material)&&m.material[0]===lobby.local.outfit.collar){
+     m.material=m.material.slice();m.material[0]=m.material[0].clone();m.material[0].color.set(item.color).multiplyScalar(.82);owned.push(m.material[0]);
+    }
     if(original!==lobby.local.outfit.mesh)return;
     const slot=item.slot==='shirt'?1:7,fabric=m.material[slot].clone();owned.push(fabric);
     m.material=m.material.slice();m.material[slot]=fabric;delete fabric.userData.finish;delete fabric.userData.brand;

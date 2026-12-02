@@ -1,9 +1,9 @@
 import * as T from 'three';
 import {Golfer} from './actors.js?v=portrait1';
-import {apparelMark,fitBag} from './pro-gear.js?v=equipment1';
-import {itemById} from './locker.js?v=equipment1';
+import {apparelMark,fitBag} from './pro-gear.js?v=retail2';
+import {itemById} from './locker.js?v=retail2';
 import {buildBag} from './golf-bag.js?v=outfitter1';
-import {Pavilion} from './pavilion.js?v=equipment1';
+import {Pavilion,shoulderBag} from './pavilion.js?v=retail2';
 
 export class Clubhouse{
  constructor(local,stage,finish){
@@ -37,7 +37,7 @@ export class Clubhouse{
    if(this.walk.drive||this.poses.get(k)?.outside||!this.poses.has(k)){a.root.visible=false;this.bags.get(k).visible=false;this.tags.get(k).hidden=true;continue}
    if(a.root.parent!==this.scene)this.scene.add(a.root);a.root.visible=true;const p=this.poses.get(k);
    if(p){const v=new T.Vector3(p.x,0,p.z);a.root.position.lerp(v,1-Math.exp(-dt*18));a.root.rotation.y=p.yaw;a.animate(p.moving&&performance.now()-p.time<450?'walk':'idle')}
-   a.club.visible=false;a.update(dt);const bag=this.bags.get(k);bag.visible=!!p?.bag;bag.position.copy(a.root.position);bag.position.x+=.4;bag.position.y=.32;
+   a.club.visible=false;a.update(dt);const bag=this.bags.get(k);bag.visible=!!p?.bag;if(bag.visible)shoulderBag(bag,a);
    const point=a.root.position.clone();point.y+=2.05;point.project(this.camera);const tag=this.tags.get(k);tag.hidden=Math.abs(point.x)>1||Math.abs(point.y)>1||point.z>1;tag.style.left=(50+50*point.x)+'%';tag.style.top=(50-50*point.y)+'%';
   }
   renderer.render(this.scene,this.camera);

@@ -1,17 +1,17 @@
-import {courseGuide} from './course-guide.js?v=equipment1';
-import {concierge} from './concierge.js?v=equipment1';
+import {courseGuide} from './course-guide.js?v=retail2';
+import {concierge} from './concierge.js?v=retail2';
 import {Match} from './match.js?v=pavilion1';
-import {Clubhouse} from './clubhouse.js?v=equipment1';
+import {Clubhouse} from './clubhouse.js?v=retail2';
 import {poloTile} from './polo-patterns.js?v=playergear1';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {lightClubs} from './club-model.js?v=wedges1';
 import * as THREE from 'three';
-import {GolfGame} from './game.js?v=equipment1';
+import {GolfGame} from './game.js?v=retail2';
 import {SoundEngine} from './sound.js?v=strikefield';
 import {OnlineRoom} from './online.js?v=pavilion1';
 import {FriendsService,isOnline} from './friends.js?v=pavilion1';
-import {apparelMark,fitEquipment} from "./pro-gear.js?v=equipment1";
-import {walletKey,wallet,slots,catalog,itemById,award,buy,wear} from './locker.js?v=equipment1';
+import {apparelMark,fitEquipment} from "./pro-gear.js?v=retail2";
+import {walletKey,wallet,slots,catalog,itemById,award,buy,wear} from './locker.js?v=retail2';
 const $=id=>document.getElementById(id);
 const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'});renderer.localClippingEnabled=true;renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.6));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;$('viewport').appendChild(renderer.domElement);
 const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(54,innerWidth/innerHeight,.1,1100);const sun=new THREE.DirectionalLight(0xffe7c7,2.1);sun.position.set(-65,100,42);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-14;sun.shadow.camera.right=14;sun.shadow.camera.top=14;sun.shadow.camera.bottom=-14;sun.shadow.camera.near=.5;sun.shadow.camera.far=320;sun.shadow.normalBias=.009;sun.shadow.bias=-.00012;scene.add(sun.target);scene.add(sun);scene.add(new THREE.HemisphereLight(0xc3e8ff,0x55513e,1.25));
@@ -27,7 +27,7 @@ function sizeCanvas() {
  renderer.setSize(box.width, box.height);
 }
 new ResizeObserver(sizeCanvas).observe(preview);new ResizeObserver(sizeCanvas).observe(stage);
-const showPage=id=>{if(id!=='playing'&&page==='playing'&&onlineActive)endOnline();if(page==='home'){lobby.walk?.keys.clear();scene.add(game.golfer.root)}page=id;document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('selected',b.dataset.page===id));document.body.classList.toggle('is-playing',id==='playing');(id==='home'?stage:id==='golfer'?preview:$('viewport')).appendChild(renderer.domElement);sizeCanvas();if(id==='store'||id==='locker')renderGear();if(id!=='playing'){game.enterMenu();if(id==='golfer')game.enterPreview();if(id==='home'){lobby.enter();refreshTags();if(room.connected)room.send({type:'appearance',profile:playerCard()})}}};
+const showPage=id=>{if(id!=='playing'&&page==='playing'&&onlineActive)endOnline();if(page==='home'){lobby.walk?.keys.clear();if(lobby.walk){lobby.walk.bag.visible=false;lobby.walk.world.add(lobby.walk.bag)}scene.add(game.golfer.root)}page=id;document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('selected',b.dataset.page===id));document.body.classList.toggle('is-playing',id==='playing');(id==='home'?stage:id==='golfer'?preview:$('viewport')).appendChild(renderer.domElement);sizeCanvas();if(id==='store'||id==='locker')renderGear();if(id!=='playing'){game.enterMenu();if(id==='golfer')game.enterPreview();if(id==='home'){lobby.enter();refreshTags();if(room.connected)room.send({type:'appearance',profile:playerCard()})}}};
 const showError=msg=>{$('accountFeedback').textContent=msg;$('accountFeedback').classList.remove('hidden')};
 const hex=bytes=>Array.from(new Uint8Array(bytes)).map(b=>b.toString(16).padStart(2,'0')).join('');
 async function hashPassword(password){if(!globalThis.crypto?.subtle)throw new Error('Secure sign-in requires HTTPS. Open the published GitHub Pages website.');const bytes=new TextEncoder().encode(password);return hex(await crypto.subtle.digest('SHA-256',bytes))}
@@ -85,9 +85,10 @@ function applyGear(){
 function finishShirt(actor,id){
  const shirt=itemById(id)?.slot==='shirt'?itemById(id):itemById('custom');
  const fabric=actor.outfit?.shirt;
+ if(shirt.color){fabric?.color.set(shirt.color);actor.outfit?.collar?.color?.set(shirt.color)}
  if(!fabric||fabric.userData.finish===shirt.id)return;
  fabric.userData.finish=shirt.id;
- if(shirt.brand){apparelMark(fabric,shirt.brand,false);return}
+ if(shirt.brand){apparelMark(fabric,shirt.brand,false,shirt.knit);return}
  delete fabric.userData.brand;
  fabric.customProgramCacheKey=()=>shirt.pattern||'club-solid';
  fabric.onBeforeCompile=shader=>{
@@ -327,7 +328,7 @@ function loop(){requestAnimationFrame(loop);const dt=Math.min(game.clock.getDelt
 window.dispatchEvent(new Event('pcc-game-ready'));
 (async()=>{$('loader').classList.add('hidden');const account=readAccount();if(account){activeUser=account;$('accountBtn').textContent=account.username.toUpperCase()}$('accountGate').classList.add('hidden');document.body.classList.remove('gated');refreshTags();try{await equip()}catch(e){console.warn('Golfer preview unavailable:',e);$('modelSource').textContent='MODEL WILL LOAD WHEN ASSETS ARE AVAILABLE'}})();
 
-$('skipDeparture').onclick=()=>{if(lobby.walk.drive)lobby.walk.drive.t=4.2};
+$('skipDeparture').onclick=()=>{if(lobby.walk.drive)lobby.walk.drive.t=9.3};
 $('skipTransfer').onclick=()=>{
  if(!game.ride)return;
  if(match&&room.role!=='host')room.send({type:'state',kind:'skipTransfer',hole:match.hole});

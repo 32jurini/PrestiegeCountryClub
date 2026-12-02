@@ -1,13 +1,14 @@
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {rider} from './course-ride.js?v=equipment1';
-import {Estate,wheel} from './estate.js?v=equipment1';
-import {fitAtrium} from './atrium.js?v=equipment1';
-import {drawMap} from './club-map.js?v=equipment1';
+import {rider} from './course-ride.js?v=retail2';
+import {hangingPolo,fitShop} from './shop-floor.js?v=retail2';
+import {Estate,wheel,roadX} from './estate.js?v=retail2';
+import {fitAtrium} from './atrium.js?v=retail2';
+import {drawMap} from './club-map.js?v=retail2';
 import {clubModel,heelSocket} from './club-model.js?v=wedges1';
 import {buildBag} from './golf-bag.js?v=outfitter1';
-import {fitBag} from './pro-gear.js?v=equipment1';
-import {catalog,itemById,wallet} from './locker.js?v=equipment1';
+import {fitBag} from './pro-gear.js?v=retail2';
+import {catalog,itemById,wallet} from './locker.js?v=retail2';
 import {poloTile} from './polo-patterns.js?v=playergear1';
 
 const hitMaterial=new T.MeshBasicMaterial({visible:false});
@@ -46,9 +47,7 @@ function display(item){
   const brim=mesh(g,new T.SphereGeometry(1,18,10),material(c),0,.048,.23);brim.scale.set(.28,.033,.24);
  }else{
   const fabric=material(c).clone();if(item.pattern){fabric.map=poloTile(item.pattern).map}
-  const shirt=new T.Group();g.add(shirt);mesh(shirt,new T.BoxGeometry(.43,.57,.09),fabric,0,.39,0);
-  for(const k of [-1,1])mesh(shirt,new T.BoxGeometry(.20,.23,.1),fabric,k*.25,.55,0).rotation.z=k*.42;
-  box(g,0,.72,0,.17,.07,.09,'#d7e6db');
+  g.add(hangingPolo(item,fabric));
  }
  products.set(item.id,g);return g.clone();
 }
@@ -81,6 +80,20 @@ function flooring(wood){
  for(let i=0;i<4;i++){const y=i*64;p.strokeRect(0,y,256,64);const x=i%2?70:183;p.strokeRect(x,y,256,64)}
  const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(wood?3:2,wood?4:8);return new T.MeshStandardMaterial({map:t,roughness:.9});
 }
+// The bag rides in the avatar's coordinate system. Follow the animated upper back
+// without inheriting the FBX bone's centimeter scale or its local axis convention.
+export function shoulderBag(bag,actor){
+ if(!bag.getObjectByName('carryStrap')){
+  const path=new T.CatmullRomCurve3([[0,.82,-.14],[-.09,1.04,-.29],[-.18,.99,-.42],[-.19,.72,-.44],[-.10,.32,-.16]].map(p=>new T.Vector3(...p)));
+  const strap=new T.Mesh(new T.TubeGeometry(path,24,.027,8,false),material('#354044'));strap.name='carryStrap';bag.add(strap);
+ }
+ if(bag.parent!==actor.root)actor.root.add(bag);
+ const spine=actor.watchHead&&actor.model?.getObjectByName(actor.watchHead.name.replace(/Head$/,'Spine2'));
+ const anchor=bag.userData.anchor||(bag.userData.anchor=new T.Vector3());
+ if(spine)actor.root.worldToLocal(spine.getWorldPosition(anchor));else anchor.set(0,1.36,0);
+ bag.position.copy(anchor).add(new T.Vector3(-.21,-.75,-.205));
+ bag.rotation.set(-.12,Math.PI,.41);bag.scale.setScalar(.90);bag.visible=true;
+}
 export class Pavilion{
  constructor(lobby,actions){
   this.lobby=lobby;this.actions=actions;this.world=lobby.scene;this.keys=new Set();this.stations=[];this.stockTargets=[];this.walls=[];this.paths=new Map();this.pos=new T.Vector3(0,0,8);this.remotes=new Map();this.basket=new Set();
@@ -90,28 +103,36 @@ export class Pavilion{
   box(g,0,.01,6,13.25,.024,68,'#a6b5b6').material=flooring(false);
   for(const x of [-6.48,6.48])box(g,x,.034,6,.065,.02,68,'#748e91');
   for(let z=-27;z<40;z+=4)box(g,0,.026,z,12.96,.012,.012,'#9aa9a8');
+  const parquet=flooring(true);
   for(const [name,types,accept,side,z,tone] of shops){
-   const x=side*10,front=side*6.7;
-   box(g,x,.025,z,6.6,.05,10.4,'#adb8b6');
+   const x=side*10,apparel=name==='Nike'||name==='adidas';
+   const floor=box(g,x,.025,z,6.6,.05,10.4,'#adb8b6');if(apparel||name==='Bag House')floor.material=parquet;
    wall(side*13.3,z,.18,3.94,10.55,tone);
    for(const edge of [-1,1])wall(x,z+edge*5.2,6.75,3.94,.16,tone);
    const items=catalog.filter(i=>i.price&&accept(i));
+   fitShop(g,this,name,side,z,tone,items,{box,mesh,material,sign,display});
    const bays=Math.min(4,items.length);
    for(let j=0;j<bays;j++){
     const selection=items.filter((item,i)=>i%bays===j),shelfX=side*12.45,pz=z+(j-(bays-1)/2)*2.22;
     const station={x:shelfX-side*1.35,z:pz,label:'Inspect '+selection[0].name,items:selection,shop:name,side,centerZ:z};
     this.stations.push(station);
-    box(g,shelfX,.34,pz,.95,.68,2.08,'#506269');
+    box(g,shelfX,apparel?.11:.34,pz,.95,apparel?.22:.68,2.08,'#506269');
     this.walls.push([shelfX,pz,.78,1.15]);
-    const cols=Math.min(3,selection.length),rows=Math.ceil(selection.length/cols);
+    const cols=Math.min(apparel?2:3,selection.length),rows=Math.ceil(selection.length/cols);
     selection.forEach((item,i)=>{
-     const row=Math.floor(i/cols),offset=(i%cols-(cols-1)/2)*.65,y=.75+row*.60;
-     if(i%cols===0)box(g,shelfX,y-.05,pz,1.17,.085,2.1,'#b9c9c8');
+     const row=Math.floor(i/cols),offset=(i%cols-(cols-1)/2)*(apparel?.98:.65),y=apparel?.33+row*.94:.75+row*.60;
+     if(apparel&&i%cols===0){
+      const railY=y+.83;box(g,shelfX+side*.10,railY,pz,.036,.04,2.05,'#9daaaa');
+      for(const edge of [-.95,.95])box(g,shelfX+side*.38,railY,pz+edge,.58,.04,.04,'#9daaaa');
+     }
+     if(apparel&&item.slot!=='shirt')box(g,shelfX,y-.035,pz+offset,.63,.055,.74,'#b9c9c8');
+     if(!apparel&&i%cols===0)box(g,shelfX,y-.05,pz,1.17,.085,2.1,'#b9c9c8');
+     if(item.slot==='shirt'){box(g,shelfX+side*.085,y+(apparel?.77:.55),pz+offset,.03,.17,.03,'#8b8272');box(g,shelfX+side*.085,y+(apparel?.72:.62),pz+offset,.15,.03,.29,'#8b8272')}
      const m=display(item);m.position.set(shelfX,y,pz+offset);m.rotation.y=-side*Math.PI/2;
-     m.scale.setScalar(rows>1?.73:.89);g.add(m);
+     m.scale.setScalar(apparel?1.02:rows>1?.73:.89);g.add(m);
      const bounds=new T.Box3().setFromObject(m),size=bounds.getSize(new T.Vector3()),center=bounds.getCenter(new T.Vector3());
      // A hanging price ticket is also a click target for small items such as balls.
-     const ticket=sign(g,String(item.price)+' CR',shelfX-side*.61,y-.085,pz+offset,.46,.135,'#253e43','#e7f0df');
+     const ticket=sign(g,String(item.price)+' CR',shelfX-side*(apparel?.14:.61),y-(apparel?.016:.085),pz+offset,.46,.135,'#253e43','#e7f0df');
      ticket.rotation.y=-side*Math.PI/2;
      const target=new T.Mesh(new T.BoxGeometry(Math.max(.34,size.x),Math.max(.36,size.y),Math.max(.40,size.z)),hitMaterial);
      target.position.copy(center);target.userData={station,index:i};ticket.userData={station,index:i};
@@ -143,10 +164,14 @@ export class Pavilion{
   mesh(this.tote,new T.TorusGeometry(.085,.012,8,20),material('#583f2e'),0,.18,0);
   this.tote.visible=false;
   this.cart=new T.Group();g.add(this.cart);this.cart.position.set(3,0,-25);
-  const q=this.cart;box(q,0,.53,0,1.6,.33,2.5,'#37645c');box(q,0,.88,.05,1.3,.24,.7,'#d8cfad');box(q,0,1.09,.40,1.3,.50,.15,'#d8cfad');box(q,0,2,0,1.75,.12,2.4,'#e4dec8');
+  const q=this.cart;box(q,0,.53,0,1.6,.33,2.5,'#37645c');box(q,0,.88,.05,1.3,.24,.7,'#d8cfad');box(q,0,1.09,-.25,1.3,.50,.15,'#d8cfad');box(q,0,2,0,1.75,.12,2.4,'#e4dec8');
+  box(q,0,.70,.92,1.52,.33,.68,'#486f67');box(q,0,.51,1.30,1.57,.14,.14,'#394448');
+  for(const side of [-1,1])box(q,side*.53,.74,1.27,.32,.095,.025,'#f1ead3');
+  const steering=mesh(q,new T.TorusGeometry(.174,.019,8,28),material('#323b3c'),-.39,1.12,.64);steering.rotation.x=-.66;
+  box(q,-.39,.99,.71,.046,.33,.05,'#434e50').rotation.x=-.43;
   this.cartWheels=[];for(const x of [-.7,.7])for(const z of [-.88,.88]){box(q,x,1.36,z,.055,1.24,.055,'#36474a');this.cartWheels.push(wheel(q,x,.32,z,.30))}
   this.bag=buildBag().bag;g.add(this.bag);this.bag.visible=false;
-  this.estate=new Estate(this);this.outside=true;this.viewYaw=0;this.time=0;this.ray=new T.Raycaster();
+  this.estate=new Estate(this);this.estate.scene.add(this.cart);this.cart.visible=false;this.lookPitch=.12;this.turnRate=0;this.pitchRate=0;this.velocity=new T.Vector2();this.outside=true;this.viewYaw=0;this.time=0;this.ray=new T.Raycaster();
   const stage=lobby.stage;
   const pick=e=>{
    if(!actions.active()||this.outside||this.drive||e.target.tagName!=='CANVAS')return null;
@@ -163,64 +188,94 @@ export class Pavilion{
   document.getElementById('walkStatus').textContent='';
  }
  exitArcade(){this.keys.clear();this.outside=true;this.estate.pos.set(0,.09,-89);this.estate.mode='foot';this.actions.send({type:'walk',outside:true,x:0,z:0,yaw:0,bag:false})}
- heading(side,forward,dt){
-  const input=side+','+forward;
-  if(input!==this.motionKey){this.motionKey=input;this.inputYaw=this.viewYaw}
-  const yaw=this.inputYaw||0,x=side*Math.cos(yaw)+forward*Math.sin(yaw),z=forward*Math.cos(yaw)-side*Math.sin(yaw);
-  if(side||forward)this.facing=Math.atan2(-x,-z);
-  if(Number.isFinite(this.facing)){const d=this.facing-this.viewYaw;this.viewYaw+=Math.atan2(Math.sin(d),Math.cos(d))*(1-Math.exp(-10*dt))}
-  return {x,z};
+ motion(dt,active){
+  const direction=(pos,neg)=>active?(Number(this.keys.has(pos))-Number(this.keys.has(neg))):0;
+  this.turnRate=T.MathUtils.damp(this.turnRate,direction('ArrowLeft','ArrowRight')*1.95,9,dt);
+  this.pitchRate=T.MathUtils.damp(this.pitchRate,direction('ArrowDown','ArrowUp')*.78,9,dt);
+  this.viewYaw+=this.turnRate*dt;this.lookPitch=T.MathUtils.clamp(this.lookPitch+this.pitchRate*dt,-.18,.65);
+  const side=direction('KeyD','KeyA'),forward=direction('KeyS','KeyW'),norm=Math.max(1,Math.hypot(side,forward));
+  const sn=Math.sin(this.viewYaw),cs=Math.cos(this.viewYaw);
+  this.velocity.x=T.MathUtils.damp(this.velocity.x,(side*cs+forward*sn)/norm,12,dt);
+  this.velocity.y=T.MathUtils.damp(this.velocity.y,(forward*cs-side*sn)/norm,12,dt);
+  if(!active||this.velocity.lengthSq()<.0001)this.velocity.set(0,0);
+  return {x:this.velocity.x,z:this.velocity.y};
+ }
+ face(root,x,z,dt){
+  const delta=Math.atan2(x,z)-root.rotation.y;
+  root.rotation.y+=Math.atan2(Math.sin(delta),Math.cos(delta))*(1-Math.exp(-14*dt));
  }
  can(x,z){return x>=-13&&x<=13&&z>=-26&&z<=38&&!this.walls.some(([a,b,w,d])=>Math.abs(x-a)<w&&Math.abs(z-b)<d)}
  nearest(){let best=null,d=2.05;for(const s of this.stations){const n=Math.hypot(s.x-this.pos.x,s.z-this.pos.z);if(n<d){best=s;d=n}}return best}
- carry(){this.hasBag=true;fitBag(this.bag,itemById(wallet().equipped.bag));this.bag.visible=true}
+ carry(){this.hasBag=true;fitBag(this.bag,itemById(wallet().equipped.bag));shoulderBag(this.bag,this.lobby.local)}
  depart(done){
-  if(this.outside)this.enterArcade();this.keys.clear();this.cart.position.set(3,0,-25);this.cart.rotation.y=Math.PI;
+  if(this.drive)return;
+  this.keys.clear();this.velocity.set(0,0);this.outside=true;
   const actors=this.actions.group().filter(a=>a?.model),parts=[],owned=[];
+  const parked=this.estate.car.position,lane=parked.x>=roadX(parked.z)?-3.8:3.8;
+  this.cart.position.set(roadX(-79)+lane,.07,-79);this.cart.rotation.y=0;this.cart.visible=true;
+  const seats=actors.length+(actors.length?1:0),rows=Math.ceil(seats/2);
+  for(let row=1;row<rows;row++){
+   const z=-row*.91;parts.push(box(this.cart,0,.73,z,1.40,.22,.67,'#d8cfad'),box(this.cart,0,.98,z-.32,1.40,.42,.13,'#d8cfad'),box(this.cart,0,.50,z-.37,1.56,.20,.96,'#37645c'));
+  }
+  const aboard=(actor,index,caddie)=>{
+   const r=rider(actor,!caddie,owned,caddie);this.cart.add(r.seat);
+   r.seat.position.set(index%2?.39:-.39,.84,.16-Math.floor(index/2)*.91);r.pose(1,0);parts.push(r.seat);
+  };
+  if(actors.length)aboard(actors[0],0,true);
   actors.forEach((actor,i)=>{
-   const r=rider(actor,i!==0,owned);this.cart.add(r.seat);r.seat.position.set(i%2?.40:-.40,.83,.10-Math.floor(i/2)*.96);r.pose(1,0);parts.push(r.seat);
-   if(i===2){parts.push(box(this.cart,0,.76,-1.05,1.36,.20,.5,'#d8cfad'))}
-   const bag=actor===this.lobby.local?this.bag:[...this.lobby.actors.entries()].find(([,a])=>a===actor);
-   const model=Array.isArray(bag)?this.lobby.bags.get(bag[0]):bag;
-   if(model){this.cart.add(model);model.position.set(i%2?.39:-.39,.42,-1.18-Math.floor(i/2)*.5);model.rotation.set(0,0,0);model.visible=true}
+   aboard(actor,i+1,false);
+   const entry=[...this.lobby.actors].find(([,a])=>a===actor);
+   const bag=actor===this.lobby.local?this.bag:this.lobby.bags.get(entry?.[0]);
+   if(bag){this.cart.add(bag);bag.position.set((i-(actors.length-1)/2)*.38,.43,-rows*.91-.24);bag.rotation.set(.09,0,0);bag.scale.setScalar(.87);bag.visible=true}
   });
-  this.drive={t:0,done,parts,owned};
+  parts.push(box(this.cart,0,.4,-rows*.91-.23,1.58,.09,.53,'#374344'));
+  this.drive={t:0,done,parts,owned,lane};this.lobby.local.root.visible=false;
+  document.getElementById('walkStatus').textContent='Your caddie is in the parking lot. Your bags are loaded for the ride to the course.';
+  document.querySelector('.pavilion-heading h2').textContent='Motor court';
+  document.querySelector('.pavilion-heading span').textContent='Course departure';
+  document.querySelector('.walk-controls strong').textContent='Riding with your caddie';
+  document.getElementById('walkInventory').textContent='';
+  document.getElementById('walkUse').hidden=true;
+ }
+ travel(dt){
+  const d=this.drive,cam=this.lobby.camera,c=this.cart;d.t+=dt;
+  const progress=T.MathUtils.clamp((d.t-2.3)/7,0,1),distance=76*progress*progress*(3-2*progress);
+  const z=-79+distance,previous=c.position.clone();c.position.set(roadX(z)+d.lane,.07,z);
+  c.rotation.y=Math.atan2(roadX(z+.5)-roadX(z-.5),1);
+  this.cartWheels.forEach(w=>w.rotation.x+=c.position.distanceTo(previous)/.30);
+  const offset=new T.Vector3(d.lane>0?-4.4:4.4,2.4,4.5-8*progress);
+  cam.position.copy(c.position).add(offset);cam.lookAt(c.position.x,1.12,z-.6);
+  this.estate.sky.position.copy(cam.position);drawMap(this);document.getElementById('skipDeparture').hidden=false;
+  if(d.t<9.3)return;
+  for(const o of d.parts){o.removeFromParent();o.traverse(m=>{if(m.isSkinnedMesh)m.skeleton.dispose()})}
+  d.owned.forEach(m=>m.dispose());for(const bag of [this.bag,...this.lobby.bags.values()]){this.world.add(bag);bag.visible=false}
+  c.visible=false;this.drive=null;this.outside=false;this.lastMode=null;this.lobby.local.root.visible=true;
+  document.getElementById('skipDeparture').hidden=true;document.getElementById('walkStatus').textContent='';d.done();
  }
  tick(dt,active){
   const actor=this.lobby.local,root=actor.root,cam=this.lobby.camera;
+  if(this.drive){this.travel(dt);return}
   this.time+=dt;if(this.outside)this.estate.tick(dt,active);else this.fountain(this.time);
   const mode=this.outside?(this.estate.driving?'drive':this.estate.pos.z<-68?'arrival':'home'):'arcade';
   if(this.lastMode!==mode){
    this.lastMode=mode;const headings={drive:['Clubhouse drive','W / S accelerate & reverse · A / D steer · Space brake'],home:['Your residence','Walk to your car and press E to get in'],arrival:['Motor court','Park by the veranda and walk to the entrance'],arcade:['The Galleria','Club shops & course departures']};
    const [title,help]=headings[mode];document.querySelector('.pavilion-heading h2').textContent=title;document.querySelector('.pavilion-heading span').textContent=help;
-   document.querySelector('.walk-controls strong').textContent=mode==='drive'?'WASD / arrows to drive':mode==='arcade'?'WASD / arrows to walk · Click merchandise':'WASD / arrows to walk';
+   document.querySelector('.walk-controls strong').textContent=mode==='drive'?'WASD / arrows to drive':mode==='arcade'?'WASD walk · Arrows look · Click merchandise':'WASD walk · Arrows look';
   }
   if(!this.lastMap||this.time-this.lastMap>.08){drawMap(this);this.lastMap=this.time}
   document.getElementById('skipDeparture').hidden=!this.drive;
   if(this.outside){document.getElementById('walkInventory').textContent=this.estate.driving?Math.round(Math.abs(this.estate.speed)*2.237)+' MPH · Clubhouse ↑':'';return}
-  if(this.drive){
-   const d=this.drive;const previous=this.cart.position.clone();d.t+=dt;const t=Math.min(1,d.t/4.2);
-   this.cart.position.set(3+7*t*t,0,-25-19*t);this.cart.rotation.y=Math.PI-.44*t;
-   this.cartWheels.forEach(w=>w.rotation.x+=this.cart.position.distanceTo(previous)/.30);root.position.copy(this.cart.position);root.visible=false;
-   if(t===1){
-    for(const o of d.parts){o.removeFromParent();o.traverse(m=>{if(m.isSkinnedMesh)m.skeleton.dispose()})}
-    d.owned.forEach(m=>m.dispose());this.world.add(this.bag,...this.lobby.bags.values());
-    this.drive=null;this.cart.position.set(3,0,-25);this.cart.rotation.y=Math.PI;d.done();return
-   }
-  }else{
-   const k=this.keys,side=Number(k.has('KeyD')||k.has('ArrowRight'))-Number(k.has('KeyA')||k.has('ArrowLeft')),forward=Number(k.has('KeyS')||k.has('ArrowDown'))-Number(k.has('KeyW')||k.has('ArrowUp'));
-   const {x,z}=this.heading(active?side:0,active?forward:0,dt);
-   const speed=active?dt*4.5/(Math.hypot(x,z)||1):0;
+  {
+   const {x,z}=this.motion(dt,active),speed=dt*4.5;
    if(this.can(this.pos.x+x*speed,this.pos.z))this.pos.x+=x*speed;
    if(this.can(this.pos.x,this.pos.z+z*speed))this.pos.z+=z*speed;
-   const moving=!!((x||z)&&speed);if(moving)root.rotation.y=Math.atan2(x,z);const clip=moving?'walk':'idle';actor.animate(clip,actor.actions.has(clip)&&!actor.actions.get(clip).isRunning());root.position.copy(this.pos);
-   if(this.hasBag){this.bag.visible=true;this.bag.position.copy(this.pos);this.bag.position.x+=.42*Math.cos(root.rotation.y);this.bag.position.z-=.42*Math.sin(root.rotation.y);this.bag.position.y=.32;this.bag.rotation.set(-.22,root.rotation.y,-.18)}
+   const moving=!!((x||z)&&speed);if(moving)this.face(root,x,z,dt);const clip=moving?'walk':'idle';actor.animate(clip,actor.actions.has(clip)&&!actor.actions.get(clip).isRunning());root.position.copy(this.pos);
    const s=this.nearest();this.actions.hint(s,this.hasBag,this.basket.size);
    this.sync=(this.sync||0)+dt;if(this.sync>.09){this.sync=0;this.actions.send({type:'walk',x:this.pos.x,z:this.pos.z,yaw:root.rotation.y,moving,bag:!!this.hasBag})}
   }
   this.tote.visible=!!this.basket.size&&!this.drive;
   this.tote.position.copy(root.position);this.tote.position.x-=.35*Math.cos(root.rotation.y);this.tote.position.z+=.35*Math.sin(root.rotation.y);this.tote.position.y+=.73;
-  actor.club.visible=false;actor.update(dt);
+  actor.club.visible=false;actor.update(dt);if(this.hasBag)shoulderBag(this.bag,actor);
   if(actor.actions.get(actor.mode)?.time>.18)this.readyModel=actor.model;
   root.visible=!this.drive&&!!actor.model&&this.readyModel===actor.model;
   const sn=Math.sin(this.viewYaw),cs=Math.cos(this.viewYaw);
@@ -229,8 +284,9 @@ export class Pavilion{
    const px=root.position.x+sn*d,pz=root.position.z+cs*d;
    if(!this.can(px,pz)){back=Math.max(.15,d-.18);break}
   }}
-  cam.position.set(root.position.x+back*sn,root.position.y+2.1+back*.095,root.position.z+back*cs);
-  cam.lookAt(root.position.x-sn,root.position.y+1.80,root.position.z-cs);
+  this.cameraBack=Math.min(back,T.MathUtils.damp(this.cameraBack??back,back,8,dt));back=this.cameraBack;
+  cam.position.set(root.position.x+back*sn,root.position.y+1.85+back*Math.sin(this.lookPitch),root.position.z+back*cs);
+  cam.lookAt(root.position.x-sn,root.position.y+1.65-Math.sin(this.lookPitch)*.8,root.position.z-cs);
  }
 }
 export {display};

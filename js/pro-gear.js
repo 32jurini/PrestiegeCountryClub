@@ -14,18 +14,22 @@ function badge(ctx,brand){
  if(brand==='adidas'){
   for(let i=0;i<3;i++){ctx.save();ctx.translate(144+i*73,190);ctx.rotate(-.49);ctx.fillRect(0,-50-i*47,42,50+i*47);ctx.restore()}
  }else{
-  ctx.beginPath();ctx.moveTo(80,102);ctx.bezierCurveTo(38,210,122,207,172,181);ctx.lineTo(449,65);ctx.lineTo(157,147);ctx.quadraticCurveTo(64,170,80,102);ctx.fill();
+  // Nike Swoosh outline, from the Simple Icons Nike glyph (24-unit viewBox).
+  ctx.save();ctx.translate(30,-102);ctx.scale(19,19);
+  ctx.fill(new Path2D('M24 7.8L6.442 15.276c-1.456.616-2.679.925-3.668.925-1.12 0-1.933-.392-2.437-1.177-.317-.504-.41-1.143-.28-1.918.13-.775.476-1.6 1.036-2.478.467-.71 1.232-1.643 2.297-2.8a6.122 6.122 0 0 0 -.784 1.848c-.28 1.195-.028 2.072.756 2.632.373.261.886.392 1.54.392.522 0 1.11-.084 1.764-.252L24 7.8z'));ctx.restore();
  }
 }
-export function apparelMark(mat,brand,cap){
- if(!mat||mat.userData.brand===brand)return;
- mat.userData.brand=brand;mat.customProgramCacheKey=()=>brand||'plain-cap';
+export const brandTexture=brand=>texture(brand,c=>badge(c,brand));
+export function apparelMark(mat,brand,cap,knit='solid'){
+ if(!mat||mat.userData.brand===brand&&mat.userData.knit===knit)return;
+ mat.userData.brand=brand;mat.userData.knit=knit;mat.customProgramCacheKey=()=>brand+knit+cap;
  mat.onBeforeCompile=s=>{
   if(!brand)return;
-  s.uniforms.brandPatch={value:texture(brand,c=>badge(c,brand))};
+  s.uniforms.brandPatch={value:brandTexture(brand)};
   s.vertexShader='varying vec3 garmentPoint;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n garmentPoint=position;');
   const coords=cap?'(garmentPoint.xy-vec2(-.035,1.758))/vec2(.07,.035)':'(garmentPoint.xy-vec2(.055,1.36))/vec2(.072,.036)';
   s.fragmentShader='varying vec3 garmentPoint;uniform sampler2D brandPatch;\n'+s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+   ${knit==='stripe'?'diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.68,.74,.73),.62*(1.-smoothstep(.09,.17,fract(garmentPoint.y*38.))));':knit==='jacquard'||knit==='knit'?'diffuseColor.rgb*=.95+.05*cos(garmentPoint.y*530.)*cos(garmentPoint.x*420.);':''}
    vec2 uvBadge=${coords};
    if(garmentPoint.z>0.045 && all(greaterThanEqual(uvBadge,vec2(0.))) && all(lessThanEqual(uvBadge,vec2(1.)))){
     float ink=texture2D(brandPatch,uvBadge).a;

@@ -2,7 +2,19 @@
 export const walletKey='prestiege-club-wallet-v1';
 export const slots={wood:'Fairway woods',hybrid:'Hybrids',wedge:'Wedge sets',putter:'Putters',driver:'Drivers',irons:'Iron sets',cap:'Caps',bag:'Golf bags',shirt:'Polos',ball:'Golf balls'};
 const defaults={wood:'club-wood',hybrid:'club-hybrid',wedge:'club-wedge',putter:'club-putter',cap:'club-cap',bag:'club-bag',driver:'club-driver',irons:'club-irons',shirt:'custom',ball:'white'};
+// Each colorway can be tried on, purchased and equipped separately.
+const poloLines=[
+ ['Nike','Victory Dri-FIT','solid',115],['Nike','Victory Dri-FIT Blade','blade',125],
+ ['Nike','Tour Dri-FIT','knit',150],['Nike','Tour Dri-FIT Striped','stripe',160],
+ ['adidas','Ultimate365','solid',115],['adidas','Ultimate365 Mesh','knit',125],
+ ['adidas','Ultimate365 Jacquard','jacquard',145],['adidas','Ultimate365 Stripe','stripe',150]
+];
+const swatches=[['Midnight','#27394f'],['Sea glass','#70a999'],['Chalk','#e9e4d7'],['Mulberry','#864758']];
 export const catalog=[
+ ...poloLines.flatMap(([brand,line,knit,price])=>swatches.map(([shade,color])=>({
+  id:[brand,line,shade].join('-').toLowerCase().replaceAll(' ','-'),slot:'shirt',brand,knit,color,price,
+  name:brand+' '+line+' · '+shade,detail:'Golf polo · '+shade+' game colorway. Equip it in your locker.'
+ }))),
  {"id": "tm-driver", "slot": "driver", "name": "TaylorMade Qi35 Max Driver", "brand": "TaylorMade", "price": 850, "factor": 1.12, "detail": "In-game upgrade · +12% launch speed on driver shots versus your starter set."},
  {"id": "tm-wood", "slot": "wood", "name": "TaylorMade Qi35 Max Fairway", "brand": "TaylorMade", "price": 570, "factor": 1.09, "detail": "In-game upgrade · +9% launch speed on fairway wood shots versus your starter set."},
  {"id": "tm-hybrid", "slot": "hybrid", "name": "TaylorMade Qi35 Max Rescue", "brand": "TaylorMade", "price": 460, "factor": 1.08, "detail": "In-game upgrade · +8% launch speed on hybrid shots versus your starter set."},
