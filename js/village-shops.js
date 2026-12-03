@@ -1,8 +1,8 @@
 import {finish,contactPatch} from './interior-finishes.js?v=village1';
 import * as T from 'three';
-import {buildings} from './village-roads.js?v=village1';
+import {buildings} from './village-roads.js?v=life1';
 import {SlidingEntrance,serviceCounter} from './club-fixtures.js?v=village1';
-import {itemById} from './locker.js?v=village1';
+import {itemById} from './locker.js?v=life1';
 
 const clearGlass=new T.MeshStandardMaterial({color:0xb3d6d7,transparent:true,opacity:.23,side:T.DoubleSide,depthWrite:false,roughness:.2});
 const invisible=new T.MeshBasicMaterial({visible:false});
@@ -43,8 +43,8 @@ export class VillageShops{
  constructor(estate,group,tools){
   this.locations=[];this.targets=[];this.stations=[];this.walls=[];
   const {box,part,mat,sign,display}=tools;
-  for(const [index,b] of buildings.entries()){
-   const {x,z,w,d,front,tone,name}=b,market=index===0,back=z-d/2;
+  for(const b of buildings){
+   const {x,z,w,d,front,tone,name}=b,market=b.short==='Market',back=z-d/2;
    const building={...b,door:new SlidingEntrance(estate.scene,x,front,.13)};this.locations.push(building);
    const oak=market?'#a79273':'#8c7b68',stone='#c5c3b3',frame='#4b5b5b';
    box(group,x,.05,z,w,.12,d,finish(market?'tile':'slate',w/2,d/2));box(group,x,4.1,z,w+.55,.25,d+.7,frame);
@@ -67,14 +67,14 @@ export class VillageShops{
    const deskZ=back+2.10;
    serviceCounter(group,this,x,deskZ,'Checkout',tone,{box,sign});
    this.walls.push([x,deskZ-.88,.40,.37]);
-   this.stations.push({x,z:deskZ+1,site:building,id:'pay',label:'Checkout'});
+   this.stations.push({x,z:deskZ+1,site:building,id:market?'pay':b.short==='Realty'?'realty':'fitting',label:market?'Checkout':b.short==='Realty'?'Browse houses':'Club fitting & checkout'});
    estate.walk.staff.post(estate.scene,x,deskZ-.88,name+' cashier',market?'female':'male',market?'#56715d':'#607389',market?'#8a5b46':'#bb8b69','talk').floorHeight=.120;
-   sign(group,market?'PRODUCE  /  PANTRY':'FITTING  /  REPAIRS',x,2.40,back+.102,5.4,.44,tone,'#eae4ca');
-   const ids=market?['market-water','market-coffee','market-trail','market-granola','market-apple','market-orange','market-pear','market-bar']:['tm-mg4','pg-s159','studio-links','sm-c130'];
+   sign(group,market?'PRODUCE  /  PANTRY':b.short==='Realty'?'HOMES  /  PROPERTY':'FITTING  /  REPAIRS',x,2.40,back+.102,5.4,.44,tone,'#eae4ca');
+   const ids=b.short==='Realty'?[]:market?['market-water','market-coffee','market-trail','market-granola','market-apple','market-orange','market-pear','market-bar','dog-treat']:['tm-mg4','pg-s159','studio-links','sm-c130'];
    for(const [j,id] of ids.entries()){
-    const item=itemById(id),center=j>=4,side=(j%4<2)?-1:1,face=-side;
-    const sx=x+side*(center?3.45:w/2-1.75),sz=z+(j%2?2.64:-1.97),sy=market?.79:.81;
-    const h=market&&!center?2.14:market?.73:1.29,stockZ=center?2.93:3.72;
+    const item=itemById(id),center=j>=4,side=j===8?-1:(j%4<2)?-1:1,face=-side;
+    const sx=x+side*(center?(j===8?5.3:3.45):w/2-1.75),sz=j===8?z-4.60:z+(j%2?2.64:-1.97),sy=market?.79:.81;
+    const h=market&&!center?2.14:market?.73:1.29,stockZ=j===8?1.30:center?2.93:3.72;
     box(group,sx,.36,sz,1.30,.70,stockZ,tone);box(group,sx,sy-.062,sz,1.51,.124,stockZ+.12,finish('oak',2,1));
     for(const k of [-1,1])box(group,sx+k*.62,.44,sz,.058,.53,stockZ-.06,'#a89c83');
     contactPatch(estate.scene,sx,.122,sz,2.3,stockZ+1.18);
@@ -125,7 +125,7 @@ export class VillageShops{
   }return best;
  }
  pick(pos,ray){
-  const here=this.buildingAt(pos.x,pos.z);if(!here)return;
+  const here=this.buildingAt(pos.x,pos.z);if(!here||this.closed)return;
   const hit=ray.intersectObjects(this.targets.filter(o=>o.userData.station.site===here),false)[0];return hit?.object.userData;
  }
 }

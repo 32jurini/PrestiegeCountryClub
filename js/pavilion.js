@@ -3,16 +3,16 @@ import {SlidingEntrance,Attendants,serviceCounter} from './club-fixtures.js?v=vi
 import {courseArrival} from './course-arrival.js?v=journey1';
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {rider} from './course-ride.js?v=village1';
-import {fittedCap,provisionModel,ballSleeve} from './merchandise.js?v=village1';
+import {rider} from './course-ride.js?v=life1';
+import {fittedCap,provisionModel,ballSleeve} from './merchandise.js?v=life1';
 import {hangingPolo,fitShop,sideDisplays} from './shop-floor.js?v=village1';
-import {Estate,wheel,roadX} from './estate.js?v=village1';
-import {fitAtrium} from './atrium.js?v=village1';
-import {drawMap} from './club-map.js?v=village1';
+import {Estate,wheel,roadX} from './estate.js?v=life1';
+import {fitAtrium} from './atrium.js?v=life1';
+import {drawMap} from './club-map.js?v=life1';
 import {clubModel,heelSocket} from './club-model.js?v=journey1';
 import {buildBag} from './golf-bag.js?v=journey1';
 import {fitBag} from './pro-gear.js?v=village1';
-import {catalog,itemById,wallet} from './locker.js?v=village1';
+import {catalog,itemById,wallet} from './locker.js?v=life1';
 import {poloTile} from './polo-patterns.js?v=playergear1';
 
 const hitMaterial=new T.MeshBasicMaterial({visible:false});
@@ -221,6 +221,7 @@ export class Pavilion{
    if(!actions.active()||this.drive||e.target.tagName!=='CANVAS')return null;
    const bounds=e.target.getBoundingClientRect();this.ray.setFromCamera({x:2*(e.clientX-bounds.left)/bounds.width-1,y:1-2*(e.clientY-bounds.top)/bounds.height},lobby.camera);
    if(this.outside)return this.estate.driving?null:this.estate.village.pick(this.estate.pos,this.ray);
+   if(this.estate.life?.night)return null;
    const targets=this.stockTargets.filter(({userData:{station:s}})=>this.pos.x*s.side>6.7&&Math.abs(this.pos.z-s.centerZ)<5.1);
    return this.ray.intersectObjects(targets,false)[0]?.object.userData;
   };
@@ -368,7 +369,7 @@ export class Pavilion{
   const site=this.outside&&this.estate.village.buildingAt(this.estate.pos.x,this.estate.pos.z);
   const mode=this.outside?(this.estate.driving?'drive':site?.short|| (this.estate.pos.z<-68?'arrival':this.estate.inside()||this.estate.pos.z>54?'home':'village')):'arcade';
   if(this.lastMode!==mode){
-   this.lastMode=mode;const headings={Market:['Village Market','Produce, pantry & checkout'],Workshop:['Club Workshop','Club fitting, equipment & checkout'],village:['Club village','Follow the road signs to shops and the clubhouse'],drive:['Clubhouse drive','W / S accelerate & reverse · A / D steer · Space brake'],home:['Your residence','Greet your dog or walk out to your driveway'],arrival:['Motor court','Park by the veranda and walk to the entrance'],arcade:['The Galleria','Club shops & course departures']};
+   this.lastMode=mode;const headings={Market:['Village Market','Produce, pantry & checkout'],Realty:['Prestiege Realty','Browse homes at the property desk'],Workshop:['Club Workshop','Club fitting, equipment & checkout'],village:['Club village','Follow the road signs to shops and the clubhouse'],drive:['Clubhouse drive','W / S accelerate & reverse · A / D steer · Space brake'],home:['Your residence','Greet your dog or walk out to your driveway'],arrival:['Motor court','Park by the veranda and walk to the entrance'],arcade:['The Galleria','Club shops & course departures']};
    const [title,help]=headings[mode];document.querySelector('.pavilion-heading h2').textContent=title;document.querySelector('.pavilion-heading span').textContent=help;
    document.querySelector('.walk-controls strong').textContent=mode==='drive'?'WASD / arrows to drive':mode==='arcade'?'WASD walk · Arrows look · Click merchandise':'WASD walk · Arrows look';
   }

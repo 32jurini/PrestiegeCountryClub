@@ -5,7 +5,7 @@ import {buildBag} from './golf-bag.js?v=journey1';
 import {contactTime} from './shot-pose.js?v=approach2';
 import {CLUB_IRONS,curveAcceleration} from './irons.js?v=irons1';
 import * as THREE from 'three';
-import {CourseRide} from './course-ride.js?v=village1';
+import {CourseRide} from './course-ride.js?v=life1';
 import {World,COURSES} from './world.js?v=outfitter1';
 import {Golfer} from './actors.js?v=journey1';
 const clamp=THREE.MathUtils.clamp,$=id=>document.getElementById(id);
@@ -70,6 +70,10 @@ export class GolfGame{
  positionCoach(){if(!this.coachActor)return;const p=this.world.teePosition;this.coachActor.root.position.set(p.x+4,this.world.ground(p.x+4,p.z-1),p.z-1);this.coachActor.root.rotation.y=Math.PI-.25;}
  createShotPreview(){const group=new THREE.Group();this.scene.add(group);const mat=new THREE.LineBasicMaterial({color:0x35d4ff,transparent:true,opacity:.9,depthTest:false});const line=new THREE.Line(new THREE.BufferGeometry(),mat);line.renderOrder=50;group.add(line);const marker=new THREE.Mesh(new THREE.RingGeometry(.8,1.07,48),new THREE.MeshBasicMaterial({color:0x50e9ff,transparent:true,opacity:.9,side:THREE.DoubleSide,depthTest:false}));marker.rotation.x=-Math.PI/2;marker.renderOrder=50;group.add(marker);group.visible=false;return{group,line,marker}}
  launchVelocity(power) {
+  const slot=CLUBS[this.club].isIron?'irons':WEDGES[this.club]?'wedge':this.club;
+  const fatigue=this.course==='range'||this.spectating?1:1-.19*(1-(this.energy??100)/100);
+  power*=fatigue*(this.tuning?.[slot]??1);
+
   const club = CLUBS[this.club], lie = this.world.lie(this.position.x, this.position.z);
   if(WEDGES[this.club]){
    const {horizontal,vertical}=wedgeLaunch(club,power,lie);

@@ -34,6 +34,7 @@ const bags=[
 ].map(([id,brand,line,style,color,price])=>({id,slot:'bag',brand,name:brand+' '+line,style,color,price,detail:'A '+style+' bag for the walk from your locker to the first tee.'}));
 export const arrivals=[...caps,...clubs,...balls,...bags].map(item=>({...item,arrival:true}));
 export const provisions=[
+ {id:'dog-treat',name:'Dog biscuits',price:5,color:'#bb8455',detail:'A packet of biscuits for your dog at home.'},
  {id:'market-apple',name:'Orchard apple',price:3,color:'#b94d39',detail:'A crisp red apple from the produce counter.'},
  {id:'market-water',name:'Spring water',price:4,color:'#769fae',detail:'A chilled bottle of still water for your next round.'},
  {id:'market-trail',name:'Trail mix',price:6,color:'#abb276',detail:'A resealable pack of almonds, raisins and pumpkin seeds.'},

@@ -1,9 +1,10 @@
-import {courseGuide} from './course-guide.js?v=village1';
+import {homes,clubTuning,foodEnergy,villageTime} from './club-life.js?v=life1';
+import {courseGuide} from './course-guide.js?v=life1';
 import * as T from 'three';
 import {clone} from 'three/addons/utils/SkeletonUtils.js';
 import {apparelMark} from './pro-gear.js?v=village1';
-import {display} from './pavilion.js?v=village1';
-import {itemById,wallet,checkout,slots,useProvision} from './locker.js?v=village1';
+import {display} from './pavilion.js?v=life1';
+import {itemById,wallet,checkout,slots,storeGroceries,eat,feedDog,sleep,buyHome,tuneClub} from './locker.js?v=life1';
 
 export function concierge({lobby,room,active,go,gear,visit,refresh}){
  const $=id=>document.getElementById(id),dialog=$('pavilionDialog'),body=$('pavilionBody'),walk=lobby.walk;
@@ -17,7 +18,7 @@ export function concierge({lobby,room,active,go,gear,visit,refresh}){
   if(!walk.basket.size){text('Your basket is empty. Pick up an item from a shop display.');return}
   let total=0;for(const id of walk.basket){const item=itemById(id);total+=item.price;button(item.name+' · '+item.price+' cr   ×',()=>{walk.basket.delete(id);checkoutPanel(role)})}
   const balance=text(total+' credits total · '+(state.unlimited?'Unlimited credits':state.credits+' available'));
-  const pay=button('Pay '+total+' credits',async()=>{pay.disabled=true;try{await checkout([...walk.basket]);walk.basket.clear();walk.staff.greet(role);refresh();dialog.close();note('Purchase complete. Your items are in your locker.')}catch(e){balance.textContent=e.message;pay.disabled=false}});
+  const pay=button('Pay '+total+' credits',async()=>{pay.disabled=true;try{await checkout([...walk.basket]);walk.basket.clear();walk.staff.greet(role);refresh();dialog.close();note('Purchase complete. Gear goes to your locker. Groceries can go in your fridge.')}catch(e){balance.textContent=e.message;pay.disabled=false}});
  }
  let preview,previewScene,previewCamera,previewRenderer,frame,owned=[];
  function stop(){cancelAnimationFrame(frame);if(preview)preview.removeFromParent();preview=null;owned.forEach(m=>m.dispose());owned=[]}
@@ -64,7 +65,7 @@ export function concierge({lobby,room,active,go,gear,visit,refresh}){
    shirt:'Equip this polo in your Locker to wear it on the course and around the clubhouse.',
    cap:'Equip this cap in your Locker to wear it on the course and around the clubhouse.',
    ball:'Equip this ball in your Locker to change the ball you play with.',
-   provision:'Take it to checkout. You can use it from the provisions shelf in your locker.',
+   provision:'Take it to checkout. Take your groceries home to the fridge.',
    bag:'Equip this bag in your Locker to carry it around the clubhouse and on the course.'
   };
   text([item.detail,use[item.slot]].filter(Boolean).join(' '));
@@ -73,27 +74,62 @@ export function concierge({lobby,room,active,go,gear,visit,refresh}){
   const purchased=wallet().owned.includes(item.id),picked=walk.basket.has(item.id);
   button(purchased?'In your locker':picked?'Return to shelf':'Carry to checkout',()=>{if(picked)walk.basket.delete(item.id);else walk.basket.add(item.id);dialog.close();note(picked?'Item returned.':'In your basket. Follow the signs to Checkout.')}).disabled=purchased;
  }
- function pantry(){
-  panel('Provisions shelf');
-  const stock=Object.entries(wallet().provisions).filter(([,n])=>n>0);
-  if(!stock.length){text('Your provisions shelf is empty.');return}
-  for(const [id,n] of stock){
-   const item=itemById(id);if(!item)continue;
-   const use=button(item.name+' × '+n+' · '+(['market-water','market-coffee'].includes(id)?'Drink':'Eat'),async()=>{
-    use.disabled=true;try{if(await useProvision(id))note('Enjoyed '+item.name.toLowerCase()+'.');pantry()}catch(e){use.disabled=false;note(e.message)}
-   });
+ async function perform(action,message,reopen){
+  try{
+   const result=await action();refresh();
+   if(result!==false&&message)note(message);
+   if(reopen)reopen();else dialog.close();
+  }catch(error){text(error.message)}
+ }
+ function fridge(){
+  panel('Kitchen fridge');const state=wallet();
+  button('Put groceries in fridge',()=>perform(storeGroceries,'Groceries stored.',fridge)).disabled=!Object.keys(foodEnergy).some(id=>state.provisions[id]>0);
+  for(const [id,count] of Object.entries(state.fridge)){
+   if(!count||!foodEnergy[id])continue;
+   button(itemById(id).name+' × '+count+' · +'+foodEnergy[id]+' energy',()=>perform(()=>eat(id),'Energy restored.',fridge)).disabled=state.energy>=100;
   }
+ }
+ function fitting(){
+  panel('Club Workshop');button('Checkout',()=>checkoutPanel('Club Workshop cashier'));
+  const state=wallet(),select=document.createElement('select');select.ariaLabel='Owned club';
+  for(const id of state.owned){
+   const item=itemById(id);
+   if(!item||!['driver','wood','hybrid','irons','wedge','putter'].includes(item.slot))continue;
+   select.add(new Option(item.name,id));
+  }
+  body.append(select);const current=text('');
+  function show(){current.textContent=clubTuning[wallet().tuning[select.value]||'standard'].label}
+  select.onchange=show;show();
+  for(const [key,setup] of Object.entries(clubTuning))button(setup.label+(key==='standard'?' · Free':' · 45 credits'),()=>perform(()=>tuneClub(select.value,key),'Club fitting saved.',show));
+ }
+ function realty(){
+  panel('Prestiege Realty');const state=wallet();
+  homes.forEach((house,index)=>{
+   const label=house.name+' · '+(index===state.home?'Current home':index<state.home?'Previous home':house.price+' credits');
+   button(label,()=>{panel(house.name);text(index===1?'Warm siding and two side wings.':'Light siding, side wings, and an upper story.');button('Upgrade · '+house.price+' credits',()=>perform(()=>buyHome(index),'Home upgrade complete.',realty));}).disabled=index<=state.home;
+  });
  }
  walk.inspect=product;
  function interact(){
   if(!active()||walk.drive)return;
   const s=walk.outside?walk.estate.interact():walk.nearest();if(!s)return;
+  if(s.id==='closed'||(!walk.outside&&walk.estate.life?.night&&(s.items||s.id==='pay'))){panel('Shop closed');text('Village shops open from 07:00 to 20:00.');return}
+  if(s.id==='fridge'){fridge();return}
+  if(s.id==='tv'){note(walk.estate.home.toggleTV()?'TV on · Club sports channel':'TV off');return}
+  if(s.id==='dog'){
+   walk.estate.home.greet();panel('Your dog');
+   button('Feed a biscuit',()=>perform(feedDog,'Your dog enjoyed the biscuit.')).disabled=!wallet().provisions['dog-treat'];
+   return;
+  }
+  if(s.id==='sleep'){panel('Bedroom');button('Sleep until morning',()=>perform(sleep,'Rested · Energy restored.')).disabled=!villageTime(wallet().clockOffset).night;return}
+  if(s.id==='realty'){realty();return}
+  if(s.id==='fitting'){fitting();return}
   if(s.id==='exit'){walk.exitArcade();return}
   if(s.id==='range'){go('range');return}
   if(s.id==='services'){walk.staff.greet('Member services');panel('Member services');for(const [name,id] of [['My Player','golfer'],['Club information','about']])button(name,()=>{dialog.close();visit(id)});return}
   if(s.items){product(s);return}
   if(s.id==='pay'){const role=s.staff||(s.site?s.site.name+' cashier':'Checkout');walk.staff.greet(role);checkoutPanel(role);return}
-  if(s.id==='locker'){panel('Member lockers');button(walk.hasBag?'Collect equipped bag again':'Grab my golf bag',()=>{walk.carry();dialog.close();note('Bag collected. Follow the signs to Course departures.')});if(Object.values(wallet().provisions).some(n=>n>0))button('Open provisions shelf',pantry);button('Equip items from my locker',()=>{dialog.close();gear()});return}
+  if(s.id==='locker'){panel('Member lockers');button(walk.hasBag?'Collect equipped bag again':'Grab my golf bag',()=>{walk.carry();dialog.close();note('Bag collected. Follow the signs to Course departures.')});button('Equip items from my locker',()=>{dialog.close();gear()});return}
   if(!walk.hasBag){note('Collect your golf bag at Member lockers, on the left.');return}
   if(room.connected){
    if(room.seats.some(k=>k!==room.role&&!lobby.poses.get(k)?.bag)){note('Waiting for every golfer to collect their bag.');return}

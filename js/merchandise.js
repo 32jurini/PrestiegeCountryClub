@@ -43,7 +43,7 @@ export function provisionModel(item,{box,mesh,material,sign}){
  }else{
   const bar=item.id==='market-bar',w=bar?.198:.146,h=bar?.072:.20;
   box(g,0,h/2,0,w,h,.054,c);for(const y of [.009,h-.008])box(g,0,y,0,w+.01,.015,.058,'#e6dcbf');
-  sign(g,bar?'OAT':item.id==='market-granola'?'GRANOLA':'TRAIL MIX',0,h*.50,.028,w*.92,h*.48,c,'#26382e');
+  sign(g,bar?'OAT':item.id==='dog-treat'?'DOG BISCUITS':item.id==='market-granola'?'GRANOLA':'TRAIL MIX',0,h*.50,.028,w*.92,h*.48,c,'#26382e');
  }
  return g;
 }

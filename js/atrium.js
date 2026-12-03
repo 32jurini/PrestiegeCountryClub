@@ -37,8 +37,8 @@ export function fitAtrium(g,walk,{box,mesh,material,sign,display,shops,catalog})
   box(g,x1,y1,5.9,.06,.08,67.7,'#bebfb1');
   for(let z=-28;z<40;z+=3.6)box(g,(x1+x2)/2,(y1+y2)/2,z,width+.04,.16,.12,cream).rotation.z=tilt;
  }
- const jets=[],rings=[];
- const stone=material('#456569'),water=new T.MeshPhysicalMaterial({color:0x4c9aa9,roughness:.16,metalness:.22,clearcoat:.9});
+ const rings=[];
+ const stone=material('#456569'),water=new T.MeshPhysicalMaterial({color:0x4c9aa9,roughness:.16,metalness:.22,clearcoat:.9,transmission:.12,thickness:.14});
  const basin=(r,h,y,m)=>mesh(g,new T.CylinderGeometry(r,r,h,80),m,0,y,-6);
  basin(2.02,.43,.215,stone);basin(1.89,.04,.444,water);
  const rim=mesh(g,new T.TorusGeometry(1.97,.075,12,80),material('#9ab4b5'),0,.46,-6);rim.rotation.x=Math.PI/2;
@@ -50,8 +50,14 @@ export function fitAtrium(g,walk,{box,mesh,material,sign,display,shops,catalog})
   }
   mesh(g,new T.TubeGeometry(new T.CatmullRomCurve3(points),18,.023,6,false),stream,0,0,0);
  }
- for(let i=0;i<5;i++){const a=i*2.4;jets.push(mesh(g,new T.CylinderGeometry(.018,.068,1,10),stream,.19*Math.cos(a),1,-6+.19*Math.sin(a)))}
- for(let i=0;i<3;i++){const ring=mesh(g,new T.TorusGeometry(1,.009,6,60),material('#a1d1cf'),0,.472,-6);ring.rotation.x=Math.PI/2;rings.push(ring)}
+ const droplets=new T.InstancedMesh(new T.SphereGeometry(.016,7,5),new T.MeshPhysicalMaterial({color:'#a9dae1',roughness:.21,clearcoat:.9}),144);
+ droplets.frustumCulled=false;g.add(droplets);
+ const splash=new T.Object3D();
+ for(let i=0;i<12;i++){
+  const a=i*Math.PI/6;
+  mesh(g,new T.CylinderGeometry(.071,.083,.075,12),material('#59686b'),1.64*Math.cos(a),.466,-6+1.64*Math.sin(a));
+ }
+ for(let i=0;i<3;i++){const ring=mesh(g,new T.TorusGeometry(1,.009,6,60),new T.MeshBasicMaterial({color:'#b5dce0',transparent:true,depthWrite:false}),0,.472,-6);ring.rotation.x=Math.PI/2;rings.push(ring)}
  walk.walls.push([0,-6,2.22,2.22]);
  for(const [name,,,side,z,tone] of shops){
   const x=side*6.7;
@@ -72,7 +78,13 @@ export function fitAtrium(g,walk,{box,mesh,material,sign,display,shops,catalog})
   }
  }
  return t=>{
-  jets.forEach((j,i)=>{const h=1.05+.43*Math.sin(t*2.1+i);j.scale.y=h;j.position.y=.46+h/2});
-  rings.forEach((r,i)=>r.scale.setScalar(.50+((t*.28+i/3)%1)*1.33));
+  for(let i=0;i<144;i++){
+   const a=Math.floor(i/12)*Math.PI/6,u=(t*1.28+i%12/12+Math.floor(i/12)*.31)%1;
+   const r=1.64-u*1.04,spread=Math.sin(i*17.2+t*6)*u*.055;
+   splash.position.set(Math.cos(a+spread)*r,.476+3.2*u*(1-u),-6+Math.sin(a+spread)*r);
+   splash.scale.setScalar(.63+(i%4)*.17);splash.updateMatrix();droplets.setMatrixAt(i,splash.matrix);
+  }
+  droplets.instanceMatrix.needsUpdate=true;
+  rings.forEach((ring,i)=>{const phase=(t*.55+i/3)%1;ring.scale.setScalar(.60+phase*1.24);ring.material.opacity=(1-phase)*.29});
  };
 }

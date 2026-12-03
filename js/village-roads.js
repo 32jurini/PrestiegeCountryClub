@@ -2,6 +2,7 @@ import {finish} from './interior-finishes.js?v=village1';
 import * as T from 'three';
 export const roadX=z=>3.1*Math.sin((65-z)*Math.PI/74);
 export const buildings=[
+ {name:'Prestiege Realty',short:'Realty',x:36,z:-57,w:18,d:12,tone:'#536b72',lot:{x:36,z:-41,w:23,d:13},junction:-38,via:[[13,-38],[24,-40],[36,-41]]},
  {name:'Village Market',short:'Market',x:49,z:0,w:20,d:14,tone:'#436c61',lot:{x:49,z:16,w:23,d:13},junction:22,via:[[15,22],[26,21],[36,17],[49,16]]},
  {name:'Club Workshop',short:'Workshop',x:-47,z:-48,w:17,d:12,tone:'#496171',lot:{x:-47,z:-32,w:22,d:13},junction:-28,via:[[-14,-28],[-24,-28],[-35,-32],[-47,-32]]}
 ];

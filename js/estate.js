@@ -1,9 +1,10 @@
+import {homes} from './club-life.js?v=life1';
 import {finish} from './interior-finishes.js?v=village1';
 import {SlidingEntrance} from './club-fixtures.js?v=village1';
-import {VillageShops} from './village-shops.js?v=village1';
-import {roadX,branchSurface,clearOfVillage,makeStreets} from './village-roads.js?v=village1';
-export {roadX} from './village-roads.js?v=village1';
-import {furnishHome} from './residence.js?v=journey1';
+import {VillageShops} from './village-shops.js?v=life1';
+import {roadX,branchSurface,clearOfVillage,makeStreets} from './village-roads.js?v=life1';
+export {roadX} from './village-roads.js?v=life1';
+import {furnishHome} from './residence.js?v=life1';
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {plantTrees} from './course-detail.js?v=rockpath1';
@@ -29,9 +30,9 @@ function gable(g,x,y,z,w,h,d,m){
  const shape=new T.Shape();shape.moveTo(-w/2,0);shape.lineTo(0,h);shape.lineTo(w/2,0);shape.closePath();
  return part(g,new T.ExtrudeGeometry(shape,{depth:d,bevelEnabled:false}),m,x,y,z-d/2);
 }
-function building(g,x,z,large){
+function building(g,x,z,large,tier=0){
  const w=large?42:9,d=large?12:7,h=large?6.8:3.6;
- const walls=textured(large?'#a3937a':'#aeb8b0','shingle',large?8:3,2),roof=textured('#514e49','shingle',6,3),trim='#f3ead6',glass='#314c54',front=z+d/2;
+ const walls=textured(large?'#a3937a':homes[tier].tone,'shingle',large?8:3,2),roof=textured('#514e49','shingle',6,3),trim='#f3ead6',glass='#314c54',front=z+d/2;
  if(large){
   const opening=5.86;
   for(const k of [-1,1])box(g,x+k*(w+opening)/4,h/2,z,(w-opening)/2,h,d,walls);
@@ -46,6 +47,13 @@ function building(g,x,z,large){
    box(g,x+side*(w/4+.46),h/2,front,w/2-.92,h,.19,walls);
   }
   box(g,x,3.18,front,1.84,.84,.19,walls);
+ }
+ if(!large&&tier){
+  for(const side of [-1,1]){
+   box(g,x+side*5.12,1.23,z,1.3,2.46,5.2,walls);
+   box(g,x+side*5.12,2.54,z,1.55,.22,5.55,roof);
+  }
+  if(tier===2){box(g,x,3.75,z,4.5,1.40,4.2,walls);box(g,x,4.48,z,4.85,.20,4.55,roof)}
  }
  const pitch=.52,rise=d/2*Math.tan(pitch);
  for(const side of [-1,1])box(g,x,h+rise/2,z+side*d/4,w+.75,.22,(d/2+.6)/Math.cos(pitch),roof).rotation.x=side*pitch;
@@ -101,16 +109,20 @@ function car(){
 export class Estate{
  constructor(walk,{sign,display}){
   this.walk=walk;this.mode='foot';this.scene=new T.Scene();this.scene.background=new T.Color('#b5cbd1');this.scene.fog=new T.FogExp2('#d4c9b3',.0065);
-  const sky=new T.Mesh(new T.SphereGeometry(188,36,18),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,vertexShader:'varying vec3 dir;void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`varying vec3 dir;
+  const sky=new T.Mesh(new T.SphereGeometry(188,36,18),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms:{night:{value:0},wet:{value:0}},vertexShader:'varying vec3 dir;void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`varying vec3 dir;uniform float night;uniform float wet;
    float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
    float noise(vec2 p){vec2 a=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(a),h(a+vec2(1,0)),f.x),mix(h(a+vec2(0,1)),h(a+1.),f.x),f.y);}
-   void main(){vec3 d=normalize(dir);vec2 u=d.xz/max(.07,d.y)*2.;float n=.55*noise(u)+.3*noise(u*2.)+.15*noise(u*4.);vec3 col=mix(vec3(.88,.72,.52),vec3(.30,.55,.76),smoothstep(-.04,.65,d.y));col=mix(col,vec3(.94,.86,.75),smoothstep(.46,.74,n)*smoothstep(.01,.18,d.y)*.74);gl_FragColor=vec4(col,1.);
+   void main(){vec3 d=normalize(dir);vec2 u=d.xz/max(.07,d.y)*2.;float n=.55*noise(u)+.3*noise(u*2.)+.15*noise(u*4.);vec3 col=mix(vec3(.88,.72,.52),vec3(.30,.55,.76),smoothstep(-.04,.65,d.y));col=mix(col,vec3(.94,.86,.75),smoothstep(.46,.74,n)*smoothstep(.01,.18,d.y)*.74);col=mix(col,vec3(.37,.44,.49),wet*.78);col=mix(col,vec3(.014,.028,.073),night*.93);gl_FragColor=vec4(col,1.);
    #include <colorspace_fragment>
    }` }));sky.frustumCulled=false;this.sky=sky;this.scene.add(sky);
   const g=new T.Group();this.scene.add(g);this.scene.add(new T.HemisphereLight(0xfff1d9,0x777855,1.9));const sun=new T.DirectionalLight(0xffdfa9,2.6);sun.position.set(-27,36,21);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-29,right:29,top:29,bottom:-29,near:.5,far:110});sun.shadow.normalBias=.032;this.sun=sun;this.scene.add(sun,sun.target);
   box(g,0,-.20,0,350,.34,400,estateLawn());road(g);
   box(g,-6,.015,65,22,.06,14,'#c7bda7');box(g,0,.02,-79,25,.08,15,'#c3b8a6');
-  building(g,-12,64,false);building(g,0,-100,true);
+  this.lots=Array.from({length:4},(_,i)=>{
+   const variants=homes.map((_,tier)=>{const house=new T.Group();building(house,-12-i*13,64,false,tier);house.visible=false;this.scene.add(house);return house});
+   return variants;
+  });
+  this.lots[0][0].visible=true;building(g,0,-100,true);
   this.door=new SlidingEntrance(this.scene,0,-93.9,.36);
   box(g,0,.335,-95.70,5.70,.035,3.42,finish('tile',3,2));
   box(g,0,.362,-94.78,2.95,.024,1.55,'#536968');
@@ -126,10 +138,26 @@ export class Estate{
   for(let z=-84;z<-72;z+=2.8)box(g,8.9,.067,z,4.7,.025,.08,'#eeebd8');
   for(const side of [-1,1])for(let i=0;i<12;i++){const z=55-i*11,x=roadX(z)+side*(8+i%3);if(!clearOfVillage(x,z))continue;box(g,x,1.3,z,.13,2.6,.13,'#414743');box(g,x,2.68,z,.44,.36,.44,'#f2dfab')}
   bake(g);
-  const trees=[];for(let i=0;i<180;i++){const z=92-(i%90)*2.5,x=(i%2?-1:1)*(14+((i*47)%37));if(!clearOfVillage(x,z)||(z<-68&&Math.abs(x)<30)||(z>54&&Math.abs(x)<21))continue;trees.push([x,z,7+(i*7)%8,(i*.618)%1])}
+  const trees=[];for(let i=0;i<180;i++){const z=92-(i%90)*2.5,x=(i%2?-1:1)*(14+((i*47)%37));if(!clearOfVillage(x,z)||(z<-68&&Math.abs(x)<30)||(z>56&&z<72&&x<12))continue;trees.push([x,z,7+(i*7)%8,(i*.618)%1])}
   plantTrees({root:g,groundHeight:()=>0,treeContact:{add(){}}},trees,'oak');
+  this.houseLight=new T.PointLight(0xffdfab,38,12);this.houseLight.position.set(-12,2.7,64);this.scene.add(this.houseLight);
+  this.drops=new Float32Array(360*6);this.rainSeeds=Array.from({length:360},()=>[Math.random()*23-11.5,Math.random()*14,Math.random()*23-11.5]);
+  const rainGeo=new T.BufferGeometry();rainGeo.setAttribute('position',new T.BufferAttribute(this.drops,3));
+  this.rain=new T.LineSegments(rainGeo,new T.LineBasicMaterial({color:0xbcd2e1,transparent:true,opacity:.53,depthWrite:false}));this.rain.frustumCulled=false;this.scene.add(this.rain);
   const auto=car();this.car=auto.g;this.wheels=auto.wheels;this.scene.add(this.car);this.car.position.set(0,0,65);
   this.home=furnishHome(this.scene,box,part,mat);this.pos=new T.Vector3(-12,.075,64.9);this.walk.viewYaw=Math.PI;this.yaw=0;this.speed=0;
+ }
+ setLife(tier,time,profiles){
+  this.life=time;this.village.closed=time.night;
+  const layouts=[tier,...[...profiles.entries()].sort(([a],[b])=>String(a).localeCompare(String(b))).map(([,data])=>JSON.parse(data).home??0)];
+  this.homePlots=layouts;
+  this.lots.forEach((lot,i)=>lot.forEach((house,j)=>{house.visible=layouts[i]===j}));
+ }
+ homeStation(){
+  if(!this.inside())return;
+  const stations=[[-11.62,61.78,'fridge','Open fridge'],[-9.6,63.35,'sleep','Bed'],[-14.5,65.95,'tv','Toggle TV'],[-9,65.42,'dog','Visit your dog']];
+  const found=stations.find(([x,z])=>Math.hypot(this.pos.x-x,this.pos.z-z)<1.25);
+  if(found)return {id:found[2],label:found[3]};
  }
  inside(){return Math.abs(this.pos.x+12)<4.5&&Math.abs(this.pos.z-64)<3.5}
  nearDog(){return this.inside()&&Math.hypot(this.pos.x+9,this.pos.z-65.42)<1.55}
@@ -137,10 +165,15 @@ export class Estate{
   if(Math.abs(x)>64||z<-94.5||z>76||!this.village.canWalk(x,z))return false;
   if(z<-90.12&&(Math.abs(x)>22||z<-93.63&&!this.door.allows(x)))return false;
   if(z<-90.04&&z>-90.85&&Math.abs(x)>1.5&&Math.abs(x/3.17-Math.round(x/3.17))<.12)return false;
+  for(let i=1;i<(this.homePlots?.length||1);i++){
+   const width=this.homePlots[i]>0?6.05:4.78;
+   if(Math.abs(x+12+i*13)<width&&Math.abs(z-64)<3.80)return false;
+  }
+  if(this.homePlots?.[0]>0&&Math.abs(x+12)>4.28&&Math.abs(x+12)<6.04&&Math.abs(z-64)<2.83)return false;
   const dx=Math.abs(x+12);
   const sideWall=Math.abs(dx-4.4)<.30&&z>60.3&&z<67.8;
   const endWall=dx<4.6&&(Math.abs(z-60.5)<.27||(Math.abs(z-67.5)<.27&&dx>.76));
-  const furniture=(x<-14.45&&x>-16.2&&z>60.75&&z<64.2)||(Math.abs(x+13.1)<.66&&Math.abs(z-62.5)<.99)||(x>-10.6&&x<-7.8&&z>60.65&&z<62);
+  const furniture=(Math.abs(x+11.62)<.47&&z<61.63&&z>60.5)||(Math.abs(x+9.5)<.75&&Math.abs(z-64.12)<1.10)||(x<-14.45&&x>-16.2&&z>60.75&&z<64.2)||(Math.abs(x+13.1)<.66&&Math.abs(z-62.5)<.99)||(x>-10.6&&x<-7.8&&z>60.65&&z<62);
   return !sideWall&&!endWall&&!furniture;
  }
  get driving(){return this.mode==='drive'}
@@ -149,7 +182,7 @@ export class Estate{
  interact(){
   if(this.driving){if(Math.abs(this.speed)>.65)return;this.speed=0;this.mode='foot';this.walk.viewYaw=this.walk.facing=this.yaw;this.walk.motionKey='';const v=new T.Vector3(-1.9,0,0).applyAxisAngle(new T.Vector3(0,1,0),this.yaw);this.pos.copy(this.car.position).add(v);return}
   const station=this.village.station(this.pos);if(station)return station;
-  if(this.nearDog()){this.home.greet();return}
+  const home=this.homeStation();if(home)return home;
   if(this.atDoor()){this.walk.enterArcade();return}
   if(this.nearCar()){this.mode='drive';this.walk.keys.clear()}
  }
@@ -193,8 +226,22 @@ export class Estate{
    for(let d=.18;d<back;d+=.18){if(!this.canWalk(this.pos.x+sn*d,this.pos.z+cs*d)){back=Math.max(.14,d-.17);break}}
    cam.position.copy(this.pos).add(new T.Vector3(sn*back,1.78+back*Math.sin(walk.lookPitch),cs*back));cam.lookAt(this.pos.x-sn,1.65-.8*Math.sin(walk.lookPitch),this.pos.z-cs);
   }
+  const night=!!this.life?.night,wet=!!this.life?.rain;
+  this.sky.material.uniforms.night.value=Number(night);this.sky.material.uniforms.wet.value=Number(wet);
+  this.sun.intensity=night?.18:wet?1.2:2.6;
+  this.scene.children.find(o=>o.isHemisphereLight).intensity=night?.40:wet?1.45:1.9;
+  this.scene.fog.color.set(night?'#152238':wet?'#8a9ba6':'#d4c9b3');
+  this.houseLight.visible=night||wet;
+  this.rain.visible=wet&&!this.inside()&&!shop;
+  if(this.rain.visible){
+   for(const [i,[x,y,z]] of this.rainSeeds.entries()){
+    const height=(y+140-(walk.time*13)%14)%14;
+    this.drops.set([focus.x+x,height,focus.z+z,focus.x+x+.094,height-.47,focus.z+z+.035],i*6);
+   }
+   this.rain.geometry.attributes.position.needsUpdate=true;
+  }
   this.sky.position.copy(cam.position);this.sky.scale.setScalar(.87);
-  const label=this.driving?(Math.abs(this.speed)<.65?'Exit car':null):this.nearDog()?'Greet your dog':this.atDoor()?'Enter clubhouse':this.village.station(this.pos)?.label||(this.nearCar()?'Get in car':null);
+  const label=this.driving?(Math.abs(this.speed)<.65?'Exit car':null):this.homeStation()?.label||(this.atDoor()?'Enter clubhouse':this.village.station(this.pos)?.label||(this.nearCar()?'Get in car':null));
   walk.actions.hint(label?{label}:null,walk.hasBag,walk.basket.size);
   if(this.inside())document.getElementById('walkStatus').textContent=this.home.greetUntil>performance.now()?'Your dog wags its tail.':'Walk out the front door to reach your car.';
   else if(this.wasInside)document.getElementById('walkStatus').textContent='';

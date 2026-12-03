@@ -1,4 +1,5 @@
-import {arrivals,provisions} from './arrivals.js?v=village1';
+import {homes,foodEnergy,clubTuning,villageTime} from './club-life.js?v=life1';
+import {arrivals,provisions} from './arrivals.js?v=life1';
 // The clubhouse supports one local member per browser, including guest play before registration.
 export const walletKey='prestiege-club-wallet-v1';
 export const slots={wood:'Fairway woods',hybrid:'Hybrids',wedge:'Wedge sets',putter:'Putters',driver:'Drivers',irons:'Iron sets',cap:'Caps',bag:'Golf bags',shirt:'Polos',ball:'Golf balls'};
@@ -112,6 +113,7 @@ export function wallet(){
  const state=raw?JSON.parse(raw):{credits:0,owned:['custom','white'],equipped:{shirt:'custom',ball:'white'},rounds:{}};
  state.equipped??={};
  state.provisions??={};
+ state.fridge??={};state.energy??=100;state.home??=0;state.tuning??={};state.clockOffset??=0;
  state.unlimited=isPickroNiko;
  state.owned=state.owned.filter(id=>!itemById(id)?.private);
  if(isPickroNiko)state.owned.push('the-sniper');
@@ -132,12 +134,13 @@ function update(change){
  };
  return navigator.locks?navigator.locks.request(walletKey,commit):Promise.resolve().then(commit);
 }
-export function award(round,hole,shots){
+export function award(round,hole,shots,assisted=false){
  if(!Number.isInteger(shots)||shots<1||!Number.isInteger(hole)||hole<0||hole>17||!round)throw Error('Invalid hole result');
  return update(state=>{
   const bit=1<<hole;
   if(state.rounds[round]&bit)return 0;
-  const credits=[100,50,35][shots-1]??20;
+  const credits=assisted?0:([100,50,35][shots-1]??20);
+  state.energy=Math.max(0,state.energy-3.5);
   state.rounds[round]=(state.rounds[round]||0)|bit;
   state.credits+=credits;
   return credits;
@@ -170,6 +173,52 @@ export function checkout(ids){
  });
 }
 
-export function useProvision(id){
- return update(state=>{if(!state.provisions[id])return false;state.provisions[id]--;return true});
+
+export function storeGroceries(){
+ return update(state=>{
+  for(const id of Object.keys(foodEnergy)){
+   const quantity=state.provisions[id]||0;
+   state.fridge[id]=(state.fridge[id]||0)+quantity;
+   delete state.provisions[id];
+  }
+ });
+}
+export function eat(id){
+ return update(state=>{
+  if(!foodEnergy[id]||!state.fridge[id]||state.energy>=100)return false;
+  state.fridge[id]--;state.energy=Math.min(100,state.energy+foodEnergy[id]);return true;
+ });
+}
+export function feedDog(){
+ return update(state=>{
+  if(!state.provisions['dog-treat'])return false;
+  state.provisions['dog-treat']--;return true;
+ });
+}
+export function sleep(){
+ return update(state=>{
+  const time=villageTime(state.clockOffset);
+  if(!time.night)throw Error('You can sleep after 20:00.');
+  state.clockOffset+=((7.25-time.hour+24)%24)*45000;state.energy=100;
+ });
+}
+export function buyHome(index){
+ return update(state=>{
+  const house=homes[index];
+  if(!house||index<=state.home)return false;
+  if(!state.unlimited&&state.credits<house.price)throw Error('You need more credits for this house.');
+  if(!state.unlimited)state.credits-=house.price;
+  state.home=index;return true;
+ });
+}
+export function tuneClub(id,setup){
+ return update(state=>{
+  const club=itemById(id);
+  if(!state.owned.includes(id)||!['driver','wood','hybrid','irons','wedge','putter'].includes(club?.slot)||!Object.hasOwn(clubTuning,setup))throw Error('Select an owned club.');
+  if((state.tuning[id]||'standard')===setup)return;
+  const price=setup==='standard'?0:45;
+  if(!state.unlimited&&state.credits<price)throw Error('You need 45 credits for the fitting.');
+  if(!state.unlimited)state.credits-=price;
+  state.tuning[id]=setup;
+ });
 }
