@@ -1,3 +1,4 @@
+import {homePlotX,homes} from './club-life.js?v=mansion1';
 import {roadX,buildings} from './village-roads.js?v=life1';
 export function drawMap(w){
  const canvas=document.getElementById('clubMap'),p=canvas.getContext('2d'),outside=!!w.outside;
@@ -22,7 +23,7 @@ export function drawMap(w){
    p.strokeStyle='#9a9989';p.lineWidth=4.6;p.beginPath();b.route.forEach((v,i)=>i?p.lineTo(X(v.x),Z(v.z)):p.moveTo(X(v.x),Z(v.z)));p.stroke();
    rect(b.lot.x,b.lot.z,b.lot.w,b.lot.d,'#71817b');rect(b.x,b.z,b.w,b.d,'#b69d79');label(b.short,b.x,b.z-8);
   }
-  rect(0,-98,40,11,'#b09c76');rect(-12,64,9,8,'#b09c76');label('Clubhouse',0,-80);label('Home',-11,75);for(let i=1;i<(e.homePlots?.length||1);i++)rect(-12-i*13,64,9,8,'#83aab0');
+  rect(0,-98,40,11,'#b09c76');label('Clubhouse',0,-80);label('Home',-11,75);for(const [i,tier] of (e.homePlots||[0]).entries()){const house=homes[tier]||homes[0];rect(homePlotX(i),64,9*house.width,8*house.depth,i?'#83aab0':'#b09c76')}
   p.fillStyle='#e8bb67';p.fillRect(X(e.car.position.x)-2,Z(e.car.position.z)-2,5,5);
  }else{
   rect(0,5,32,66,'#374d4c');rect(0,5,6.6,65,'#60645b');

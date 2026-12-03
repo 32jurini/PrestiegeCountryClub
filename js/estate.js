@@ -1,10 +1,10 @@
-import {homes} from './club-life.js?v=life1';
+import {homes,homePlotX} from './club-life.js?v=mansion1';
 import {finish} from './interior-finishes.js?v=village1';
 import {SlidingEntrance} from './club-fixtures.js?v=village1';
-import {VillageShops} from './village-shops.js?v=life1';
+import {VillageShops} from './village-shops.js?v=mansion1';
 import {roadX,branchSurface,clearOfVillage,makeStreets} from './village-roads.js?v=life1';
 export {roadX} from './village-roads.js?v=life1';
-import {furnishHome} from './residence.js?v=life1';
+import {furnishHome} from './residence.js?v=mansion1';
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {plantTrees} from './course-detail.js?v=rockpath1';
@@ -53,7 +53,14 @@ function building(g,x,z,large,tier=0){
    box(g,x+side*5.12,1.23,z,1.3,2.46,5.2,walls);
    box(g,x+side*5.12,2.54,z,1.55,.22,5.55,roof);
   }
-  if(tier===2){box(g,x,3.75,z,4.5,1.40,4.2,walls);box(g,x,4.48,z,4.85,.20,4.55,roof)}
+  if(tier===2){
+   box(g,x,4.10,z,5.4,2.10,4.45,walls);box(g,x,5.22,z,5.8,.23,4.94,roof);
+   for(const side of [-1,1]){
+    box(g,x+side*1.28,4.33,z+2.26,.89,1.15,.10,trim);
+    box(g,x+side*1.28,4.33,z+2.33,.73,.94,.07,glass);
+    box(g,x+side*5.04,1.39,z+2.64,.74,.97,.08,glass);
+   }
+  }
  }
  const pitch=.52,rise=d/2*Math.tan(pitch);
  for(const side of [-1,1])box(g,x,h+rise/2,z+side*d/4,w+.75,.22,(d/2+.6)/Math.cos(pitch),roof).rotation.x=side*pitch;
@@ -119,7 +126,7 @@ export class Estate{
   box(g,0,-.20,0,350,.34,400,estateLawn());road(g);
   box(g,-6,.015,65,22,.06,14,'#c7bda7');box(g,0,.02,-79,25,.08,15,'#c3b8a6');
   this.lots=Array.from({length:4},(_,i)=>{
-   const variants=homes.map((_,tier)=>{const house=new T.Group();building(house,-12-i*13,64,false,tier);house.visible=false;this.scene.add(house);return house});
+   const variants=homes.map((_,tier)=>{const house=new T.Group();building(house,0,0,false,tier);house.position.set(homePlotX(i),0,64);house.scale.set(homes[tier].width,1,homes[tier].depth);house.visible=false;this.scene.add(house);return house});
    return variants;
   });
   this.lots[0][0].visible=true;building(g,0,-100,true);
@@ -150,25 +157,32 @@ export class Estate{
  setLife(tier,time,profiles){
   this.life=time;this.village.closed=time.night;
   const layouts=[tier,...[...profiles.entries()].sort(([a],[b])=>String(a).localeCompare(String(b))).map(([,data])=>JSON.parse(data).home??0)];
+  if(this.homePlots?.[0]!==tier){
+   const old=this.homeLayout||homes[0],layout=homes[tier]||homes[0];
+   if(this.inside()){this.pos.x=-12+(this.pos.x+12)*layout.width/old.width;this.pos.z=64+(this.pos.z-64)*layout.depth/old.depth}
+   this.homeLayout=layout;this.home.setLayout(tier,layout);this.walk.lastMode=null;
+  }
   this.homePlots=layouts;
   this.lots.forEach((lot,i)=>lot.forEach((house,j)=>{house.visible=layouts[i]===j}));
  }
  homeStation(){
   if(!this.inside())return;
   const stations=[[-11.62,61.78,'fridge','Open fridge'],[-9.6,63.35,'sleep','Bed'],[-14.5,65.95,'tv','Toggle TV'],[-9,65.42,'dog','Visit your dog']];
-  const found=stations.find(([x,z])=>Math.hypot(this.pos.x-x,this.pos.z-z)<1.25);
+  const found=stations.find(([x,z])=>Math.hypot((this.pos.x+12)/(this.homeLayout?.width??1)-12-x,(this.pos.z-64)/(this.homeLayout?.depth??1)+64-z)<1.25);
   if(found)return {id:found[2],label:found[3]};
  }
- inside(){return Math.abs(this.pos.x+12)<4.5&&Math.abs(this.pos.z-64)<3.5}
+ inside(){return Math.abs(this.pos.x+12)<4.5*(this.homeLayout?.width??1)&&Math.abs(this.pos.z-64)<3.5*(this.homeLayout?.depth??1)}
  nearDog(){return this.inside()&&Math.hypot(this.pos.x+9,this.pos.z-65.42)<1.55}
  canWalk(x,z){
-  if(Math.abs(x)>64||z<-94.5||z>76||!this.village.canWalk(x,z))return false;
+  if(Math.abs(x)>72||z<-94.5||z>76||!this.village.canWalk(x,z))return false;
   if(z<-90.12&&(Math.abs(x)>22||z<-93.63&&!this.door.allows(x)))return false;
   if(z<-90.04&&z>-90.85&&Math.abs(x)>1.5&&Math.abs(x/3.17-Math.round(x/3.17))<.12)return false;
   for(let i=1;i<(this.homePlots?.length||1);i++){
-   const width=this.homePlots[i]>0?6.05:4.78;
-   if(Math.abs(x+12+i*13)<width&&Math.abs(z-64)<3.80)return false;
+   const layout=homes[this.homePlots[i]]||homes[0];
+   if(Math.abs(x-homePlotX(i))<(this.homePlots[i]>0?6.05:4.78)*layout.width&&Math.abs(z-64)<3.80*layout.depth)return false;
   }
+  x=(x+12)/(this.homeLayout?.width??1)-12;
+  z=(z-64)/(this.homeLayout?.depth??1)+64;
   if(this.homePlots?.[0]>0&&Math.abs(x+12)>4.28&&Math.abs(x+12)<6.04&&Math.abs(z-64)<2.83)return false;
   const dx=Math.abs(x+12);
   const sideWall=Math.abs(dx-4.4)<.30&&z>60.3&&z<67.8;

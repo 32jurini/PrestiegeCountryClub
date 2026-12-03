@@ -1,10 +1,10 @@
-import {homes,clubTuning,foodEnergy,villageTime} from './club-life.js?v=life1';
-import {courseGuide} from './course-guide.js?v=life1';
+import {homes,clubTuning,foodEnergy,villageTime} from './club-life.js?v=mansion1';
+import {courseGuide} from './course-guide.js?v=mansion1';
 import * as T from 'three';
 import {clone} from 'three/addons/utils/SkeletonUtils.js';
 import {apparelMark} from './pro-gear.js?v=village1';
-import {display} from './pavilion.js?v=life1';
-import {itemById,wallet,checkout,slots,storeGroceries,eat,feedDog,sleep,buyHome,tuneClub} from './locker.js?v=life1';
+import {display} from './pavilion.js?v=mansion1';
+import {itemById,wallet,checkout,slots,storeGroceries,eat,feedDog,sleep,buyHome,tuneClub} from './locker.js?v=mansion1';
 
 export function concierge({lobby,room,active,go,gear,visit,refresh}){
  const $=id=>document.getElementById(id),dialog=$('pavilionDialog'),body=$('pavilionBody'),walk=lobby.walk;

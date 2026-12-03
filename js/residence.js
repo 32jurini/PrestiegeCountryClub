@@ -34,6 +34,10 @@ export function furnishHome(scene,box,part,mat){
   channelMap.needsUpdate=true;
  }
  const dark=screen.material;
+ const mansion=new T.Group();home.add(mansion);
+ box(mansion,-.20,.064,.80,3.4,.02,2.42,'#b6a07b');
+ box(mansion,-3.97,1.12,.42,.18,1.93,1.04,'#584738');
+ for(let i=0;i<4;i++)box(mansion,-3.83,.48+i*.40,.42,.14,.035,1.02,'#c4a777');
  const dog=new T.Group();home.add(dog);dog.position.set(3,.075,1.42);
  const oval=(x,y,z,w,h,d,c,g=dog)=>{const o=part(g,new T.SphereGeometry(1,18,12),mat(c),x,y,z);o.scale.set(w,h,d);return o};
  oval(0,.34,0,.18,.20,.37,'#b3814d');
@@ -50,6 +54,7 @@ export function furnishHome(scene,box,part,mat){
  oval(0,.075,-.112,.045,.047,.15,'#ae7744',tail).rotation.x=.54;
  return {
   dog,fridge,bed,
+  setLayout(tier,layout){home.scale.set(layout.width,1,layout.depth);mansion.visible=tier===2},
   toggleTV(){screen.material=screen.material===dark?broadcast:dark;return screen.material===broadcast},
   greet(){this.greetUntil=performance.now()+4200},
   animate(time,near){if(screen.material===broadcast)drawChannel(time);tail.rotation.y=Math.sin(time*(near?15:4))*(near?.72:.23);head.rotation.x=Math.sin(time*(near?8:2))*(near?.16:.045)}

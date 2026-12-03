@@ -1,4 +1,4 @@
-import {homes,foodEnergy,clubTuning,villageTime} from './club-life.js?v=life1';
+import {homes,foodEnergy,clubTuning,villageTime} from './club-life.js?v=mansion1';
 import {arrivals,provisions} from './arrivals.js?v=life1';
 // The clubhouse supports one local member per browser, including guest play before registration.
 export const walletKey='prestiege-club-wallet-v1';
@@ -113,7 +113,7 @@ export function wallet(){
  const state=raw?JSON.parse(raw):{credits:0,owned:['custom','white'],equipped:{shirt:'custom',ball:'white'},rounds:{}};
  state.equipped??={};
  state.provisions??={};
- state.fridge??={};state.energy??=100;state.home??=0;state.tuning??={};state.clockOffset??=0;
+ state.fridge??={};state.energy??=100;state.home=isPickroNiko?homes.length-1:state.home??0;state.tuning??={};state.clockOffset??=0;
  state.unlimited=isPickroNiko;
  state.owned=state.owned.filter(id=>!itemById(id)?.private);
  if(isPickroNiko)state.owned.push('the-sniper');
