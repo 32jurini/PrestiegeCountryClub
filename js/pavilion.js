@@ -6,7 +6,7 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {rider} from './course-ride.js?v=bagground1';
 import {fittedCap,provisionModel,ballSleeve} from './merchandise.js?v=life1';
 import {hangingPolo,fitShop,sideDisplays} from './shop-floor.js?v=village1';
-import {Estate,wheel,roadX} from './estate.js?v=bagground1';
+import {Estate,wheel,roadX} from './estate.js?v=estatehouse1';
 import {fitAtrium} from './atrium.js?v=life1';
 import {drawMap} from './club-map.js?v=village2';
 import {clubModel,heelSocket} from './club-model.js?v=journey1';

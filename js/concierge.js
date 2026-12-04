@@ -1,11 +1,11 @@
-import {car as buildCar} from './estate.js?v=bagground1';
+import {car as buildCar} from './estate.js?v=estatehouse1';
 import {vehicles,paintOptions} from './vehicles.js?v=showroom1';
 import {homes,clubTuning,foodEnergy,villageTime} from './club-life.js?v=village2';
 import {courseGuide} from './course-guide.js?v=bagground1';
 import * as T from 'three';
 import {clone} from 'three/addons/utils/SkeletonUtils.js';
 import {apparelMark} from './pro-gear.js?v=village1';
-import {display} from './pavilion.js?v=bagground1';
+import {display} from './pavilion.js?v=estatehouse1';
 import {itemById,wallet,checkout,slots,catalog,storeGroceries,eat,feedDog,sleep,buyHome,tuneClub,selectCar,styleCar} from './locker.js?v=bagground1';
 
 export function concierge({lobby,room,active,go,gear,visit,refresh}){
@@ -174,7 +174,7 @@ export function concierge({lobby,room,active,go,gear,visit,refresh}){
   panel('Prestiege Realty');const state=wallet();
   homes.forEach((house,index)=>{
    const label=house.name+' · '+(index===state.home?'Current home':index<state.home?'Previous home':house.price+' credits');
-   button(label,()=>{panel(house.name);text(index===1?'Warm siding and two side wings.':'Light siding, side wings, and an upper story.');button('Upgrade · '+house.price+' credits',()=>perform(()=>buyHome(index),'Home upgrade complete.',realty));}).disabled=index<=state.home;
+   button(label,()=>{panel(house.name);text(index===1?'Warm siding and two side wings.':'A columned estate with a double-height entry, upper galleries, and furnished side rooms.');button('Upgrade · '+house.price+' credits',()=>perform(()=>buyHome(index),'Home upgrade complete.',realty));}).disabled=index<=state.home;
   });
  }
  walk.inspect=product;

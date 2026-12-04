@@ -1,3 +1,4 @@
+import {buildMansion,mansionObstacle} from './mansion.js?v=estatehouse1';
 import {driveStep} from './village-motion.js?v=village2';
 import {vehicles} from './vehicles.js?v=showroom1';
 import {EngineSound,roadsideGrass} from './village-detail.js?v=motors1';
@@ -7,7 +8,7 @@ import {SlidingEntrance} from './club-fixtures.js?v=village2';
 import {VillageShops} from './village-shops.js?v=bagground1';
 import {roadX,branchSurface,clearOfVillage,makeStreets} from './village-roads.js?v=motors1';
 export {roadX} from './village-roads.js?v=motors1';
-import {furnishHome} from './residence.js?v=mansion1';
+import {furnishHome} from './residence.js?v=estatehouse1';
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {plantTrees} from './course-detail.js?v=rockpath1';
@@ -56,14 +57,7 @@ function building(g,x,z,large,tier=0){
    box(g,x+side*5.12,1.23,z,1.3,2.46,5.2,walls);
    box(g,x+side*5.12,2.54,z,1.55,.22,5.55,roof);
   }
-  if(tier===2){
-   box(g,x,4.10,z,5.4,2.10,4.45,walls);box(g,x,5.22,z,5.8,.23,4.94,roof);
-   for(const side of [-1,1]){
-    box(g,x+side*1.28,4.33,z+2.26,.89,1.15,.10,trim);
-    box(g,x+side*1.28,4.33,z+2.33,.73,.94,.07,glass);
-    box(g,x+side*5.04,1.39,z+2.64,.74,.97,.08,glass);
-   }
-  }
+
  }
  const pitch=.52,rise=d/2*Math.tan(pitch);
  for(const side of [-1,1])box(g,x,h+rise/2,z+side*d/4,w+.75,.22,(d/2+.6)/Math.cos(pitch),roof).rotation.x=side*pitch;
@@ -189,7 +183,7 @@ export class Estate{
   box(g,0,-.20,0,350,.34,400,estateLawn());road(g);
   box(g,-6,.015,65,22,.06,14,'#c7bda7');box(g,0,.02,-79,25,.08,15,'#c3b8a6');
   this.lots=Array.from({length:4},(_,i)=>{
-   const variants=homes.map((_,tier)=>{const house=new T.Group();building(house,0,0,false,tier);house.position.set(homePlotX(i),0,64);house.scale.set(homes[tier].width,1,homes[tier].depth);house.visible=false;this.scene.add(house);return house});
+   const variants=homes.map((_,tier)=>{const house=new T.Group();if(tier===2)buildMansion(house,{box,part,mat});else building(house,0,0,false,tier);house.position.set(homePlotX(i),0,64);house.scale.set(homes[tier].width,1,homes[tier].depth);house.visible=false;this.scene.add(house);return house});
    return variants;
   });
   this.lots[0][0].visible=true;building(g,0,-100,true);
@@ -266,7 +260,7 @@ export class Estate{
   const found=stations.find(([x,z])=>Math.hypot((this.pos.x+12)/(this.homeLayout?.width??1)-12-x,(this.pos.z-64)/(this.homeLayout?.depth??1)+64-z)<1.25);
   if(found)return {id:found[2],label:found[3]};
  }
- inside(){return Math.abs(this.pos.x+12)<4.5*(this.homeLayout?.width??1)&&Math.abs(this.pos.z-64)<3.5*(this.homeLayout?.depth??1)}
+ inside(){return Math.abs(this.pos.x+12)<(this.homePlots?.[0]===2?5.73:4.5)*(this.homeLayout?.width??1)&&Math.abs(this.pos.z-64)<3.5*(this.homeLayout?.depth??1)}
  nearDog(){return this.inside()&&Math.hypot(this.pos.x+9,this.pos.z-65.42)<1.55}
  canWalk(x,z){
   if(Math.abs(x)>72||z<-94.5||z>76||!this.village.canWalk(x,z))return false;
@@ -278,12 +272,13 @@ export class Estate{
   }
   x=(x+12)/(this.homeLayout?.width??1)-12;
   z=(z-64)/(this.homeLayout?.depth??1)+64;
-  if(this.homePlots?.[0]>0&&Math.abs(x+12)>4.28&&Math.abs(x+12)<6.04&&Math.abs(z-64)<2.83)return false;
+  if(this.homePlots?.[0]===2&&mansionObstacle(x+12,z-64))return false;
+  if(this.homePlots?.[0]===1&&Math.abs(x+12)>4.28&&Math.abs(x+12)<6.04&&Math.abs(z-64)<2.83)return false;
   const dx=Math.abs(x+12);
   const sideWall=Math.abs(dx-4.4)<.30&&z>60.3&&z<67.8;
   const endWall=dx<4.6&&(Math.abs(z-60.5)<.27||(Math.abs(z-67.5)<.27&&dx>.76));
   const furniture=(Math.abs(x+11.62)<.47&&z<61.63&&z>60.5)||(Math.abs(x+9.5)<.75&&Math.abs(z-64.12)<1.10)||(x<-14.45&&x>-16.2&&z>60.75&&z<64.2)||(Math.abs(x+13.1)<.66&&Math.abs(z-62.5)<.99)||(x>-10.6&&x<-7.8&&z>60.65&&z<62);
-  return !sideWall&&!endWall&&!furniture;
+  return !furniture&&(this.homePlots?.[0]===2||!sideWall&&!endWall);
  }
  get driving(){return this.mode==='drive'}
  nearCar(){return this.pos.distanceTo(this.car.position)<3.6}

@@ -1,3 +1,4 @@
+import {furnishMansion} from './mansion.js?v=estatehouse1';
 import * as T from 'three';
 
 export function furnishHome(scene,box,part,mat){
@@ -35,9 +36,7 @@ export function furnishHome(scene,box,part,mat){
  }
  const dark=screen.material;
  const mansion=new T.Group();home.add(mansion);
- box(mansion,-.20,.064,.80,3.4,.02,2.42,'#b6a07b');
- box(mansion,-3.97,1.12,.42,.18,1.93,1.04,'#584738');
- for(let i=0;i<4;i++)box(mansion,-3.83,.48+i*.40,.42,.14,.035,1.02,'#c4a777');
+ furnishMansion(mansion,box,part,mat);
  const dog=new T.Group();home.add(dog);dog.position.set(3,.075,1.42);
  const oval=(x,y,z,w,h,d,c,g=dog)=>{const o=part(g,new T.SphereGeometry(1,18,12),mat(c),x,y,z);o.scale.set(w,h,d);return o};
  oval(0,.34,0,.18,.20,.37,'#b3814d');
