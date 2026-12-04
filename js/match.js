@@ -50,6 +50,11 @@ export class Match {
   bag.visible=frame?.visible===true;
   if(!bag.visible)return;
   applyPose(bag,frame.pose);
+  // Walk and swing snapshots contain a parked bag. The cart carries its own bag.
+  const {x,z}=bag.position;
+  const ground=this.game.world.ground(x,z);
+  if(Number.isFinite(ground))bag.position.y=ground-.018;
+  bag.rotation.x=0;bag.rotation.z=0;
   if(actor?.bagStyle)fitBag(bag,actor.bagStyle);
   setBagDriver(bag,actor?.driverModel);
   if(!Array.isArray(frame.clubs))return;

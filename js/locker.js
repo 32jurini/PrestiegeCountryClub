@@ -18,7 +18,7 @@ let unlimitedCredits=false;
 export function setWalletAccount(...profiles){
  const names=profiles.map(user=>user?.username?.trim().toLowerCase());
  const eligible=names.includes('pickroniko');
- const unlimited=eligible||names.includes('phillyphilly');
+ const unlimited=eligible||names.includes('phillyphilly')||names.includes('birdieboy');
  const changed=eligible!==isPickroNiko||unlimited!==unlimitedCredits;
  isPickroNiko=eligible;
  unlimitedCredits=unlimited;
