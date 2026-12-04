@@ -1,18 +1,18 @@
 import {finish,contactPatch} from './interior-finishes.js?v=village1';
-import {SlidingEntrance,Attendants,serviceCounter} from './club-fixtures.js?v=village1';
+import {SlidingEntrance,Attendants,serviceCounter} from './club-fixtures.js?v=motors1';
 import {courseArrival} from './course-arrival.js?v=journey1';
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {rider} from './course-ride.js?v=mansion1';
+import {rider} from './course-ride.js?v=motors1';
 import {fittedCap,provisionModel,ballSleeve} from './merchandise.js?v=life1';
 import {hangingPolo,fitShop,sideDisplays} from './shop-floor.js?v=village1';
-import {Estate,wheel,roadX} from './estate.js?v=mansion1';
+import {Estate,wheel,roadX} from './estate.js?v=motors1';
 import {fitAtrium} from './atrium.js?v=life1';
-import {drawMap} from './club-map.js?v=mansion1';
+import {drawMap} from './club-map.js?v=motors1';
 import {clubModel,heelSocket} from './club-model.js?v=journey1';
 import {buildBag} from './golf-bag.js?v=journey1';
 import {fitBag} from './pro-gear.js?v=village1';
-import {catalog,itemById,wallet} from './locker.js?v=mansion1';
+import {catalog,itemById,wallet} from './locker.js?v=motors1';
 import {poloTile} from './polo-patterns.js?v=playergear1';
 
 const hitMaterial=new T.MeshBasicMaterial({visible:false});
@@ -243,6 +243,7 @@ export class Pavilion{
   this.estate.scene.add(actor.root);actor.root.position.copy(this.estate.pos);this.estate.door.position(1);this.estate.door.hold=.85;
   this.actions.send({type:'walk',outside:true,x:0,z:0,yaw:actor.root.rotation.y,bag:false});
  }
+ sprinting(){return this.sprintToggle||this.keys.has('ShiftLeft')||this.keys.has('ShiftRight')}
  motion(dt,active){
   const direction=(pos,neg)=>active?(Number(this.keys.has(pos))-Number(this.keys.has(neg))):0;
   this.turnRate=T.MathUtils.damp(this.turnRate,direction('ArrowLeft','ArrowRight')*1.95,9,dt);
@@ -369,7 +370,7 @@ export class Pavilion{
   const site=this.outside&&this.estate.village.buildingAt(this.estate.pos.x,this.estate.pos.z);
   const mode=this.outside?(this.estate.driving?'drive':site?.short|| (this.estate.pos.z<-68?'arrival':this.estate.inside()||this.estate.pos.z>54?'home':'village')):'arcade';
   if(this.lastMode!==mode){
-   this.lastMode=mode;const headings={Market:['Village Market','Produce, pantry & checkout'],Realty:['Prestiege Realty','Browse homes at the property desk'],Workshop:['Club Workshop','Club fitting, equipment & checkout'],village:['Club village','Follow the road signs to shops and the clubhouse'],drive:['Clubhouse drive','W / S accelerate & reverse · A / D steer · Space brake'],home:[this.estate.homeLayout?.name||'Your residence','Greet your dog or walk out to your driveway'],arrival:['Motor court','Park by the veranda and walk to the entrance'],arcade:['The Galleria','Club shops & course departures']};
+   this.lastMode=mode;const headings={Motors:['Prestiege Motors','Browse and buy cars'],Garage:['Club Garage','Select and customize your cars'],Market:['Village Market','Produce, pantry & checkout'],Realty:['Prestiege Realty','Browse homes at the property desk'],Workshop:['Club Workshop','Club fitting, equipment & checkout'],village:['Club village','Follow the road signs to shops and the clubhouse'],drive:['Clubhouse drive','W / S accelerate & reverse · A / D steer · Space brake'],home:[this.estate.homeLayout?.name||'Your residence','Greet your dog or walk out to your driveway'],arrival:['Motor court','Park by the veranda and walk to the entrance'],arcade:['The Galleria','Club shops & course departures']};
    const [title,help]=headings[mode];document.querySelector('.pavilion-heading h2').textContent=title;document.querySelector('.pavilion-heading span').textContent=help;
    document.querySelector('.walk-controls strong').textContent=mode==='drive'?'WASD / arrows to drive':mode==='arcade'?'WASD walk · Arrows look · Click merchandise':'WASD walk · Arrows look';
   }
@@ -377,11 +378,11 @@ export class Pavilion{
   document.getElementById('skipDeparture').hidden=!this.drive;
   if(this.outside){if(this.estate.driving)document.getElementById('walkInventory').textContent=Math.round(Math.abs(this.estate.speed)*2.237)+' MPH';return}
   {
-   const {x,z}=this.motion(dt,active),speed=dt*4.5;
+   const {x,z}=this.motion(dt,active),speed=dt*(this.sprinting()?7.4:4.5);
    if(this.can(this.pos.x+x*speed,this.pos.z))this.pos.x+=x*speed;
    if(this.can(this.pos.x,this.pos.z+z*speed))this.pos.z+=z*speed;
    if(this.pos.z>=39.75){this.exitArcade(true);return}
-   const moving=!!((x||z)&&speed);if(moving)this.face(root,x,z,dt);const clip=moving?'walk':'idle';actor.animate(clip,actor.actions.has(clip)&&!actor.actions.get(clip).isRunning());root.position.copy(this.pos);
+   const moving=!!((x||z)&&speed);if(moving)this.face(root,x,z,dt);const clip=moving?(this.sprinting()&&actor.actions.has('run')?'run':'walk'):'idle';actor.animate(clip,actor.actions.has(clip)&&!actor.actions.get(clip).isRunning());root.position.copy(this.pos);
    const s=this.nearest();this.actions.hint(s,this.hasBag,this.basket.size);
    this.sync=(this.sync||0)+dt;if(this.sync>.09){this.sync=0;this.actions.send({type:'walk',x:this.pos.x,z:this.pos.z,yaw:root.rotation.y,moving,bag:!!this.hasBag})}
   }

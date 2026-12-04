@@ -1,9 +1,11 @@
+import {vehicles} from './vehicles.js?v=motors1';
+import {EngineSound,roadsideGrass} from './village-detail.js?v=motors1';
 import {homes,homePlotX} from './club-life.js?v=mansion1';
 import {finish} from './interior-finishes.js?v=village1';
-import {SlidingEntrance} from './club-fixtures.js?v=village1';
-import {VillageShops} from './village-shops.js?v=mansion1';
-import {roadX,branchSurface,clearOfVillage,makeStreets} from './village-roads.js?v=life1';
-export {roadX} from './village-roads.js?v=life1';
+import {SlidingEntrance} from './club-fixtures.js?v=motors1';
+import {VillageShops} from './village-shops.js?v=motors1';
+import {roadX,branchSurface,clearOfVillage,makeStreets} from './village-roads.js?v=motors1';
+export {roadX} from './village-roads.js?v=motors1';
 import {furnishHome} from './residence.js?v=mansion1';
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
@@ -99,18 +101,25 @@ export function wheel(g,x,y,z,r){
  for(let j=0;j<5;j++){const a=j*Math.PI*2/5;box(pivot,face+side*.027,Math.cos(a)*r*.29,Math.sin(a)*r*.29,.035,r*.55,r*.095,'#d2d7d8').rotation.x=a}
  return pivot;
 }
-function car(){
- const g=new T.Group(),paint=mat('#234b58',.40),windows=mat('#263b48',.24);
+function car(spec=vehicles.club,options=spec){
+ const g=new T.Group(),paint=mat(options.color,.40),windows=mat('#263b48',.24);
  // Side profile is extruded across the chassis, with a separate glazed passenger cabin.
  function shell(points,width,m){
   const s=new T.Shape();points.forEach(([z,y],i)=>i?s.lineTo(-z,y):s.moveTo(-z,y));s.closePath();const geo=new T.ExtrudeGeometry(s,{depth:width,bevelEnabled:true,bevelThickness:.08,bevelSize:.075,bevelSegments:3});geo.rotateY(Math.PI/2);geo.translate(-width/2,0,0);part(g,geo,m,0,0,0);
  }
- shell([[-2.24,.43],[-2.24,.76],[-1.95,.92],[-.9,1.02],[1.85,1.0],[2.18,.88],[2.19,.45]],1.72,paint);
- shell([[-.94,1.01],[-.43,1.58],[.72,1.58],[1.47,1.02]],1.48,windows);
- box(g,0,1.64,.14,1.54,.095,1.14,paint);
+ const exotic=spec===vehicles.huracan||spec===vehicles.mclaren;
+ shell([[-2.24,.43],[-2.24,.76],[-1.95,exotic?.72:.92],[-.9,exotic?.86:1.02],[1.85,exotic?.90:1.0],[2.18,.88],[2.19,.45]],spec.body,paint);
+ shell([[-.94,1.01],[-.43,spec.roof],[.72,spec.roof],[1.47,1.02]],1.48,windows);
+ box(g,0,spec.roof+.055,.14,1.54,.095,1.14,paint);
  for(const k of [-1,1]){box(g,k*.79,1.32,.24,.07,.63,.09,paint);box(g,k*.97,1.03,-.63,.32,.16,.25,paint);box(g,k*.64,.79,-2.26,.47,.13,.05,'#fff4c7');box(g,k*.64,.79,2.22,.49,.125,.05,'#a73530')}
+ if(spec===vehicles.huracan){
+  for(const side of [-1,1])box(g,side*.54,.94,1.89,.06,.23,.13,'#263339');
+  box(g,0,1.074,1.89,1.54,.045,.28,paint);
+ }
+ if(spec===vehicles.m4)for(const side of [-1,1])box(g,side*.20,.64,-2.265,.31,.25,.075,'#192627');
  box(g,0,.60,-2.28,.93,.17,.04,'#192627');box(g,0,.66,2.27,.48,.16,.04,'#e4ddc6');
- const wheels=[];for(const x of [-.88,.88])for(const z of [-1.42,1.39])wheels.push(wheel(g,x,.37,z,.37));
+ const wheels=[];for(const x of [-spec.body/2,spec.body/2])for(const z of [-1.42,1.39])wheels.push(wheel(g,x,.37,z,.37));
+ if(options.wheels)for(const w of wheels)for(const mesh of w.children.slice(1))mesh.material=mat('#c7a35c',.6);
  return {g,wheels};
 }
 export class Estate{
@@ -151,8 +160,37 @@ export class Estate{
   this.drops=new Float32Array(360*6);this.rainSeeds=Array.from({length:360},()=>[Math.random()*23-11.5,Math.random()*14,Math.random()*23-11.5]);
   const rainGeo=new T.BufferGeometry();rainGeo.setAttribute('position',new T.BufferAttribute(this.drops,3));
   this.rain=new T.LineSegments(rainGeo,new T.LineBasicMaterial({color:0xbcd2e1,transparent:true,opacity:.53,depthWrite:false}));this.rain.frustumCulled=false;this.scene.add(this.rain);
+  roadsideGrass(g,(x,z)=>Math.abs(x-roadX(z))>6.1&&clearOfVillage(x,z)&&!(z>54||z<-70));
+  this.traffic=Object.values(vehicles).slice(1).map((spec,i)=>{const auto=car(spec);auto.g.position.set(12+i*2.8,0,60-i*.1);this.scene.add(auto.g);return auto});
+  this.engine=new EngineSound();
+  Object.values(vehicles).slice(1).forEach((spec,i)=>{
+   const display=car(spec).g;display.position.set(39+i*4,0,42.8);display.rotation.y=Math.PI;this.scene.add(display);
+  });
+  this.garageDisplay=new T.Group();this.scene.add(this.garageDisplay);
+  this.neighbors=[
+   {x:8,z:-83,name:'Morgan',line:'Course departures are inside the clubhouse. Pick up your bag at Member Lockers first.'},
+   {x:42,z:9,name:'Sam',line:'The market stocks food for your next round and biscuits for your dog.'},
+   {x:39,z:55,name:'Avery',line:'Buy your car at Prestiege Motors, then pick its paint and wheels at Club Garage.'},
+   {x:-40,z:14,name:'Jordan',line:'Your owned cars stay in the garage. Select one to make it your active ride.'}
+  ];
+  for(const n of this.neighbors)walk.staff.post(this.scene,n.x,n.z,n.name,'male','#647f88','#bc8e71','talk',true);
   const auto=car();this.car=auto.g;this.wheels=auto.wheels;this.scene.add(this.car);this.car.position.set(0,0,65);
   this.home=furnishHome(this.scene,box,part,mat);this.pos=new T.Vector3(-12,.075,64.9);this.walk.viewYaw=Math.PI;this.yaw=0;this.speed=0;
+ }
+ showGarage(cars,active){
+  const stamp=JSON.stringify([cars,active]);if(stamp===this.garageStamp)return;
+  this.garageDisplay.traverse(mesh=>mesh.geometry?.dispose());this.garageDisplay.clear();
+  Object.keys(vehicles).filter(id=>cars[id]&&id!==active).forEach((id,i)=>{
+   const parked=car(vehicles[id],cars[id]).g;parked.position.set(-51+4*i,0,1.8);parked.rotation.y=Math.PI;this.garageDisplay.add(parked);
+  });
+  this.garageStamp=stamp;
+ }
+ selectVehicle(id,options){
+  const stamp=JSON.stringify([id,options]);if(this.vehicleStamp===stamp)return;
+  const spec=vehicles[id]||vehicles.club,auto=car(spec,options||spec),old=this.car;
+  auto.g.position.copy(old.position);auto.g.rotation.copy(old.rotation);this.scene.add(auto.g);old.removeFromParent();
+  old.traverse(mesh=>mesh.geometry?.dispose());
+  this.car=auto.g;this.wheels=auto.wheels;this.vehicleStamp=stamp;this.carSpeed=spec.speed;
  }
  setLife(tier,time,profiles){
   this.life=time;this.village.closed=time.night;
@@ -164,6 +202,9 @@ export class Estate{
   }
   this.homePlots=layouts;
   this.lots.forEach((lot,i)=>lot.forEach((house,j)=>{house.visible=layouts[i]===j}));
+ }
+ neighbor(){
+  return this.neighbors.find(n=>Math.hypot(this.pos.x-n.x,this.pos.z-n.z)<2.4);
  }
  homeStation(){
   if(!this.inside())return;
@@ -197,6 +238,7 @@ export class Estate{
   if(this.driving){if(Math.abs(this.speed)>.65)return;this.speed=0;this.mode='foot';this.walk.viewYaw=this.walk.facing=this.yaw;this.walk.motionKey='';const v=new T.Vector3(-1.9,0,0).applyAxisAngle(new T.Vector3(0,1,0),this.yaw);this.pos.copy(this.car.position).add(v);return}
   const station=this.village.station(this.pos);if(station)return station;
   const home=this.homeStation();if(home)return home;
+  const neighbor=this.neighbor();if(neighbor)return {...neighbor,id:'neighbor'};
   if(this.atDoor()){this.walk.enterArcade();return}
   if(this.nearCar()){this.mode='drive';this.walk.keys.clear()}
  }
@@ -213,17 +255,17 @@ export class Estate{
   this.sun.target.position.set(focus.x,0,focus.z);this.sun.position.set(focus.x-27,36,focus.z+21);
   if(this.driving){
    if(!active||k.has('Space'))this.speed=T.MathUtils.damp(this.speed,0,7,dt);
-   else if(forward){this.speed=T.MathUtils.clamp(this.speed+forward*dt*(this.speed*forward<0?14:6.8),-4.5,17)}
+   else if(forward){this.speed=T.MathUtils.clamp(this.speed+forward*dt*(this.speed*forward<0?14:6.8),-4.5,this.carSpeed||17)}
    else this.speed=T.MathUtils.damp(this.speed,0,1.45,dt);
    if(Math.abs(this.speed)<.035)this.speed=0;
    this.yaw-=side*dt*this.speed*.19/(1+.08*Math.abs(this.speed));const dist=this.speed*dt;
    const nx=this.car.position.x-Math.sin(this.yaw)*dist,nz=this.car.position.z-Math.cos(this.yaw)*dist;
-   if(this.allowed(nx,nz)){this.car.position.set(nx,0,nz);this.wheels.forEach(w=>w.rotation.x-=dist/.37)}else this.speed=0;
+   if(this.allowed(nx,nz)&&!this.traffic.some(({g})=>g.visible&&Math.abs(nx-g.position.x)<1.9&&Math.abs(nz-g.position.z)<4.2)){this.car.position.set(nx,0,nz);this.wheels.forEach(w=>w.rotation.x-=dist/.37)}else this.speed=0;
    this.car.rotation.y=this.yaw;a.root.visible=false;
    const chase=new T.Vector3(0,2.85,6.85).applyAxisAngle(new T.Vector3(0,1,0),this.yaw);cam.position.copy(this.car.position).add(chase);
    cam.lookAt(this.car.localToWorld(new T.Vector3(0,1.35,-5)));
   }else{
-   const {x,z}=walk.motion(dt,active);const step=dt*4.8,nx=this.pos.x+x*step,nz=this.pos.z+z*step;
+   const {x,z}=walk.motion(dt,active);const step=dt*(walk.sprinting()?8:4.8),nx=this.pos.x+x*step,nz=this.pos.z+z*step;
    if(this.canWalk(nx,this.pos.z))this.pos.x=nx;
    if(this.canWalk(this.pos.x,nz))this.pos.z=nz;
    if(this.pos.z<-94.04){walk.enterArcade(true);return}
@@ -233,7 +275,7 @@ export class Estate{
    if(porch)this.pos.y=.075+.29*T.MathUtils.smoothstep(-this.pos.z,89.4,90.8);
    this.home.animate(walk.time,this.home.greetUntil>performance.now());
    const moving=!!(x||z);if(moving)walk.face(a.root,x,z,dt);
-   if(a.root.parent!==this.scene)this.scene.add(a.root);a.root.position.copy(this.pos);a.club.visible=false;const clip=moving?'walk':'idle';a.animate(clip,a.actions.has(clip)&&!a.actions.get(clip).isRunning());a.update(dt);a.root.visible=!!a.model&&!!a.actions.get(a.mode)?.time;
+   if(a.root.parent!==this.scene)this.scene.add(a.root);a.root.position.copy(this.pos);a.club.visible=false;const clip=moving?(walk.sprinting()&&a.actions.has('run')?'run':'walk'):'idle';a.animate(clip,a.actions.has(clip)&&!a.actions.get(clip).isRunning());a.update(dt);a.root.visible=!!a.model&&!!a.actions.get(a.mode)?.time;
    const sn=Math.sin(walk.viewYaw),cs=Math.cos(walk.viewYaw);
    walk.holdPurchase(a);
    let back=this.inside()?2.3:location?3.4:5.4;
@@ -254,8 +296,15 @@ export class Estate{
    }
    this.rain.geometry.attributes.position.needsUpdate=true;
   }
+  this.engine.update(this.speed,this.driving&&document.querySelector('#soundBtn')?.textContent.includes('ON'));
+  this.traffic.forEach((auto,i)=>{
+   const z=57-(walk.time*(3.1+i*.25)+i*34)%126;
+   auto.g.position.set(roadX(z)+2.75,0,z);auto.g.rotation.y=Math.atan2(roadX(z+.1)-roadX(z-.1),.2);
+   auto.g.visible=Math.abs(z-focus.z)>3.4||Math.abs(auto.g.position.x-focus.x)>2.0;
+   auto.wheels.forEach(w=>w.rotation.x-=dt*(3.1+i*.25)/.37);
+  });
   this.sky.position.copy(cam.position);this.sky.scale.setScalar(.87);
-  const label=this.driving?(Math.abs(this.speed)<.65?'Exit car':null):this.homeStation()?.label||(this.atDoor()?'Enter clubhouse':this.village.station(this.pos)?.label||(this.nearCar()?'Get in car':null));
+  const label=this.driving?(Math.abs(this.speed)<.65?'Exit car':null):this.homeStation()?.label||(this.neighbor()?'Talk to '+this.neighbor().name:null)||(this.atDoor()?'Enter clubhouse':this.village.station(this.pos)?.label||(this.nearCar()?'Get in car':null));
   walk.actions.hint(label?{label}:null,walk.hasBag,walk.basket.size);
   if(this.inside())document.getElementById('walkStatus').textContent=this.home.greetUntil>performance.now()?'Your dog wags its tail.':'Walk out the front door to reach your car.';
   else if(this.wasInside)document.getElementById('walkStatus').textContent='';

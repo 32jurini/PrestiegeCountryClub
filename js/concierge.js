@@ -1,16 +1,17 @@
+import {vehicles,paintOptions} from './vehicles.js?v=motors1';
 import {homes,clubTuning,foodEnergy,villageTime} from './club-life.js?v=mansion1';
-import {courseGuide} from './course-guide.js?v=mansion1';
+import {courseGuide} from './course-guide.js?v=motors1';
 import * as T from 'three';
 import {clone} from 'three/addons/utils/SkeletonUtils.js';
 import {apparelMark} from './pro-gear.js?v=village1';
-import {display} from './pavilion.js?v=mansion1';
-import {itemById,wallet,checkout,slots,storeGroceries,eat,feedDog,sleep,buyHome,tuneClub} from './locker.js?v=mansion1';
+import {display} from './pavilion.js?v=motors1';
+import {itemById,wallet,checkout,slots,catalog,storeGroceries,eat,feedDog,sleep,buyHome,tuneClub,selectCar,styleCar} from './locker.js?v=motors1';
 
 export function concierge({lobby,room,active,go,gear,visit,refresh}){
  const $=id=>document.getElementById(id),dialog=$('pavilionDialog'),body=$('pavilionBody'),walk=lobby.walk;
  let messageTimer;
  const note=t=>{const status=$('walkStatus');clearTimeout(messageTimer);status.textContent=t;messageTimer=setTimeout(()=>{if(status.textContent===t)status.textContent=''},6500)};
- const button=(text,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=text;b.onclick=fn;body.append(b);return b};
+ const button=(text,fn,parent=body)=>{const b=document.createElement('button');b.type='button';b.textContent=text;b.onclick=fn;parent.append(b);return b};
  const text=t=>{const e=document.createElement('p');e.textContent=t;body.append(e);return e};
  const panel=title=>{walk.keys.clear();$('pavilionTitle').textContent=title;body.replaceChildren();if(!dialog.open)dialog.showModal()};
  function checkoutPanel(role='Checkout'){
@@ -27,6 +28,7 @@ export function concierge({lobby,room,active,go,gear,visit,refresh}){
   stop();const item=s.items[i];panel(s.shop);
   dialog.classList.add('product-dialog');
   const canvas=document.createElement('div');canvas.className='merch-preview';body.append(canvas);
+  const apparel=item.slot==='shirt'&&item.brand;dialog.classList.toggle('apparel-dialog',!!apparel);
   if(!previewRenderer){
    previewRenderer=new T.WebGLRenderer({alpha:true,antialias:true});previewRenderer.setSize(320,185);previewScene=new T.Scene();previewScene.add(new T.HemisphereLight(0xffffff,0xadb8a4,2.6));
    const light=new T.DirectionalLight(0xffe7cc,2.3);light.position.set(2,4,3);previewScene.add(light);previewCamera=new T.PerspectiveCamera(33,320/185,.01,20);
@@ -52,7 +54,13 @@ export function concierge({lobby,room,active,go,gear,visit,refresh}){
   const bounds=new T.Box3().setFromObject(preview),size=bounds.getSize(new T.Vector3()),center=bounds.getCenter(new T.Vector3());
   const focus=tryOn?new T.Vector3(center.x,bounds.max.y-size.y*(item.slot==='cap'?.12:.30),center.z):center;
   previewCamera.position.set(focus.x+.18,focus.y+.07,focus.z+(tryOn?size.y*(item.slot==='cap'?.55:.87):Math.max(size.y,size.x*.7)*2.2+.1));previewCamera.lookAt(focus);
-  function spin(){preview.rotation.y=tryOn?.27*Math.sin(performance.now()*.0008):preview.rotation.y+.009;previewRenderer.render(previewScene,previewCamera);frame=requestAnimationFrame(spin)}spin();
+  let angle=0;
+  previewRenderer.setSize(apparel?520:320,apparel?415:185);previewCamera.aspect=apparel?520/415:320/185;previewCamera.updateProjectionMatrix();
+  if(apparel){
+   const views=document.createElement('div');views.className='apparel-views';canvas.append(views);
+   for(const [label,value] of [['Front',0],['Side',Math.PI/2],['Back',Math.PI]])button(label,()=>{angle=value},views);
+  }
+  function spin(){preview.rotation.y=apparel?angle:tryOn?.27*Math.sin(performance.now()*.0008):preview.rotation.y+.009;previewRenderer.render(previewScene,previewCamera);frame=requestAnimationFrame(spin)}spin();
   const name=document.createElement('h3');name.textContent=item.name;body.append(name);
   text((slots[item.slot]||'Provisions')+' · '+(item.private?'Account exclusive':item.price?item.price+' credits':'Starter equipment'));
   const use={
@@ -69,6 +77,13 @@ export function concierge({lobby,room,active,go,gear,visit,refresh}){
    bag:'Equip this bag in your Locker to carry it around the clubhouse and on the course.'
   };
   text([item.detail,use[item.slot]].filter(Boolean).join(' '));
+  if(apparel){
+   const colors=document.createElement('div');colors.className='shirt-colors';body.append(colors);
+   for(const variant of catalog.filter(v=>v.slot==='shirt'&&v.brand===item.brand&&v.name.split(' · ')[0]===item.name.split(' · ')[0])){
+    const swatch=button(variant.name.split(' · ').at(-1),()=>product({...s,items:[variant]},0,s.items.length===1&&variant.id===item.id?action:undefined),colors);
+    swatch.style.borderLeft='12px solid '+variant.color;swatch.setAttribute('aria-pressed',String(variant.id===item.id));
+   }
+  }
   if(action){button(action.textContent,()=>{dialog.close();action.click()}).disabled=action.disabled;return}
   if(s.items.length>1){const nav=document.createElement('select');nav.ariaLabel='Items on this display';s.items.forEach((opt,n)=>nav.add(new Option(opt.name,n,false,n===i)));nav.onchange=()=>product(s,Number(nav.value));body.append(nav)}
   const purchased=wallet().owned.includes(item.id),picked=walk.basket.has(item.id);
@@ -102,6 +117,23 @@ export function concierge({lobby,room,active,go,gear,visit,refresh}){
   select.onchange=show;show();
   for(const [key,setup] of Object.entries(clubTuning))button(setup.label+(key==='standard'?' · Free':' · 45 credits'),()=>perform(()=>tuneClub(select.value,key),'Club fitting saved.',show));
  }
+ function vehiclePanel(garage){
+  panel(garage?'Club Garage':'Prestiege Motors');const state=wallet();
+  for(const [id,car] of Object.entries(vehicles)){
+   const owned=state.cars[id];if(garage&&!owned)continue;
+   button(car.name+' · '+(owned?(state.activeCar===id?'Active':'Owned'):car.price.toLocaleString()+' credits'),()=>{
+    panel(car.name);text('Top speed '+Math.round(car.speed*2.237)+' mph');
+    button(owned?'Select for driving':'Buy and select',()=>perform(()=>selectCar(id,!owned),'Vehicle selected.',()=>vehiclePanel(garage)));
+    if(!garage||!owned)return;
+    const colors=document.createElement('select');colors.ariaLabel='Paint color';
+    ['Deep teal','Silver','Gold','Red','Ivory','Plum'].forEach((label,i)=>colors.add(new Option(label,paintOptions[i])));
+    if(paintOptions.includes(owned.color))colors.value=owned.color;
+    const wheels=document.createElement('input');wheels.type='checkbox';wheels.checked=owned.wheels;
+    const label=document.createElement('label');label.append(wheels,' Gold rims');body.append(colors,label);
+    button('Save customization',()=>perform(()=>styleCar(id,colors.value,wheels.checked),'Car customized.',()=>vehiclePanel(garage)));
+   });
+  }
+ }
  function realty(){
   panel('Prestiege Realty');const state=wallet();
   homes.forEach((house,index)=>{
@@ -122,6 +154,8 @@ export function concierge({lobby,room,active,go,gear,visit,refresh}){
    return;
   }
   if(s.id==='sleep'){panel('Bedroom');button('Sleep until morning',()=>perform(sleep,'Rested · Energy restored.')).disabled=!villageTime(wallet().clockOffset).night;return}
+  if(s.id==='neighbor'){walk.staff.greet(s.name);panel(s.name);text(s.line);button('See you',()=>dialog.close());return}
+  if(s.id==='motors'||s.id==='garage'){vehiclePanel(s.id==='garage');return}
   if(s.id==='realty'){realty();return}
   if(s.id==='fitting'){fitting();return}
   if(s.id==='exit'){walk.exitArcade();return}
@@ -130,7 +164,7 @@ export function concierge({lobby,room,active,go,gear,visit,refresh}){
   if(s.items){product(s);return}
   if(s.id==='pay'){const role=s.staff||(s.site?s.site.name+' cashier':'Checkout');walk.staff.greet(role);checkoutPanel(role);return}
   if(s.id==='locker'){panel('Member lockers');button(walk.hasBag?'Collect equipped bag again':'Grab my golf bag',()=>{walk.carry();dialog.close();note('Bag collected. Follow the signs to Course departures.')});button('Equip items from my locker',()=>{dialog.close();gear()});return}
-  if(!walk.hasBag){note('Collect your golf bag at Member lockers, on the left.');return}
+  if(!walk.hasBag){panel('Grab your golf bag');text('Pick up your bag at Member Lockers before heading to the course.');button('Got it',()=>dialog.close());return}
   if(room.connected){
    if(room.seats.some(k=>k!==room.role&&!lobby.poses.get(k)?.bag)){note('Waiting for every golfer to collect their bag.');return}
    const missing=room.seats.filter(k=>k!==room.role&&Math.hypot(lobby.poses.get(k).x-s.x,lobby.poses.get(k).z-s.z)>4.6);
@@ -141,7 +175,9 @@ export function concierge({lobby,room,active,go,gear,visit,refresh}){
   for(const b of document.querySelectorAll('[data-course]'))button(b.querySelector('h3').textContent,()=>courseGuide(b.dataset.course,key=>{dialog.close();walk.depart(key,()=>go(key))}));
  }
  $('walkUse').onclick=interact;$('pavilionClose').onclick=()=>dialog.close();
- const keys=/^(Arrow(Up|Down|Left|Right)|Key[WASD])$/;
+ const sprint=$('sprintToggle');
+ sprint.onclick=()=>{if(!active()||walk.drive||walk.estate.driving)return;walk.sprintToggle=!walk.sprintToggle;sprint.setAttribute('aria-pressed',String(walk.sprintToggle));sprint.textContent=walk.sprintToggle?'Sprint on · Shift':'Sprint · Shift'};
+ const keys=/^(Arrow(Up|Down|Left|Right)|Key[WASD]|Shift(Left|Right))$/;
  window.addEventListener('keydown',e=>{if(!active()||e.ctrlKey||e.metaKey||e.altKey||walk.drive)return;if(keys.test(e.code)||(e.code==='Space'&&walk.outside&&walk.estate.driving)){e.preventDefault();walk.keys.add(e.code)}if(e.code==='KeyE'&&!e.repeat){e.preventDefault();interact()}});
  window.addEventListener('keyup',e=>walk.keys.delete(e.code));
  return {inspect(item,view,action){product({shop:view==='locker'?'Locker':'Store',items:[item]},0,action)},hint(s,bag,n){$('walkUse').hidden=!s;$('walkUse').textContent=s?'E   '+s.label:'';$('walkInventory').textContent=(bag?'Bag collected':'Bag in locker')+'   ·   Basket '+n}};

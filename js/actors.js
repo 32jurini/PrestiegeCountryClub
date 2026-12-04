@@ -221,6 +221,10 @@ export class Golfer{
   this.model.position.y=this.restHeight;
   this.mixer.update(dt);
   if(this.proceduralName!=='none')this.proceduralPose(dt);
+  if(['idle','walk','run'].includes(this.mode)){
+   const spine=[...this.basePose.keys()].find(b=>/Spine1$/.test(b.name));
+   if(spine)spine.quaternion.slerp(this.basePose.get(spine),.48);
+  }
   const action=this.actions.get(this.mode);
   if(this.stanceGround&&this.mode==='drive'&&action&&this.driveGrip){
    // Retain the recorded impact grip through the swing while keeping the wrists animated.

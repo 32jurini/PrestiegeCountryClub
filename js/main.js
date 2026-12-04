@@ -1,19 +1,20 @@
+import {clubPhone} from './club-phone.js?v=motors1';
 import {clubTuning,villageTime} from './club-life.js?v=mansion1';
 import {setBagDriver} from './golf-bag.js?v=journey1';
-import {courseGuide} from './course-guide.js?v=mansion1';
-import {concierge} from './concierge.js?v=mansion1';
+import {courseGuide} from './course-guide.js?v=motors1';
+import {concierge} from './concierge.js?v=motors1';
 import {Match} from './match.js?v=pavilion1';
-import {Clubhouse} from './clubhouse.js?v=mansion1';
+import {Clubhouse} from './clubhouse.js?v=motors1';
 import {poloTile} from './polo-patterns.js?v=playergear1';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {lightClubs} from './club-model.js?v=journey1';
 import * as THREE from 'three';
-import {GolfGame} from './game.js?v=mansion1';
+import {GolfGame} from './game.js?v=motors1';
 import {SoundEngine} from './sound.js?v=strikefield';
-import {OnlineRoom} from './online.js?v=pavilion1';
+import {OnlineRoom} from './online.js?v=motors1';
 import {FriendsService,isOnline} from './friends.js?v=pavilion1';
 import {apparelMark,fitEquipment} from "./pro-gear.js?v=village1";
-import {walletKey,wallet,setWalletAccount,slots,catalog,itemById,award,buy,wear} from './locker.js?v=mansion1';
+import {walletKey,wallet,setWalletAccount,slots,catalog,itemById,award,buy,wear} from './locker.js?v=motors1';
 const $=id=>document.getElementById(id);
 const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'});renderer.localClippingEnabled=true;renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.6));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;$('viewport').appendChild(renderer.domElement);
 const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(54,innerWidth/innerHeight,.1,1100);const sun=new THREE.DirectionalLight(0xffe7c7,2.1);sun.position.set(-65,100,42);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-14;sun.shadow.camera.right=14;sun.shadow.camera.top=14;sun.shadow.camera.bottom=-14;sun.shadow.camera.near=.5;sun.shadow.camera.far=320;sun.shadow.normalBias=.009;sun.shadow.bias=-.00012;scene.add(sun.target);scene.add(sun);scene.add(new THREE.HemisphereLight(0xc3e8ff,0x55513e,1.25));
@@ -265,6 +266,7 @@ room.onWalk=p=>{if(room.members[p.from]&&[p.x,p.z,p.yaw].every(Number.isFinite)&
 const walkingActive=()=>page==='home'&&!document.querySelector('dialog[open]')&&onlinePanel.classList.contains('hidden')&&$('accountGate').classList.contains('hidden');
 let conciergeUI;
 lobby.build({prepareCourse:key=>{if(game.world.current!==key||game.world.holeIndex!==0)game.world.create(key,0);return game.world},group:()=>room.connected?room.seats.map(k=>k===room.role?game.golfer:lobby.actors.get(k)):[game.golfer],active:walkingActive,hint:(...args)=>conciergeUI?.hint(...args),send:p=>{if(room.connected)room.send(p)}});
+const phone=clubPhone(lobby.walk,room,openFriends,walkingActive);room.onChat=phone.receive;
 conciergeUI=concierge({lobby,room,active:walkingActive,go:k=>start(k,false),gear:()=>showPage('locker'),visit:showPage,refresh:()=>{renderGear();applyGear();nextClock=0;if(room.connected)room.send({type:'appearance',profile:playerCard()})}});
 function endOnline(){onlineActive=false;match?.stop();match=null;rivalStats.hidden=true;room.close();friends.unhost().catch(()=>{})}
 function renderFriends(){
@@ -347,6 +349,9 @@ function loop(){requestAnimationFrame(loop);const dt=Math.min(game.clock.getDelt
  nextClock=performance.now()+1000;
  const state=wallet(),time=villageTime(state.clockOffset);$('villageClock').textContent=time.label;
  lobby.walk.estate.setLife(state.home,time,lobby.profiles);
+ lobby.walk.estate.selectVehicle(state.activeCar,state.cars[state.activeCar]);
+ lobby.walk.estate.showGarage(state.cars,state.activeCar);
+ if(page!=='home')lobby.walk.estate.engine.update(0,false);
  }
  if(page==='home'){lobby.draw(renderer,dt);return}if(match)match.update(dt);else game.update(dt);const course=game.world.current;
  if(sun.userData.course!==course){

@@ -85,7 +85,8 @@ export class OnlineRoom {
     if(d.type==='requestVote'){this.beginVote();return}
     if(d.type==='pick'&&this.ballot&&this.ballot.id===d.id){this.pick(seat,d.course);return}
     if(d.type==='cancelVote'){this.cancelVote();return}
-    if(!['walk','state'].includes(d.type))return;
+    if(!['walk','state','chat'].includes(d.type))return;
+    if(d.type==='chat'){if(typeof d.text!=='string')return;d={type:'chat',text:d.text.slice(0,160)}}
     d={...d,from:seat};this.broadcast(d,seat);
    }else{
     if(d.type==='seat'){this.role=d.seat;clearTimeout(this.joinTimer);return}
@@ -94,7 +95,7 @@ export class OnlineRoom {
     if(d.type==='start'&&courses.includes(d.course)){this.launch(d.course);return}
     if(d.type==='error'){this.status(d.message);return}
    }
-   if(d.type==='walk')this.onWalk?.(d);if(d.type==='state')this.onState?.(d);
+   if(d.type==='chat')this.onChat?.(d);if(d.type==='walk')this.onWalk?.(d);if(d.type==='state')this.onState?.(d);
   });
   connection.on('close',()=>{
    if(this.links.get(seat)!==connection)return;this.links.delete(seat);

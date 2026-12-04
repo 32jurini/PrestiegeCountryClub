@@ -1,3 +1,4 @@
+import {vehicles,paintOptions} from './vehicles.js?v=motors1';
 import {homes,foodEnergy,clubTuning,villageTime} from './club-life.js?v=mansion1';
 import {arrivals,provisions} from './arrivals.js?v=life1';
 // The clubhouse supports one local member per browser, including guest play before registration.
@@ -113,7 +114,7 @@ export function wallet(){
  const state=raw?JSON.parse(raw):{credits:0,owned:['custom','white'],equipped:{shirt:'custom',ball:'white'},rounds:{}};
  state.equipped??={};
  state.provisions??={};
- state.fridge??={};state.energy??=100;state.home=isPickroNiko?homes.length-1:state.home??0;state.tuning??={};state.clockOffset??=0;
+ state.fridge??={};state.cars??={club:{color:vehicles.club.color,wheels:false}};state.activeCar??='club';state.energy??=100;state.home=isPickroNiko?homes.length-1:state.home??0;state.tuning??={};state.clockOffset??=0;
  state.unlimited=isPickroNiko;
  state.owned=state.owned.filter(id=>!itemById(id)?.private);
  if(isPickroNiko)state.owned.push('the-sniper');
@@ -220,5 +221,25 @@ export function tuneClub(id,setup){
   if(!state.unlimited&&state.credits<price)throw Error('You need 45 credits for the fitting.');
   if(!state.unlimited)state.credits-=price;
   state.tuning[id]=setup;
+ });
+}
+
+export function selectCar(id,buy=false){
+ return update(state=>{
+  if(!Object.hasOwn(vehicles,id))throw Error('Unknown vehicle.');
+  if(!state.cars[id]){
+   if(!buy)throw Error('Buy this car at the dealership first.');
+   const car=vehicles[id];
+   if(!state.unlimited&&state.credits<car.price)throw Error('You need more credits for this car.');
+   if(!state.unlimited)state.credits-=car.price;
+   state.cars[id]={color:car.color,wheels:false};
+  }
+  state.activeCar=id;
+ });
+}
+export function styleCar(id,color,wheels){
+ return update(state=>{
+  if(!state.cars[id]||!paintOptions.includes(color))throw Error('Select an owned car and a paint color.');
+  state.cars[id]={color,wheels:!!wheels};
  });
 }

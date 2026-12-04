@@ -1,5 +1,5 @@
 import {COURSES,World} from './world.js?v=outfitter1';
-import {teeTransfer} from './course-ride.js?v=mansion1';
+import {teeTransfer} from './course-ride.js?v=motors1';
 
 const ns='http://www.w3.org/2000/svg';
 function shape(parent,tag,attrs){

@@ -1,7 +1,7 @@
 import {homePlotX,homes} from './club-life.js?v=mansion1';
-import {roadX,buildings} from './village-roads.js?v=life1';
-export function drawMap(w){
- const canvas=document.getElementById('clubMap'),p=canvas.getContext('2d'),outside=!!w.outside;
+import {roadX,buildings} from './village-roads.js?v=motors1';
+export function drawMap(w,canvas=document.getElementById('clubMap')){
+ const p=canvas.getContext('2d'),outside=!!w.outside;
  if(w.drive?.arrival){
   p.fillStyle='#172e32';p.fillRect(0,0,184,164);
   const path=w.drive.arrival,X=x=>92+(x+4)*6,Z=z=>132-(path(0).z-z)*2.15;
