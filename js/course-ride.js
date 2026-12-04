@@ -1,5 +1,5 @@
 import {fitBag} from './pro-gear.js?v=village1';
-import {itemById} from './locker.js?v=village2';
+import {itemById} from './locker.js?v=shotfix1';
 import * as T from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {clone} from 'three/addons/utils/SkeletonUtils.js';

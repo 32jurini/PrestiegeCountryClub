@@ -14,10 +14,14 @@ const poloLines=[
 ];
 const swatches=[['Midnight','#27394f'],['Sea glass','#70a999'],['Chalk','#e9e4d7'],['Mulberry','#864758']];
 let isPickroNiko=false;
+let unlimitedCredits=false;
 export function setWalletAccount(...profiles){
- const eligible=profiles.some(user=>user?.username?.trim().toLowerCase()==='pickroniko');
- const changed=eligible!==isPickroNiko;
+ const names=profiles.map(user=>user?.username?.trim().toLowerCase());
+ const eligible=names.includes('pickroniko');
+ const unlimited=eligible||names.includes('phillyphilly');
+ const changed=eligible!==isPickroNiko||unlimited!==unlimitedCredits;
  isPickroNiko=eligible;
+ unlimitedCredits=unlimited;
  return changed;
 }
 export const catalog=[
@@ -115,7 +119,7 @@ export function wallet(){
  state.equipped??={};
  state.provisions??={};
  state.fridge??={};state.cars??={club:{color:vehicles.club.color,wheels:false}};state.activeCar??='club';state.energy??=100;state.home=isPickroNiko?homes.length-1:state.home??0;state.tuning??={};state.clockOffset??=0;
- state.unlimited=isPickroNiko;
+ state.unlimited=unlimitedCredits;
  state.owned=state.owned.filter(id=>!itemById(id)?.private);
  if(isPickroNiko)state.owned.push('the-sniper');
  for(const [slot,starter] of Object.entries(defaults)){

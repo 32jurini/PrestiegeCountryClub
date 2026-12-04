@@ -3,16 +3,16 @@ import {SlidingEntrance,Attendants,serviceCounter} from './club-fixtures.js?v=vi
 import {courseArrival} from './course-arrival.js?v=journey1';
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {rider} from './course-ride.js?v=village2';
+import {rider} from './course-ride.js?v=shotfix1';
 import {fittedCap,provisionModel,ballSleeve} from './merchandise.js?v=life1';
 import {hangingPolo,fitShop,sideDisplays} from './shop-floor.js?v=village1';
-import {Estate,wheel,roadX} from './estate.js?v=village2';
+import {Estate,wheel,roadX} from './estate.js?v=shotfix1';
 import {fitAtrium} from './atrium.js?v=life1';
 import {drawMap} from './club-map.js?v=village2';
 import {clubModel,heelSocket} from './club-model.js?v=journey1';
 import {buildBag} from './golf-bag.js?v=journey1';
 import {fitBag} from './pro-gear.js?v=village1';
-import {catalog,itemById,wallet} from './locker.js?v=village2';
+import {catalog,itemById,wallet} from './locker.js?v=shotfix1';
 import {poloTile} from './polo-patterns.js?v=playergear1';
 
 const hitMaterial=new T.MeshBasicMaterial({visible:false});

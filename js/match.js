@@ -84,6 +84,7 @@ export class Match {
    }
    return;
   }
+  g.shotPreview.group.visible=false;
   g.world.waterClock.value+=dt;
   const f=this.frame;if(!f)return;
   const actor=this.lobby.actors.get(this.turn);

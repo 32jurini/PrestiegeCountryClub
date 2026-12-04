@@ -1,12 +1,12 @@
-import {car as buildCar} from './estate.js?v=village2';
+import {car as buildCar} from './estate.js?v=shotfix1';
 import {vehicles,paintOptions} from './vehicles.js?v=showroom1';
 import {homes,clubTuning,foodEnergy,villageTime} from './club-life.js?v=village2';
-import {courseGuide} from './course-guide.js?v=village2';
+import {courseGuide} from './course-guide.js?v=shotfix1';
 import * as T from 'three';
 import {clone} from 'three/addons/utils/SkeletonUtils.js';
 import {apparelMark} from './pro-gear.js?v=village1';
-import {display} from './pavilion.js?v=village2';
-import {itemById,wallet,checkout,slots,catalog,storeGroceries,eat,feedDog,sleep,buyHome,tuneClub,selectCar,styleCar} from './locker.js?v=village2';
+import {display} from './pavilion.js?v=shotfix1';
+import {itemById,wallet,checkout,slots,catalog,storeGroceries,eat,feedDog,sleep,buyHome,tuneClub,selectCar,styleCar} from './locker.js?v=shotfix1';
 
 export function concierge({lobby,room,active,go,gear,visit,refresh}){
  const $=id=>document.getElementById(id),dialog=$('pavilionDialog'),body=$('pavilionBody'),walk=lobby.walk;

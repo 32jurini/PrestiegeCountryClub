@@ -5,7 +5,7 @@ import {buildBag} from './golf-bag.js?v=journey1';
 import {contactTime} from './shot-pose.js?v=approach2';
 import {CLUB_IRONS,curveAcceleration} from './irons.js?v=irons1';
 import * as THREE from 'three';
-import {CourseRide} from './course-ride.js?v=village2';
+import {CourseRide} from './course-ride.js?v=shotfix1';
 import {World,COURSES} from './world.js?v=outfitter1';
 import {Golfer} from './actors.js?v=motors1';
 const clamp=THREE.MathUtils.clamp,$=id=>document.getElementById(id);
@@ -102,7 +102,7 @@ export class GolfGame{
  }
  updateShotPreview() {
   const {group, line, marker} = this.shotPreview;
-  group.visible = this.started && !this.swinging && !this.modal;
+  group.visible = this.started && !this.spectating && !this.swinging && !this.modal && !this.bagPhase;
   if (!group.visible) return;
   const power = this.charging ? clamp(this.charge,.11,1) : 1;
   const velocity = this.launchVelocity(power), point = this.position.clone();const priorShape=this.flightShape;this.flightShape=this.shotShape;
