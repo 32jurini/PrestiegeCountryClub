@@ -1,18 +1,18 @@
 import {finish,contactPatch} from './interior-finishes.js?v=village1';
-import {SlidingEntrance,Attendants,serviceCounter} from './club-fixtures.js?v=motors1';
+import {SlidingEntrance,Attendants,serviceCounter} from './club-fixtures.js?v=village2';
 import {courseArrival} from './course-arrival.js?v=journey1';
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {rider} from './course-ride.js?v=showroom1';
+import {rider} from './course-ride.js?v=village2';
 import {fittedCap,provisionModel,ballSleeve} from './merchandise.js?v=life1';
 import {hangingPolo,fitShop,sideDisplays} from './shop-floor.js?v=village1';
-import {Estate,wheel,roadX} from './estate.js?v=showroom1';
+import {Estate,wheel,roadX} from './estate.js?v=village2';
 import {fitAtrium} from './atrium.js?v=life1';
-import {drawMap} from './club-map.js?v=showroom1';
+import {drawMap} from './club-map.js?v=village2';
 import {clubModel,heelSocket} from './club-model.js?v=journey1';
 import {buildBag} from './golf-bag.js?v=journey1';
 import {fitBag} from './pro-gear.js?v=village1';
-import {catalog,itemById,wallet} from './locker.js?v=showroom1';
+import {catalog,itemById,wallet} from './locker.js?v=village2';
 import {poloTile} from './polo-patterns.js?v=playergear1';
 
 const hitMaterial=new T.MeshBasicMaterial({visible:false});
@@ -243,6 +243,26 @@ export class Pavilion{
   this.estate.scene.add(actor.root);actor.root.position.copy(this.estate.pos);this.estate.door.position(1);this.estate.door.hold=.85;
   this.actions.send({type:'walk',outside:true,x:0,z:0,yaw:actor.root.rotation.y,bag:false});
  }
+ followCamera(position,yaw,distance,dt,clear=null,pitch=0){
+  const camera=this.lobby.camera,sn=Math.sin(yaw),cs=Math.cos(yaw);
+  let back=distance;
+  if(clear)for(let d=.22;d<back;d+=.16){
+   if(!clear(position.x+sn*d,position.z+cs*d)){back=Math.max(.16,d-.14);break}
+  }
+  const wanted=new T.Vector3(position.x+sn*back,position.y+1.67+back*Math.sin(pitch),position.z+cs*back);
+  const last=this.cameraAnchor;
+  if(!last||last.distanceToSquared(position)>64)camera.position.copy(wanted);
+  else camera.position.lerp(wanted,1-Math.exp(-dt*13));
+  if(clear&&!clear(camera.position.x,camera.position.z))camera.position.copy(wanted);
+  this.cameraAnchor=position.clone();
+  camera.lookAt(position.x-sn*5,position.y+1.61-Math.sin(pitch)*4,position.z-cs*5);
+ }
+ syncPose(dt,position,moving,outside=false,driving=false){
+  this.sync=(this.sync||0)+dt;
+  if(this.sync<.09)return;
+  this.sync=0;
+  this.actions.send({type:'walk',x:position.x,y:position.y,z:position.z,yaw:this.lobby.local.root.rotation.y,moving,outside,driving,bag:!!this.hasBag});
+ }
  sprinting(){return this.sprintToggle||this.keys.has('ShiftLeft')||this.keys.has('ShiftRight')}
  motion(dt,active){
   const direction=(pos,neg)=>active?(Number(this.keys.has(pos))-Number(this.keys.has(neg))):0;
@@ -384,21 +404,13 @@ export class Pavilion{
    if(this.pos.z>=39.75){this.exitArcade(true);return}
    const moving=!!((x||z)&&speed);if(moving)this.face(root,x,z,dt);const clip=moving?(this.sprinting()&&actor.actions.has('run')?'run':'walk'):'idle';actor.animate(clip,actor.actions.has(clip)&&!actor.actions.get(clip).isRunning());root.position.copy(this.pos);
    const s=this.nearest();this.actions.hint(s,this.hasBag,this.basket.size);
-   this.sync=(this.sync||0)+dt;if(this.sync>.09){this.sync=0;this.actions.send({type:'walk',x:this.pos.x,z:this.pos.z,yaw:root.rotation.y,moving,bag:!!this.hasBag})}
+   this.syncPose(dt,this.pos,moving)
   }
   actor.club.visible=false;actor.update(dt);if(this.hasBag)shoulderBag(this.bag,actor);
   this.holdPurchase(actor);
   if(actor.actions.get(actor.mode)?.time>.18)this.readyModel=actor.model;
   root.visible=!this.drive&&!!actor.model&&this.readyModel===actor.model;
-  const sn=Math.sin(this.viewYaw),cs=Math.cos(this.viewYaw);
-  let back=4.4;
-  if(!this.drive){for(let d=.2;d<=4.4;d+=.16){
-   const px=root.position.x+sn*d,pz=root.position.z+cs*d;
-   if(!this.can(px,pz)){back=Math.max(.15,d-.18);break}
-  }}
-  this.cameraBack=Math.min(back,T.MathUtils.damp(this.cameraBack??back,back,8,dt));back=this.cameraBack;
-  cam.position.set(root.position.x+back*sn,root.position.y+1.85+back*Math.sin(this.lookPitch),root.position.z+back*cs);
-  cam.lookAt(root.position.x-sn,root.position.y+1.65-Math.sin(this.lookPitch)*.8,root.position.z-cs);
+  this.followCamera(root.position,this.viewYaw,1.27,dt,(x,z)=>this.can(x,z),this.lookPitch);
   // Intersect sightlines to the nearest displays with the glazed storefront.
   // Solid dividing walls hide racks in neighboring shops from this viewpoint.
   for(const r of this.displayRooms){

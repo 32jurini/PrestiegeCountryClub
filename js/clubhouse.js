@@ -1,9 +1,9 @@
 import * as T from 'three';
 import {Golfer} from './actors.js?v=motors1';
 import {apparelMark,fitBag} from './pro-gear.js?v=village1';
-import {itemById} from './locker.js?v=showroom1';
+import {itemById} from './locker.js?v=village2';
 import {buildBag,setBagDriver} from './golf-bag.js?v=journey1';
-import {Pavilion,shoulderBag} from './pavilion.js?v=showroom1';
+import {Pavilion,shoulderBag} from './pavilion.js?v=village2';
 
 export class Clubhouse{
  constructor(local,stage,finish){
@@ -32,14 +32,14 @@ export class Clubhouse{
  draw(renderer,dt){
   const w=this.stage.clientWidth,h=this.stage.clientHeight;if(!w||!h)return;
   this.camera.aspect=w/h;this.camera.updateProjectionMatrix();this.walk.tick(dt,this.actions.active());this.camera.updateMatrixWorld();
-  if(this.walk.outside){for(const t of this.tags.values())t.hidden=true;renderer.render(this.walk.drive?.scene||this.walk.estate.scene,this.camera);return}
+  const scene=this.walk.outside?this.walk.estate.scene:this.scene;
   for(const [k,a] of this.actors){
-   if(this.walk.drive||this.poses.get(k)?.outside||!this.poses.has(k)){a.root.visible=false;this.bags.get(k).visible=false;this.tags.get(k).hidden=true;continue}
-   if(a.root.parent!==this.scene)this.scene.add(a.root);a.root.visible=true;const p=this.poses.get(k);
-   if(p){const v=new T.Vector3(p.x,0,p.z);a.root.position.lerp(v,1-Math.exp(-dt*18));a.root.rotation.y=p.yaw;a.animate(p.moving&&performance.now()-p.time<450?'walk':'idle')}
+   if(this.walk.drive||this.poses.get(k)?.driving||!this.poses.has(k)||!!this.poses.get(k).outside!==this.walk.outside){a.root.visible=false;this.bags.get(k).visible=false;this.tags.get(k).hidden=true;continue}
+   if(a.root.parent!==scene)scene.add(a.root);a.root.visible=true;const p=this.poses.get(k);
+   if(p){const v=new T.Vector3(p.x,Number.isFinite(p.y)?Math.max(0,Math.min(.45,p.y)):0,p.z);if(a.root.position.distanceToSquared(v)>225)a.root.position.copy(v);else a.root.position.lerp(v,1-Math.exp(-dt*18));a.root.rotation.y=p.yaw;a.animate(p.moving&&performance.now()-p.time<450?'walk':'idle')}
    a.club.visible=false;a.update(dt);const bag=this.bags.get(k);bag.visible=!!p?.bag;if(bag.visible)shoulderBag(bag,a);
    const point=a.root.position.clone();point.y+=2.05;point.project(this.camera);const tag=this.tags.get(k);tag.hidden=Math.abs(point.x)>1||Math.abs(point.y)>1||point.z>1;tag.style.left=(50+50*point.x)+'%';tag.style.top=(50-50*point.y)+'%';
   }
-  renderer.render(this.scene,this.camera);
+  renderer.render(this.walk.drive?.scene||scene,this.camera);
  }
 }

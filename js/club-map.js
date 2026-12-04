@@ -1,4 +1,4 @@
-import {homePlotX,homes} from './club-life.js?v=mansion1';
+import {homePlotX,homes} from './club-life.js?v=village2';
 import {roadX,buildings} from './village-roads.js?v=motors1';
 export function drawMap(w,canvas=document.getElementById('clubMap'),overview=false){
  const p=canvas.getContext('2d'),outside=overview||!!w.outside;

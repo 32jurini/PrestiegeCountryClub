@@ -1,12 +1,12 @@
-import {car as buildCar} from './estate.js?v=showroom1';
+import {car as buildCar} from './estate.js?v=village2';
 import {vehicles,paintOptions} from './vehicles.js?v=showroom1';
-import {homes,clubTuning,foodEnergy,villageTime} from './club-life.js?v=mansion1';
-import {courseGuide} from './course-guide.js?v=showroom1';
+import {homes,clubTuning,foodEnergy,villageTime} from './club-life.js?v=village2';
+import {courseGuide} from './course-guide.js?v=village2';
 import * as T from 'three';
 import {clone} from 'three/addons/utils/SkeletonUtils.js';
 import {apparelMark} from './pro-gear.js?v=village1';
-import {display} from './pavilion.js?v=showroom1';
-import {itemById,wallet,checkout,slots,catalog,storeGroceries,eat,feedDog,sleep,buyHome,tuneClub,selectCar,styleCar} from './locker.js?v=showroom1';
+import {display} from './pavilion.js?v=village2';
+import {itemById,wallet,checkout,slots,catalog,storeGroceries,eat,feedDog,sleep,buyHome,tuneClub,selectCar,styleCar} from './locker.js?v=village2';
 
 export function concierge({lobby,room,active,go,gear,visit,refresh}){
  const $=id=>document.getElementById(id),dialog=$('pavilionDialog'),body=$('pavilionBody'),walk=lobby.walk;
@@ -200,13 +200,8 @@ export function concierge({lobby,room,active,go,gear,visit,refresh}){
   if(s.items){product(s);return}
   if(s.id==='pay'){const role=s.staff||(s.site?s.site.name+' cashier':'Checkout');walk.staff.greet(role);checkoutPanel(role);return}
   if(s.id==='locker'){panel('Member lockers');button(walk.hasBag?'Collect equipped bag again':'Grab my golf bag',()=>{walk.carry();dialog.close();note('Bag collected. Follow the signs to Course departures.')});button('Equip items from my locker',()=>{dialog.close();gear()});return}
+  if(room.connected){room.beginVote();return}
   if(!walk.hasBag){panel('Grab your golf bag');text('Pick up your bag at Member Lockers before heading to the course.');button('Got it',()=>dialog.close());return}
-  if(room.connected){
-   if(room.seats.some(k=>k!==room.role&&!lobby.poses.get(k)?.bag)){note('Waiting for every golfer to collect their bag.');return}
-   const missing=room.seats.filter(k=>k!==room.role&&Math.hypot(lobby.poses.get(k).x-s.x,lobby.poses.get(k).z-s.z)>4.6);
-   if(missing.length){note('Meet at Course departures with '+missing.map(k=>room.members[k].name).join(', ')+'.');return}
-   room.beginVote();return
-  }
   panel('Course departures');
   for(const b of document.querySelectorAll('[data-course]'))button(b.querySelector('h3').textContent,()=>courseGuide(b.dataset.course,key=>{dialog.close();walk.depart(key,()=>go(key))}));
  }

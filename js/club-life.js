@@ -1,8 +1,8 @@
 const cycle=18*60*1000;
 export const homes=[
  {name:'Club Cottage',price:0,tone:'#aeb8b0',width:1,depth:1},
- {name:'Fairway House',price:950,tone:'#d4c5a4',width:1.12,depth:1.10},
- {name:'Prestiege Mansion',price:2400,tone:'#ecdfcc',width:1.36,depth:1.30}
+ {name:'Fairway House',price:950,tone:'#d4c5a4',width:1.22,depth:1.43},
+ {name:'Prestiege Mansion',price:2400,tone:'#ecdfcc',width:1.39,depth:1.75}
 ];
 export function villageTime(offset=0,now=Date.now()){
  let epoch=Number(localStorage.getItem('pcc-village-epoch'));

@@ -58,7 +58,7 @@ export function serviceCounter(g,walk,x,z,text,color,tools,width=4.3){
 export class Attendants{
  constructor(){this.people=[]}
  post(scene,x,z,role,frame,tone,skin,gesture,shop=false){
-  const person={scene,x,z,role,frame,tone,skin,gesture,shop,pulse:0};this.people.push(person);return person;
+  const person={scene,x,z,role,frame,tone,skin,gesture,shop,pulse:0,beat:0};this.people.push(person);return person;
  }
  async load(p){
   p.loading=true;
@@ -80,9 +80,12 @@ export class Attendants{
    if(!p.actor){if(!p.loading&&dist<(p.shop?8.5:34)&&performance.now()>=(p.retryAt||0))this.load(p);continue}
    const a=p.actor;a.root.visible=dist<(p.shop?14:42);if(!a.root.visible||dist>25)continue;
    const serving=dist<3.7&&pos.z>p.z-.4;
-   if(serving&&!p.near)p.pulse=2.4;p.near=serving;
+   p.beat+=dt;
+   if(serving&&!p.near)p.pulse=2.4;
+   if(p.beat>8&&dist<19){p.beat=0;p.pulse=Math.max(p.pulse,1.25)}
+   p.near=serving;
    p.pulse=Math.max(0,p.pulse-dt);const clip=p.pulse?p.gesture:'idle';if(a.mode!==clip)a.animate(clip);
-   const facing=serving?T.MathUtils.clamp(Math.atan2(pos.x-p.x,Math.max(.22,pos.z-p.z)),-.83,.83):0;
+   const facing=serving?T.MathUtils.clamp(Math.atan2(pos.x-p.x,Math.max(.22,pos.z-p.z)),-.98,.98):.33*Math.sin(p.beat*.7+p.x);
    a.root.rotation.y=T.MathUtils.damp(a.root.rotation.y,facing,4,dt);
    a.update(dt);a.club.visible=false;
   }

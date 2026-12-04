@@ -1,9 +1,10 @@
+import {driveStep} from './village-motion.js?v=village2';
 import {vehicles} from './vehicles.js?v=showroom1';
 import {EngineSound,roadsideGrass} from './village-detail.js?v=motors1';
-import {homes,homePlotX} from './club-life.js?v=mansion1';
+import {homes,homePlotX} from './club-life.js?v=village2';
 import {finish} from './interior-finishes.js?v=village1';
-import {SlidingEntrance} from './club-fixtures.js?v=motors1';
-import {VillageShops} from './village-shops.js?v=showroom1';
+import {SlidingEntrance} from './club-fixtures.js?v=village2';
+import {VillageShops} from './village-shops.js?v=village2';
 import {roadX,branchSurface,clearOfVillage,makeStreets} from './village-roads.js?v=motors1';
 export {roadX} from './village-roads.js?v=motors1';
 import {furnishHome} from './residence.js?v=mansion1';
@@ -228,7 +229,7 @@ export class Estate{
   ];
   for(const n of this.neighbors)walk.staff.post(this.scene,n.x,n.z,n.name,'male','#647f88','#bc8e71','talk',true);
   const auto=car();this.car=auto.g;this.wheels=auto.wheels;this.scene.add(this.car);this.car.position.set(0,0,65);
-  this.home=furnishHome(this.scene,box,part,mat);this.pos=new T.Vector3(-12,.075,64.9);this.walk.viewYaw=Math.PI;this.yaw=0;this.speed=0;
+  this.home=furnishHome(this.scene,box,part,mat);this.pos=new T.Vector3(-12,.075,64.9);this.walk.viewYaw=Math.PI;this.yaw=0;this.speed=0;this.steering=0;
  }
  showGarage(cars,active){
   const stamp=JSON.stringify([cars,active]);if(stamp===this.garageStamp)return;
@@ -296,6 +297,14 @@ export class Estate{
   if(this.nearCar()){this.mode='drive';this.walk.keys.clear()}
  }
  allowed(x,z){return branchSurface(x,z,-1.25)||z>=-84.7&&z<73&&(Math.abs(x-roadX(z))<4.45||(z<-71&&Math.abs(x)<11)||(z>58&&x>-5.5&&x<4.8))}
+ canDrive(x,z){
+  if(Math.abs(x)>71||z<-87||z>75||this.village.buildingAt(x,z))return false;
+  if((this.homePlots||[0]).some((tier,i)=>{
+   const layout=homes[tier]||homes[0];
+   return Math.abs(x-homePlotX(i))<6*layout.width+.7&&Math.abs(z-64)<4.1*layout.depth+1;
+  }))return false;
+  return !this.traffic.some(({g})=>g.visible&&Math.abs(x-g.position.x)<1.9&&Math.abs(z-g.position.z)<4.2);
+ }
  tick(dt,active){
   const walk=this.walk,k=walk.keys,pressed=(a,b)=>active&&(k.has(a)||k.has(b));
   const forward=Number(pressed('KeyW','ArrowUp'))-Number(pressed('KeyS','ArrowDown')),side=Number(pressed('KeyD','ArrowRight'))-Number(pressed('KeyA','ArrowLeft'));
@@ -307,16 +316,17 @@ export class Estate{
   walk.staff.update(this.scene,focus,dt);
   this.sun.target.position.set(focus.x,0,focus.z);this.sun.position.set(focus.x-27,36,focus.z+21);
   if(this.driving){
-   if(!active||k.has('Space'))this.speed=T.MathUtils.damp(this.speed,0,7,dt);
-   else if(forward){this.speed=T.MathUtils.clamp(this.speed+forward*dt*(this.speed*forward<0?14:6.8),-4.5,this.carSpeed||17)}
-   else this.speed=T.MathUtils.damp(this.speed,0,1.45,dt);
-   if(Math.abs(this.speed)<.035)this.speed=0;
-   this.yaw-=side*dt*this.speed*.19/(1+.08*Math.abs(this.speed));const dist=this.speed*dt;
-   const nx=this.car.position.x-Math.sin(this.yaw)*dist,nz=this.car.position.z-Math.cos(this.yaw)*dist;
-   if(this.allowed(nx,nz)&&!this.traffic.some(({g})=>g.visible&&Math.abs(nx-g.position.x)<1.9&&Math.abs(nz-g.position.z)<4.2)){this.car.position.set(nx,0,nz);this.wheels.forEach(w=>w.rotation.x-=dist/.37)}else this.speed=0;
+   const grass=!this.allowed(focus.x,focus.z);
+   const motion=driveStep(this.speed,this.steering,forward,side,!active||k.has('Space'),grass,this.carSpeed||17,dt);
+   this.speed=motion.speed;this.steering=motion.steering;this.yaw+=motion.yawDelta;
+   const dist=this.speed*dt,nx=focus.x-Math.sin(this.yaw)*dist,nz=focus.z-Math.cos(this.yaw)*dist;
+   if(this.canDrive(nx,nz)){
+    this.car.position.set(nx,0,nz);this.wheels.forEach(w=>w.rotation.x-=dist/.37);
+   }else this.speed=0;
+   this.wheels.forEach(w=>{if(w.position.z<0)w.rotation.y=-this.steering});
    this.car.rotation.y=this.yaw;a.root.visible=false;
-   const chase=new T.Vector3(0,2.85,6.85).applyAxisAngle(new T.Vector3(0,1,0),this.yaw);cam.position.copy(this.car.position).add(chase);
-   cam.lookAt(this.car.localToWorld(new T.Vector3(0,1.35,-5)));
+   walk.followCamera(focus,this.yaw,5.6,dt,null,.18);
+   walk.syncPose(dt,focus,false,true,true);
   }else{
    const {x,z}=walk.motion(dt,active);const step=dt*(walk.sprinting()?8:4.8),nx=this.pos.x+x*step,nz=this.pos.z+z*step;
    if(this.canWalk(nx,this.pos.z))this.pos.x=nx;
@@ -329,11 +339,9 @@ export class Estate{
    this.home.animate(walk.time,this.home.greetUntil>performance.now());
    const moving=!!(x||z);if(moving)walk.face(a.root,x,z,dt);
    if(a.root.parent!==this.scene)this.scene.add(a.root);a.root.position.copy(this.pos);a.club.visible=false;const clip=moving?(walk.sprinting()&&a.actions.has('run')?'run':'walk'):'idle';a.animate(clip,a.actions.has(clip)&&!a.actions.get(clip).isRunning());a.update(dt);a.root.visible=!!a.model&&!!a.actions.get(a.mode)?.time;
-   const sn=Math.sin(walk.viewYaw),cs=Math.cos(walk.viewYaw);
    walk.holdPurchase(a);
-   let back=this.inside()?2.3:location?3.4:5.4;
-   for(let d=.18;d<back;d+=.18){if(!this.canWalk(this.pos.x+sn*d,this.pos.z+cs*d)){back=Math.max(.14,d-.17);break}}
-   cam.position.copy(this.pos).add(new T.Vector3(sn*back,1.78+back*Math.sin(walk.lookPitch),cs*back));cam.lookAt(this.pos.x-sn,1.65-.8*Math.sin(walk.lookPitch),this.pos.z-cs);
+   walk.followCamera(this.pos,walk.viewYaw,1.27,dt,(x,z)=>this.canWalk(x,z),walk.lookPitch);
+   walk.syncPose(dt,this.pos,moving,true);
   }
   const night=!!this.life?.night,wet=!!this.life?.rain;
   this.sky.material.uniforms.night.value=Number(night);this.sky.material.uniforms.wet.value=Number(wet);

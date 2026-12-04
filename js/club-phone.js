@@ -1,7 +1,7 @@
-import {drawMap} from './club-map.js?v=showroom1';
+import {drawMap} from './club-map.js?v=village2';
 import {buildings} from './village-roads.js?v=motors1';
-import {homes} from './club-life.js';
-import {wallet} from './locker.js?v=showroom1';
+import {homes} from './club-life.js?v=village2';
+import {wallet} from './locker.js?v=village2';
 export function clubPhone(walk,room,openFriends,canOpen){
  const dialog=document.querySelector('#clubPhone'),screen=dialog.querySelector('section');
  const history=[];
