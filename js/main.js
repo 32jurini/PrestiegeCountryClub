@@ -3,7 +3,7 @@ import {clubTuning,villageTime} from './club-life.js?v=village2';
 import {setBagDriver} from './golf-bag.js?v=journey1';
 import {courseGuide} from './course-guide.js?v=village2';
 import {concierge} from './concierge.js?v=village2';
-import {Match} from './match.js?v=pavilion1';
+import {Match} from './match.js?v=sync2';
 import {Clubhouse} from './clubhouse.js?v=village2';
 import {poloTile} from './polo-patterns.js?v=playergear1';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
