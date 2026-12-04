@@ -1,9 +1,9 @@
-import {vehicles} from './vehicles.js?v=motors1';
+import {vehicles} from './vehicles.js?v=showroom1';
 import {EngineSound,roadsideGrass} from './village-detail.js?v=motors1';
 import {homes,homePlotX} from './club-life.js?v=mansion1';
 import {finish} from './interior-finishes.js?v=village1';
 import {SlidingEntrance} from './club-fixtures.js?v=motors1';
-import {VillageShops} from './village-shops.js?v=motors1';
+import {VillageShops} from './village-shops.js?v=showroom1';
 import {roadX,branchSurface,clearOfVillage,makeStreets} from './village-roads.js?v=motors1';
 export {roadX} from './village-roads.js?v=motors1';
 import {furnishHome} from './residence.js?v=mansion1';
@@ -101,23 +101,76 @@ export function wheel(g,x,y,z,r){
  for(let j=0;j<5;j++){const a=j*Math.PI*2/5;box(pivot,face+side*.027,Math.cos(a)*r*.29,Math.sin(a)*r*.29,.035,r*.55,r*.095,'#d2d7d8').rotation.x=a}
  return pivot;
 }
-function car(spec=vehicles.club,options=spec){
- const g=new T.Group(),paint=mat(options.color,.40),windows=mat('#263b48',.24);
- // Side profile is extruded across the chassis, with a separate glazed passenger cabin.
- function shell(points,width,m){
-  const s=new T.Shape();points.forEach(([z,y],i)=>i?s.lineTo(-z,y):s.moveTo(-z,y));s.closePath();const geo=new T.ExtrudeGeometry(s,{depth:width,bevelEnabled:true,bevelThickness:.08,bevelSize:.075,bevelSegments:3});geo.rotateY(Math.PI/2);geo.translate(-width/2,0,0);part(g,geo,m,0,0,0);
+export function car(spec=vehicles.club,options=spec){
+ const g=new T.Group(),paint=mat(options.color,.40),windows=mat('#263b48',.24),dark='#182227';
+ const sculpted=['wedge','sculpted','stingray'].includes(spec.style);
+ const longHood=['longhood','muscle','coupe'].includes(spec.style);
+ const cabin=longHood?.44:sculpted?-.20:0;
+ const hood=sculpted?.83:spec.style==='gt3'?.95:1.08;
+ const rear=sculpted?.94:1.05;
+ const half=spec.body/2;
+ function shell(points,width,material,canopy=false){
+  const shape=new T.Shape();shape.moveTo(-points[0][0],points[0][1]);
+  for(let i=1;i<points.length;i++){
+   const [z,y]=points[i],next=points[(i+1)%points.length];
+   shape.quadraticCurveTo(-z,y,-(z+next[0])/2,(y+next[1])/2);
+  }
+  shape.closePath();
+  const geo=new T.ExtrudeGeometry(shape,{depth:width,bevelEnabled:true,bevelThickness:.09,bevelSize:.075,bevelSegments:4,curveSegments:6});
+  geo.rotateY(Math.PI/2);geo.translate(-width/2,0,0);
+  const pos=geo.attributes.position;
+  for(let i=0;i<pos.count;i++){
+   const z=pos.getZ(i),y=pos.getY(i);
+   const taper=1-Math.max(0,Math.abs(z)/2.24-.6)*(sculpted?.35:.23);
+   const rake=canopy?1-Math.max(0,y-hood)*.39:1;
+   pos.setX(i,pos.getX(i)*taper*rake);
+  }
+  geo.computeVertexNormals();part(g,geo,material,0,0,0);
  }
- const exotic=spec===vehicles.huracan||spec===vehicles.mclaren;
- shell([[-2.24,.43],[-2.24,.76],[-1.95,exotic?.72:.92],[-.9,exotic?.86:1.02],[1.85,exotic?.90:1.0],[2.18,.88],[2.19,.45]],spec.body,paint);
- shell([[-.94,1.01],[-.43,spec.roof],[.72,spec.roof],[1.47,1.02]],1.48,windows);
- box(g,0,spec.roof+.055,.14,1.54,.095,1.14,paint);
- for(const k of [-1,1]){box(g,k*.79,1.32,.24,.07,.63,.09,paint);box(g,k*.97,1.03,-.63,.32,.16,.25,paint);box(g,k*.64,.79,-2.26,.47,.13,.05,'#fff4c7');box(g,k*.64,.79,2.22,.49,.125,.05,'#a73530')}
- if(spec===vehicles.huracan){
-  for(const side of [-1,1])box(g,side*.54,.94,1.89,.06,.23,.13,'#263339');
-  box(g,0,1.074,1.89,1.54,.045,.28,paint);
+ shell([[-2.19,.46],[-2.23,.69],[-2.02,hood-.10],[-1.45,hood],[-.75,hood],[.82,rear],[1.78,rear],[2.20,.84],[2.20,.46],[-2.19,.46]],spec.body-.12,paint);
+ shell([[-1.10+cabin,hood-.06],[-.54+cabin,spec.roof],[.44+cabin,spec.roof],[1.38+cabin,rear-.07],[-1.10+cabin,hood-.06]],spec.body*.77,windows,true);
+ box(g,0,spec.roof-.015,cabin,half*(sculpted?1.16:1.22),.07,.66,paint);
+ const chrome='#adb6bb',white='#fff4d1',red='#e7584f';
+ for(const side of [-1,1]){
+  const x=side*half;
+  box(g,x*.98,.88,cabin-.60,.24,.105,.21,paint);
+  box(g,x*.96,.57,.20,.05,.12,2.31,dark);
+  box(g,x*.98,.85,cabin+.37,.035,.026,.18,chrome);
+  if(sculpted)box(g,x*.982,.73,.84,.047,.24,.55,dark).rotation.x=.25;
+  const lampX=side*half*.70;
+  if(spec.style==='gt3'){
+   const lamp=part(g,new T.SphereGeometry(.127,14,8),mat(white),lampX,.89,-1.95);lamp.scale.set(.87,.60,1);
+  }else{
+   const socket=box(g,lampX,hood-.105,-2.05,.42,.102,.14,spec.style==='sculpted'?dark:white);
+   socket.rotation.y=side*(sculpted?.27:.12);
+   if(sculpted)box(g,lampX,hood-.077,-2.104,.31,.025,.06,white).rotation.y=side*.28;
+  }
+  if(spec.style==='gtr'){
+   for(const offset of [-.08,.08])part(g,new T.CylinderGeometry(.061,.061,.029,16),mat(red),lampX+offset,.79,2.13).rotation.x=Math.PI/2;
+  }else if(spec.style==='muscle'){
+   for(const offset of [-.13,0,.13])box(g,lampX+offset,.79,2.136,.069,.126,.04,red);
+  }else{
+   box(g,lampX,.79,2.135,.42,.055,.043,red).rotation.y=-side*.09;
+  }
+  const tips=['muscle','gtr','coupe'].includes(spec.style)?[-.06,.06]:[0];
+  for(const offset of tips)part(g,new T.CylinderGeometry(.043,.048,.16,12),mat(chrome,.6),side*.54+offset,.46,2.10).rotation.x=Math.PI/2;
  }
- if(spec===vehicles.m4)for(const side of [-1,1])box(g,side*.20,.64,-2.265,.31,.25,.075,'#192627');
- box(g,0,.60,-2.28,.93,.17,.04,'#192627');box(g,0,.66,2.27,.48,.16,.04,'#e4ddc6');
+ if(['wedge','gt3'].includes(spec.style)){
+  const height=spec.style==='gt3'?1.27:1.10;
+  for(const side of [-1,1])box(g,side*.43,(height+rear)/2,1.83,.052,height-rear,.16,dark);
+  box(g,0,height,1.83,spec.body*.84,.048,.29,paint);
+ }
+ if(spec.style==='coupe'){
+  for(const side of [-1,1]){
+   box(g,side*.205,.69,-2.13,.34,.33,.16,chrome);
+   box(g,side*.205,.69,-2.226,.27,.277,.05,dark);
+  }
+ }else{
+  const tall=spec.style==='longhood',width=tall?.89:sculpted?1.34:1.10;
+  box(g,0,tall?.68:.57,-2.19,width,tall?.32:.15,.084,dark);
+  if(tall)for(let i=-5;i<=5;i++)box(g,i*.07,.68,-2.242,.018,.288,.028,chrome);
+ }
+ box(g,0,.66,2.18,.42,.10,.04,'#e4ddc6');
  const wheels=[];for(const x of [-spec.body/2,spec.body/2])for(const z of [-1.42,1.39])wheels.push(wheel(g,x,.37,z,.37));
  if(options.wheels)for(const w of wheels)for(const mesh of w.children.slice(1))mesh.material=mat('#c7a35c',.6);
  return {g,wheels};
@@ -163,7 +216,7 @@ export class Estate{
   roadsideGrass(g,(x,z)=>Math.abs(x-roadX(z))>6.1&&clearOfVillage(x,z)&&!(z>54||z<-70));
   this.traffic=Object.values(vehicles).slice(1).map((spec,i)=>{const auto=car(spec);auto.g.position.set(12+i*2.8,0,60-i*.1);this.scene.add(auto.g);return auto});
   this.engine=new EngineSound();
-  Object.values(vehicles).slice(1).forEach((spec,i)=>{
+  Object.values(vehicles).slice(1,5).forEach((spec,i)=>{
    const display=car(spec).g;display.position.set(39+i*4,0,42.8);display.rotation.y=Math.PI;this.scene.add(display);
   });
   this.garageDisplay=new T.Group();this.scene.add(this.garageDisplay);
@@ -181,7 +234,7 @@ export class Estate{
   const stamp=JSON.stringify([cars,active]);if(stamp===this.garageStamp)return;
   this.garageDisplay.traverse(mesh=>mesh.geometry?.dispose());this.garageDisplay.clear();
   Object.keys(vehicles).filter(id=>cars[id]&&id!==active).forEach((id,i)=>{
-   const parked=car(vehicles[id],cars[id]).g;parked.position.set(-51+4*i,0,1.8);parked.rotation.y=Math.PI;this.garageDisplay.add(parked);
+   const parked=car(vehicles[id],cars[id]).g;parked.position.set(-53+3.8*(i%4),0,2.6+5.1*Math.floor(i/4));parked.rotation.y=Math.PI;this.garageDisplay.add(parked);
   });
   this.garageStamp=stamp;
  }

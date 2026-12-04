@@ -2,7 +2,7 @@ import {finish,contactPatch} from './interior-finishes.js?v=village1';
 import * as T from 'three';
 import {buildings} from './village-roads.js?v=motors1';
 import {SlidingEntrance,serviceCounter} from './club-fixtures.js?v=motors1';
-import {itemById} from './locker.js?v=motors1';
+import {itemById} from './locker.js?v=showroom1';
 
 const clearGlass=new T.MeshStandardMaterial({color:0xb3d6d7,transparent:true,opacity:.23,side:T.DoubleSide,depthWrite:false,roughness:.2});
 const invisible=new T.MeshBasicMaterial({visible:false});

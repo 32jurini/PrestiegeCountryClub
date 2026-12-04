@@ -1,11 +1,12 @@
-import {vehicles,paintOptions} from './vehicles.js?v=motors1';
+import {car as buildCar} from './estate.js?v=showroom1';
+import {vehicles,paintOptions} from './vehicles.js?v=showroom1';
 import {homes,clubTuning,foodEnergy,villageTime} from './club-life.js?v=mansion1';
-import {courseGuide} from './course-guide.js?v=motors1';
+import {courseGuide} from './course-guide.js?v=showroom1';
 import * as T from 'three';
 import {clone} from 'three/addons/utils/SkeletonUtils.js';
 import {apparelMark} from './pro-gear.js?v=village1';
-import {display} from './pavilion.js?v=motors1';
-import {itemById,wallet,checkout,slots,catalog,storeGroceries,eat,feedDog,sleep,buyHome,tuneClub,selectCar,styleCar} from './locker.js?v=motors1';
+import {display} from './pavilion.js?v=showroom1';
+import {itemById,wallet,checkout,slots,catalog,storeGroceries,eat,feedDog,sleep,buyHome,tuneClub,selectCar,styleCar} from './locker.js?v=showroom1';
 
 export function concierge({lobby,room,active,go,gear,visit,refresh}){
  const $=id=>document.getElementById(id),dialog=$('pavilionDialog'),body=$('pavilionBody'),walk=lobby.walk;
@@ -13,7 +14,7 @@ export function concierge({lobby,room,active,go,gear,visit,refresh}){
  const note=t=>{const status=$('walkStatus');clearTimeout(messageTimer);status.textContent=t;messageTimer=setTimeout(()=>{if(status.textContent===t)status.textContent=''},6500)};
  const button=(text,fn,parent=body)=>{const b=document.createElement('button');b.type='button';b.textContent=text;b.onclick=fn;parent.append(b);return b};
  const text=t=>{const e=document.createElement('p');e.textContent=t;body.append(e);return e};
- const panel=title=>{walk.keys.clear();$('pavilionTitle').textContent=title;body.replaceChildren();if(!dialog.open)dialog.showModal()};
+ const panel=title=>{dialog.classList.remove('vehicle-dialog');walk.keys.clear();$('pavilionTitle').textContent=title;body.replaceChildren();if(!dialog.open)dialog.showModal()};
  function checkoutPanel(role='Checkout'){
   panel('Checkout');const state=wallet();for(const id of [...walk.basket])if(state.owned.includes(id))walk.basket.delete(id);
   if(!walk.basket.size){text('Your basket is empty. Pick up an item from a shop display.');return}
@@ -117,13 +118,45 @@ export function concierge({lobby,room,active,go,gear,visit,refresh}){
   select.onchange=show;show();
   for(const [key,setup] of Object.entries(clubTuning))button(setup.label+(key==='standard'?' · Free':' · 45 credits'),()=>perform(()=>tuneClub(select.value,key),'Club fitting saved.',show));
  }
+ const vehiclePhotos=new Map();
+ let showroomRenderer;
+ function vehiclePhoto(id,options){
+  const spec=vehicles[id],key=[id,options?.color,options?.wheels].join(':');
+  if(vehiclePhotos.has(key))return vehiclePhotos.get(key);
+  if(!showroomRenderer){
+   showroomRenderer=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
+   showroomRenderer.setSize(560,290);showroomRenderer.setClearColor('#20343e');
+  }
+  const scene=new T.Scene(),camera=new T.PerspectiveCamera(34,560/290,.1,30);
+  camera.position.set(5.3,2.8,-6.6);camera.lookAt(0,.66,0);
+  const keyLight=new T.DirectionalLight('#fff2d8',3.25);keyLight.position.set(-3,7,-4);
+  const fill=new T.DirectionalLight('#bad5ff',2.2);fill.position.set(4,3,5);
+  const floor=new T.Mesh(new T.PlaneGeometry(18,18),new T.MeshStandardMaterial({color:'#334c58',roughness:.75}));
+  floor.rotation.x=-Math.PI/2;floor.position.y=-.015;
+  const model=buildCar(spec,options||spec).g;
+  scene.add(model,floor,keyLight,fill,new T.HemisphereLight('#e8f4ff','#5b5862',1.55));
+  showroomRenderer.render(scene,camera);
+  const source=showroomRenderer.domElement.toDataURL('image/webp',.87);
+  model.traverse(mesh=>mesh.geometry?.dispose());floor.geometry.dispose();floor.material.dispose();
+  if(vehiclePhotos.size>=36)vehiclePhotos.delete(vehiclePhotos.keys().next().value);
+  vehiclePhotos.set(key,source);return source;
+ }
  function vehiclePanel(garage){
-  panel(garage?'Club Garage':'Prestiege Motors');const state=wallet();
+  panel(garage?'Club Garage':'Prestiege Motors');dialog.classList.add('vehicle-dialog');
+  const state=wallet(),grid=document.createElement('div');grid.className='vehicle-grid';body.append(grid);
+  function photo(id,owned){
+   const img=document.createElement('img');img.className='vehicle-photo';
+   img.alt='In-game '+vehicles[id].name+' from the front three-quarter angle';
+   img.src=vehiclePhoto(id,owned);return img;
+  }
   for(const [id,car] of Object.entries(vehicles)){
    const owned=state.cars[id];if(garage&&!owned)continue;
-   button(car.name+' · '+(owned?(state.activeCar===id?'Active':'Owned'):car.price.toLocaleString()+' credits'),()=>{
-    panel(car.name);text('Top speed '+Math.round(car.speed*2.237)+' mph');
+   const status=owned?(state.activeCar===id?'Active car':'Owned'):car.price.toLocaleString()+' credits';
+   const card=button('',()=>{
+    panel(car.name);dialog.classList.add('vehicle-dialog');body.append(photo(id,owned));
+    text(car.description);text(status+' · In-game top speed '+Math.round(car.speed*2.237)+' mph');
     button(owned?'Select for driving':'Buy and select',()=>perform(()=>selectCar(id,!owned),'Vehicle selected.',()=>vehiclePanel(garage)));
+    button('Back to '+(garage?'garage':'showroom'),()=>vehiclePanel(garage));
     if(!garage||!owned)return;
     const colors=document.createElement('select');colors.ariaLabel='Paint color';
     ['Deep teal','Silver','Gold','Red','Ivory','Plum'].forEach((label,i)=>colors.add(new Option(label,paintOptions[i])));
@@ -131,7 +164,10 @@ export function concierge({lobby,room,active,go,gear,visit,refresh}){
     const wheels=document.createElement('input');wheels.type='checkbox';wheels.checked=owned.wheels;
     const label=document.createElement('label');label.append(wheels,' Gold rims');body.append(colors,label);
     button('Save customization',()=>perform(()=>styleCar(id,colors.value,wheels.checked),'Car customized.',()=>vehiclePanel(garage)));
-   });
+   },grid);
+   const title=document.createElement('strong'),detail=document.createElement('small');
+   title.textContent=car.name+' · '+status;detail.textContent=car.description;
+   card.append(photo(id,owned),title,detail);
   }
  }
  function realty(){

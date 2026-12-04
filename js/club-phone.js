@@ -1,7 +1,7 @@
-import {drawMap} from './club-map.js?v=motors1';
+import {drawMap} from './club-map.js?v=showroom1';
 import {buildings} from './village-roads.js?v=motors1';
 import {homes} from './club-life.js';
-import {wallet} from './locker.js?v=motors1';
+import {wallet} from './locker.js?v=showroom1';
 export function clubPhone(walk,room,openFriends,canOpen){
  const dialog=document.querySelector('#clubPhone'),screen=dialog.querySelector('section');
  const history=[];
@@ -9,20 +9,27 @@ export function clubPhone(walk,room,openFriends,canOpen){
   const b=document.createElement('button');b.textContent=label;b.onclick=action;parent.append(b);return b;
  }
  function page(title){
-  screen.replaceChildren();const h=document.createElement('h2');h.textContent=title;screen.append(h);
+  screen.classList.remove('phone-launcher');screen.replaceChildren();const h=document.createElement('h2');h.textContent=title;screen.append(h);
  }
  function map(){
   page('Village map');
-  const canvas=document.createElement('canvas');canvas.width=184;canvas.height=164;drawMap(walk,canvas);screen.append(canvas);
-  for(const [label,x,z,inside] of [['Home',-12,64.9],['Clubhouse',0,38,true],...buildings.map(b=>[b.name,b.x,b.front+2])]){
-   button(label,()=>{
+  const mapView=document.createElement('div');mapView.className='phone-map';screen.append(mapView);
+  const canvas=document.createElement('canvas');canvas.width=184;canvas.height=164;
+  drawMap(walk,canvas,true);mapView.append(canvas);
+  for(const [label,short,x,z,arrival,inside] of [
+   ['Home','Home',-12,66,64.9],['Clubhouse','Club',0,-97,38,true],
+   ...buildings.map(b=>[b.name,b.short,b.x,b.z,b.front+2])
+  ]){
+   const pin=button(short,()=>{
     const e=walk.estate;
     if(inside)walk.enterArcade();else{
      if(!walk.outside)walk.exitArcade();
-     e.pos.set(x,.075,label==='Home'?64+.9*homes[wallet().home].depth:z);walk.viewYaw=label==='Home'?Math.PI:0;
+     e.pos.set(x,.075,label==='Home'?64+.9*homes[wallet().home].depth:arrival);walk.viewYaw=label==='Home'?Math.PI:0;
     }
     walk.velocity.set(0,0);walk.lastMode=null;dialog.close();
-   });
+   },mapView);
+   pin.className='map-pin';pin.title='Travel to '+label;pin.setAttribute('aria-label',pin.title);
+   pin.style.left=(92+x*1.23)/184*100+'%';pin.style.top=(15+(z+102)*.75)/164*100+'%';
   }
   button('Back',home);
  }
@@ -45,9 +52,21 @@ export function clubPhone(walk,room,openFriends,canOpen){
   }
  }
  function home(){
-  page('Club Phone');button('Map & fast travel',map);button('Lobby messages',messages);
-  button('Friends & invites',()=>{dialog.close();openFriends()});
-  button('Credits',()=>{page('Club wallet');const p=document.createElement('p');const state=wallet();p.textContent=state.unlimited?'Unlimited credits':state.credits.toLocaleString()+' credits';screen.append(p);button('Back',home)});
+  page('Club Phone');screen.classList.add('phone-launcher');
+  const grid=document.createElement('div');grid.className='phone-apps';screen.append(grid);
+  function app(icon,label,color,open){
+   const tile=button('',open,grid),glyph=document.createElement('span');
+   glyph.textContent=icon;glyph.style.background=color;glyph.setAttribute('aria-hidden','true');
+   tile.append(glyph,document.createTextNode(label));
+  }
+  app('⌖','Map','#318c72',map);
+  app('✉','Messages','#416bb7',messages);
+  app('♣','Friends','#815eb1',()=>{dialog.close();openFriends()});
+  app('◈','Wallet','#a56c35',()=>{
+   page('Club wallet');const p=document.createElement('p');const state=wallet();
+   p.textContent=state.unlimited?'Unlimited credits':state.credits.toLocaleString()+' credits';
+   screen.append(p);button('Back',home);
+  });
  }
  function toggle(){
   if(dialog.open){dialog.close();return}

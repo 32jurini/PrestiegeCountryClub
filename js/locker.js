@@ -1,4 +1,4 @@
-import {vehicles,paintOptions} from './vehicles.js?v=motors1';
+import {vehicles,paintOptions} from './vehicles.js?v=showroom1';
 import {homes,foodEnergy,clubTuning,villageTime} from './club-life.js?v=mansion1';
 import {arrivals,provisions} from './arrivals.js?v=life1';
 // The clubhouse supports one local member per browser, including guest play before registration.
