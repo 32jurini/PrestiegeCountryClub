@@ -336,9 +336,9 @@ export class CourseRide{
   }else if(this.skip){this.distance=this.length;this.loading=this.unloading=1;this.elapsed=Math.max(this.elapsed,2)}else if(this.loading<1)this.loading=Math.min(1,this.loading+dt/5.8);
   else if(this.distance>=this.length)this.unloading=Math.min(1,this.unloading+dt/5.8);
   else{
-  const speed=Math.min(g.cartBoost?11:6.7,Math.sqrt(7*(this.length-this.distance))+.65);
+  const speed=Math.min((g.cartBoost||g.controllerCart?.boost)?11:6.7,Math.sqrt(7*(this.length-this.distance))+.65);
   this.speed=T.MathUtils.damp(this.speed,speed,2,dt);this.distance=Math.min(this.length,this.distance+dt*this.speed);
-  this.lane=T.MathUtils.damp(this.lane||0,(Number(!!g.cartRight)-Number(!!g.cartLeft))*steeringLimit,4,dt);
+  this.lane=T.MathUtils.damp(this.lane||0,(Number(!!(g.cartRight||g.controllerCart?.right))-Number(!!(g.cartLeft||g.controllerCart?.left)))*steeringLimit,4,dt);
   }
   const t=this.distance/this.length,p=this.curve.getPointAt(t),dir=this.curve.getTangentAt(t);
   p.x-=dir.z*this.lane;p.z+=dir.x*this.lane;

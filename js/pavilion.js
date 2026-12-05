@@ -3,10 +3,10 @@ import {SlidingEntrance,Attendants,serviceCounter} from './club-fixtures.js?v=vi
 import {courseArrival} from './course-arrival.js?v=journey1';
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {rider} from './course-ride.js?v=bagground1';
+import {rider} from './course-ride.js?v=dual1';
 import {fittedCap,provisionModel,ballSleeve} from './merchandise.js?v=life1';
 import {hangingPolo,fitShop,sideDisplays} from './shop-floor.js?v=village1';
-import {Estate,wheel,roadX} from './estate.js?v=estatehouse1';
+import {Estate,wheel,roadX} from './estate.js?v=dual1';
 import {fitAtrium} from './atrium.js?v=life1';
 import {drawMap} from './club-map.js?v=village2';
 import {clubModel,heelSocket} from './club-model.js?v=journey1';
@@ -263,13 +263,14 @@ export class Pavilion{
   this.sync=0;
   this.actions.send({type:'walk',x:position.x,y:position.y,z:position.z,yaw:this.lobby.local.root.rotation.y,moving,outside,driving,bag:!!this.hasBag});
  }
- sprinting(){return this.sprintToggle||this.keys.has('ShiftLeft')||this.keys.has('ShiftRight')}
+ sprinting(){return this.controller?.sprint||this.sprintToggle||this.keys.has('ShiftLeft')||this.keys.has('ShiftRight')}
  motion(dt,active){
   const direction=(pos,neg)=>active?(Number(this.keys.has(pos))-Number(this.keys.has(neg))):0;
-  this.turnRate=T.MathUtils.damp(this.turnRate,direction('ArrowLeft','ArrowRight')*1.95,9,dt);
-  this.pitchRate=T.MathUtils.damp(this.pitchRate,direction('ArrowDown','ArrowUp')*.78,9,dt);
+  const pad=active?this.controller:null;
+  this.turnRate=T.MathUtils.damp(this.turnRate,(direction('ArrowLeft','ArrowRight')-(pad?.rx||0))*1.95,9,dt);
+  this.pitchRate=T.MathUtils.damp(this.pitchRate,(direction('ArrowDown','ArrowUp')+(pad?.ry||0))*.78,9,dt);
   this.viewYaw+=this.turnRate*dt;this.lookPitch=T.MathUtils.clamp(this.lookPitch+this.pitchRate*dt,-.18,.65);
-  const side=direction('KeyD','KeyA'),forward=direction('KeyS','KeyW'),norm=Math.max(1,Math.hypot(side,forward));
+  const side=direction('KeyD','KeyA')+(pad?.lx||0),forward=direction('KeyS','KeyW')+(pad?.ly||0),norm=Math.max(1,Math.hypot(side,forward));
   const sn=Math.sin(this.viewYaw),cs=Math.cos(this.viewYaw);
   this.velocity.x=T.MathUtils.damp(this.velocity.x,(side*cs+forward*sn)/norm,12,dt);
   this.velocity.y=T.MathUtils.damp(this.velocity.y,(forward*cs-side*sn)/norm,12,dt);
@@ -410,7 +411,15 @@ export class Pavilion{
   this.holdPurchase(actor);
   if(actor.actions.get(actor.mode)?.time>.18)this.readyModel=actor.model;
   root.visible=!this.drive&&!!actor.model&&this.readyModel===actor.model;
-  this.followCamera(root.position,this.viewYaw,1.27,dt,(x,z)=>this.can(x,z),this.lookPitch);
+  const sn=Math.sin(this.viewYaw),cs=Math.cos(this.viewYaw);
+  let back=4.4;
+  if(!this.drive){for(let d=.2;d<=4.4;d+=.16){
+   const px=root.position.x+sn*d,pz=root.position.z+cs*d;
+   if(!this.can(px,pz)){back=Math.max(.15,d-.18);break}
+  }}
+  this.cameraBack=Math.min(back,T.MathUtils.damp(this.cameraBack??back,back,8,dt));back=this.cameraBack;
+  cam.position.set(root.position.x+back*sn,root.position.y+1.85+back*Math.sin(this.lookPitch),root.position.z+back*cs);
+  cam.lookAt(root.position.x-sn,root.position.y+1.65-Math.sin(this.lookPitch)*.8,root.position.z-cs);
   // Intersect sightlines to the nearest displays with the glazed storefront.
   // Solid dividing walls hide racks in neighboring shops from this viewpoint.
   for(const r of this.displayRooms){

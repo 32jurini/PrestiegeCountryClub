@@ -302,7 +302,8 @@ export class Estate{
  }
  tick(dt,active){
   const walk=this.walk,k=walk.keys,pressed=(a,b)=>active&&(k.has(a)||k.has(b));
-  const forward=Number(pressed('KeyW','ArrowUp'))-Number(pressed('KeyS','ArrowDown')),side=Number(pressed('KeyD','ArrowRight'))-Number(pressed('KeyA','ArrowLeft'));
+  const pad=active?walk.controller:null;
+  const forward=(pad?.throttle||0)+Number(pressed('KeyW','ArrowUp'))-Number(pressed('KeyS','ArrowDown')),side=(pad?.lx||0)+Number(pressed('KeyD','ArrowRight'))-Number(pressed('KeyA','ArrowLeft'));
   const a=walk.lobby.local,cam=walk.lobby.camera,focus=this.driving?this.car.position:this.pos;
   const shop=this.village.buildingAt(focus.x,focus.z);
   this.storeLights.forEach((l,i)=>{l.visible=!!shop;if(shop)l.position.set(shop.x+(i?1:-1)*shop.w*.22,3.50,shop.z+(i?1.1:-1.4))});
@@ -312,7 +313,7 @@ export class Estate{
   this.sun.target.position.set(focus.x,0,focus.z);this.sun.position.set(focus.x-27,36,focus.z+21);
   if(this.driving){
    const grass=!this.allowed(focus.x,focus.z);
-   const motion=driveStep(this.speed,this.steering,forward,side,!active||k.has('Space'),grass,this.carSpeed||17,dt);
+   const motion=driveStep(this.speed,this.steering,T.MathUtils.clamp(forward,-1,1),T.MathUtils.clamp(side,-1,1),!active||k.has('Space')||pad?.brake,grass,this.carSpeed||17,dt);
    this.speed=motion.speed;this.steering=motion.steering;this.yaw+=motion.yawDelta;
    const dist=this.speed*dt,nx=focus.x-Math.sin(this.yaw)*dist,nz=focus.z-Math.cos(this.yaw)*dist;
    if(this.canDrive(nx,nz)){
@@ -334,8 +335,11 @@ export class Estate{
    this.home.animate(walk.time,this.home.greetUntil>performance.now());
    const moving=!!(x||z);if(moving)walk.face(a.root,x,z,dt);
    if(a.root.parent!==this.scene)this.scene.add(a.root);a.root.position.copy(this.pos);a.club.visible=false;const clip=moving?(walk.sprinting()&&a.actions.has('run')?'run':'walk'):'idle';a.animate(clip,a.actions.has(clip)&&!a.actions.get(clip).isRunning());a.update(dt);a.root.visible=!!a.model&&!!a.actions.get(a.mode)?.time;
+   const sn=Math.sin(walk.viewYaw),cs=Math.cos(walk.viewYaw);
    walk.holdPurchase(a);
-   walk.followCamera(this.pos,walk.viewYaw,1.27,dt,(x,z)=>this.canWalk(x,z),walk.lookPitch);
+   let back=this.inside()?2.3:location?3.4:5.4;
+   for(let d=.18;d<back;d+=.18){if(!this.canWalk(this.pos.x+sn*d,this.pos.z+cs*d)){back=Math.max(.14,d-.17);break}}
+   cam.position.copy(this.pos).add(new T.Vector3(sn*back,1.78+back*Math.sin(walk.lookPitch),cs*back));cam.lookAt(this.pos.x-sn,1.65-.8*Math.sin(walk.lookPitch),this.pos.z-cs);
    walk.syncPose(dt,this.pos,moving,true);
   }
   const night=!!this.life?.night,wet=!!this.life?.rain;
