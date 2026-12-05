@@ -1,9 +1,10 @@
-import {urbanBusinesses} from './metro.js?v=north1';
+import {retailStock} from './city-retail.js?v=clubs1';
+import {urbanBusinesses} from './metro.js?v=clubs1';
 import {finish,contactPatch} from './interior-finishes.js?v=village1';
 import * as T from 'three';
-import {buildings} from './village-roads.js?v=north1';
+import {buildings} from './village-roads.js?v=clubs1';
 import {SlidingEntrance,serviceCounter} from './club-fixtures.js?v=metro1';
-import {itemById} from './locker.js?v=north1';
+import {catalog,itemById} from './locker.js?v=north1';
 
 const clearGlass=new T.MeshStandardMaterial({color:0xb3d6d7,transparent:true,opacity:.23,side:T.DoubleSide,depthWrite:false,roughness:.2});
 const invisible=new T.MeshBasicMaterial({visible:false});
@@ -62,16 +63,25 @@ export class VillageShops{
    box(group,x,3.46,front,w,1.03,.24,tone);box(group,x,3.05,front+.46,w+.54,.12,1.20,oak);
    sign(group,name.toUpperCase(),x,3.55,front+.135,market?8.1:7.8,.73,tone,'#f6f0dc');
    for(const k of [-1,0,1])box(group,x+k*w*.32,3.87,z,.13,.05,d*.78,'#eee8ce');
+   if(b.courses){
+    box(group,x,3.02,front+.9,w+.65,.19,2.24,'#e1dbca');
+    for(const side of [-1,1])for(const span of [.23,.46]){
+     const px=x+side*w*span;
+     box(group,px,1.5,front+1.55,.24,3,.24,'#dfdccc');
+     this.walls.push([px,front+1.55,.25,.25]);
+    }
+   }
    shopLighting(group,b,tools);
    for(const k of [-1,1])this.walls.push([x+k*w*.30,back+.53,1.82,.63]);
    // Cashier and terminal sit on the customer side of the back wall under the lane number.
    const deskZ=back+2.10;
-   serviceCounter(group,this,x,deskZ,b.courses?'Tee times':b.service==='hotel'||b.service==='info'?'Reception':'Checkout',tone,{box,sign});
+   serviceCounter(group,this,x,deskZ,b.courses?'Clubhouse reception':b.service==='hotel'||b.service==='info'?'Reception':'Checkout',tone,{box,sign});
    this.walls.push([x,deskZ-.88,.40,.37]);
-   this.stations.push({x,z:deskZ+1,site:building,id:b.courses?'coast-courses':b.service|| (b.id==='harbor-outfitters'||b.stock?'pay':market?'pay':b.short==='Realty'?'realty':b.short==='Motors'?'motors':b.short==='Garage'?'garage':'fitting'),label:b.courses?'Choose a course':b.service==='hotel'?'Front desk':b.service==='info'?'Visitor information':b.service==='motors'?'Browse cars':b.service==='garage'?'Open garage':b.service==='fitting'?'Equipment fitting':b.id==='harbor-outfitters'||b.stock?'Checkout':market?'Checkout':b.short==='Realty'?'Browse houses':b.short==='Motors'?'Browse cars':b.short==='Garage'?'Open garage':'Club fitting & checkout'});
+   this.stations.push({x,z:deskZ+1,site:building,id:b.courses?'coast-courses':b.departments?'retail':b.service|| (b.id==='harbor-outfitters'||b.stock?'pay':market?'pay':b.short==='Realty'?'realty':b.short==='Motors'?'motors':b.short==='Garage'?'garage':'fitting'),label:b.courses?'Enter clubhouse':b.departments?'Browse gear & checkout':b.service==='hotel'?'Front desk':b.service==='info'?'Visitor information':b.service==='motors'?'Browse cars':b.service==='garage'?'Open garage':b.service==='fitting'?'Equipment fitting':b.id==='harbor-outfitters'||b.stock?'Checkout':market?'Checkout':b.short==='Realty'?'Browse houses':b.short==='Motors'?'Browse cars':b.short==='Garage'?'Open garage':'Club fitting & checkout'});
    estate.walk.staff.post(estate.scene,x,deskZ-.88,name+' cashier',market?'female':'male',market?'#56715d':'#607389',market?'#8a5b46':'#bb8b69','talk').floorHeight=.120;
-   sign(group,b.courses?'OCEAN’S EDGE  /  TEE TIMES':b.id==='harbor-outfitters'?'COASTAL GOLF  /  OUTFITTERS':market?'PRODUCE  /  PANTRY':b.short==='Realty'?'HOMES  /  PROPERTY':'FITTING  /  REPAIRS',x,2.40,back+.102,5.4,.44,tone,'#eae4ca');
-   const ids=b.stock||(b.service==='fitting'?['pg-s159']:b.id==='harbor-outfitters'?['tm-mg4','pg-s159','studio-links','sm-c130']:!market&&b.short!=='Workshop'?[]:market?(b.id?.startsWith('metro-business-')?['market-water','market-coffee','market-bar']:['market-water','market-coffee','market-trail','market-granola','market-apple','market-orange','market-pear','market-bar','dog-treat']):['tm-mg4','pg-s159','studio-links','sm-c130']);
+   sign(group,b.courses?'MEMBER SERVICES  /  TEE TIMES':b.id==='harbor-outfitters'?'COASTAL GOLF  /  OUTFITTERS':b.departments?'GEAR  /  CHECKOUT':market?'PRODUCE  /  PANTRY':b.short==='Realty'?'HOMES  /  PROPERTY':'FITTING  /  REPAIRS',x,2.40,back+.102,5.4,.44,tone,'#eae4ca');
+   const samples=b.departments?.flatMap(name=>retailStock(name,catalog).slice(0,2).map(item=>item.id));
+   const ids=samples||b.stock||(b.service==='fitting'?['pg-s159']:b.id==='harbor-outfitters'?['tm-mg4','pg-s159','studio-links','sm-c130']:!market&&b.short!=='Workshop'?[]:market?(b.id?.startsWith('metro-business-')?['market-water','market-coffee','market-bar']:['market-water','market-coffee','market-trail','market-granola','market-apple','market-orange','market-pear','market-bar','dog-treat']):['tm-mg4','pg-s159','studio-links','sm-c130']);
    for(const [j,id] of ids.entries()){
     const item=itemById(id),center=j>=4,side=j===8?-1:(j%4<2)?-1:1,face=-side;
     const sx=x+side*(center?(j===8?5.3:3.45):w/2-1.75),sz=j===8?z-4.60:z+(j%2?2.64:-1.97),sy=market?.79:.81;

@@ -1,3 +1,4 @@
+import {clubs} from './club-venues.js?v=clubs1';
 export const cityStore={
  id:'metro-golf',name:'Marina City Golf',short:'Marina Golf',
  x:234,z:-195,w:23,d:14,tone:'#4c6671',start:[133,-30],
@@ -5,7 +6,7 @@ export const cityStore={
  lot:{x:234,z:-176,w:28,d:14},stock:['tm-mg4','pg-s159','sm-c130']
 };
 export const resortClub={
- id:'palms',name:'Palms Resort Club',short:'Palms Club',courses:['royal','misty'],
+ ...clubs.palms,short:'Palms Club',
  x:362,z:-268,w:27,d:15,tone:'#6d7565',start:[234,-176],
  via:[[267,-178],[296,-201],[322,-231],[362,-247]],
  lot:{x:362,z:-247,w:32,d:14}
@@ -30,15 +31,23 @@ export const blocks=[
  [385,-228,17,15,9],[344,-216,17,13,10]
 ];
 const tenantNames=[
- ['Marina Coffee','market'],['Boulevard Suites','hotel'],['The Caddie Shop','stock'],
+ ['Marina Coffee','market'],['Marina City Golf Club','club'],['TaylorMade & PING','stock'],
  ['Harbor Information','info'],['Oceanview Pantry','market'],['Marina Inn','hotel'],
- ['Canal Golf Fitting','fitting'],['Crosswind Apparel','stock'],['City Corner Market','market'],
- ['Boulevard Golf Supply','stock'],['Marina Motor Gallery','motors'],['City Garage','garage'],
- ['Palms Guest House','hotel'],['Resort Market','market'],['Palms Golf Supply','stock'],
+ ['Canal Golf Fitting','fitting'],['Nike & adidas Golf','stock'],['City Corner Market','market'],
+ ['Callaway & Club Studio','stock'],['Marina Motor Gallery','motors'],['City Garage','garage'],
+ ['Palms Guest House','hotel'],['Resort Market','market'],['Bag House & Club Supply','stock'],
  ['Lakeshore Information','info'],['Terrace Coffee','market']
 ];
+const retail = {
+ 2:{name:'TaylorMade & PING',departments:['TaylorMade','PING']},
+ 7:{name:'Nike & adidas Golf',departments:['Nike','adidas']},
+ 9:{name:'Callaway & Club Studio',departments:['Callaway','Club Studio']},
+ 14:{name:'Bag House & Club Supply',departments:['Bag House','Club Supply']}
+};
 export const urbanBusinesses=blocks.map(([x,z,w,d],i)=>{
  const [name,type]=tenantNames[i];
+ if(i===1)return {...clubs['marina-club'],short:'Marina Club',x,z,w,d,front:z+d/2};
+ if(retail[i])return {id:'metro-business-'+i,short:retail[i].name,x,z,w,d,front:z+d/2,tone:'#45626b',...retail[i]};
  return {id:'metro-business-'+i,name,short:name,x,z,w,d,tone:'#526a71',front:z+d/2,
   type,service:['stock','market'].includes(type)?null:type,
   stock:type==='stock'?['tm-mg4','pg-s159','sm-c130'].slice(i%3,i%3+1):null};
@@ -101,6 +110,6 @@ const names=['Maya','Jordan','Noah','Avery','Leo','Priya','Sofia','Riley','Owen'
 export function metroResidents(){
  return walkers.map(([x,z],i)=>({
   x,z,name:names[i],patrol:i%3===0?1.15:.65,phase:i*1.36,
-  line:i<4?'The coast road continues north to Marina City.':i<19?'The city golf shop is near the boulevard. Follow the road east to Palms Resort.':'Palms Club has two courses on the tee sheet. Check in at the desk.'
+  line:i<4?'The coast road continues north to Marina City.':i<19?'The city golf shop is near the boulevard. Follow the road east to Palms Resort.':'Palms Club has six courses on the tee sheet. Check in at the desk.'
  }));
 }

@@ -1,6 +1,6 @@
-import {northernVenues,northernRoads} from './uptown.js?v=north1';
-import {metroDestinations,metroRoads} from './metro.js?v=north1';
-import {coastClub,coastShop} from './coast.js?v=north1';
+import {northernVenues,northernRoads} from './uptown.js?v=clubs1';
+import {metroDestinations,metroRoads} from './metro.js?v=clubs1';
+import {coastClub,coastShop} from './coast.js?v=clubs1';
 import {finish} from './interior-finishes.js?v=village1';
 import * as T from 'three';
 export const roadX=z=>3.1*Math.sin((65-z)*Math.PI/74);

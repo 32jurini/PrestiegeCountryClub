@@ -1,7 +1,7 @@
-import {urbanBusinesses} from './metro.js?v=north1';
-import {outdoorMapPoint,discovered} from './coast.js?v=north1';
+import {urbanBusinesses} from './metro.js?v=clubs1';
+import {outdoorMapPoint,discovered} from './coast.js?v=clubs1';
 import {homePlotX,homes} from './club-life.js?v=village2';
-import {roadX,regionalRoads} from './village-roads.js?v=north1';
+import {roadX,regionalRoads} from './village-roads.js?v=clubs1';
 export function drawMap(w,canvas=document.getElementById('clubMap'),overview=false){
  const p=canvas.getContext('2d'),outside=overview||!!w.outside;
  if(w.drive?.arrival){
@@ -41,7 +41,7 @@ export function drawMap(w,canvas=document.getElementById('clubMap'),overview=fal
   p.fillStyle='#e8bb67';p.fillRect(X(e.car.position.x)-2,Z(e.car.position.z)-2,5,5);
  }else{
   rect(0,5,32,66,'#374d4c');rect(0,5,6.6,65,'#60645b');
-  for(const [x,z,name] of [[-10,24,'TaylorMade'],[10,24,'Callaway'],[-10,12,'PING'],[10,12,'Bag House'],[-10,0,'Nike'],[10,0,'adidas'],[-10,-12,'Club Studio'],[10,-12,'Club Supply'],[-8,-21,'Lockers'],[8,-21,'Checkout']]){rect(x,z,10,7,'#435e5a');label(name,x,z+.8)}
+  for(const [x,z,name] of [[-10,24,'Lounge'],[10,24,'Recovery'],[-10,12,'Gallery'],[10,12,'Course Library'],[-10,0,'Practice'],[10,0,'My Player'],[-10,-12,'Club History'],[10,-12,'Reception'],[-8,-21,'Lockers'],[8,-21,'Concierge']]){rect(x,z,10,7,'#435e5a');label(name,x,z+.8)}
   label('Departures',0,-26);label('Range',-8,33);label('Reception',8,33);p.fillStyle='#74bdca';p.beginPath();p.arc(X(0),Z(-6),5,0,Math.PI*2);p.fill();
   for(const a of w.lobby.poses.values()){if(a.outside||performance.now()-a.time>1800)continue;p.fillStyle='#9ac8ed';p.beginPath();p.arc(X(a.x),Z(a.z),2.8,0,7);p.fill()}
  }

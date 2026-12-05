@@ -1,9 +1,8 @@
 import {galleryPlanter} from './interior-finishes.js?v=village1';
 import * as T from 'three';
-import {brandTexture} from './pro-gear.js?v=village1';
 
 // Public gallery, display windows and the barrel-vaulted glass roof share the playable floor plan.
-export function fitAtrium(g,walk,{box,mesh,material,sign,display,shops,catalog}){
+export function fitAtrium(g,walk,{box,mesh,material,sign,facilities}){
  const cream='#cbd4d5',trim='#829b9a',dark='#343d42',glass=new T.MeshStandardMaterial({color:0xb8e4e4,transparent:true,opacity:.20,metalness:.15,roughness:.12,depthWrite:false,side:T.DoubleSide});
  const glow=new T.MeshBasicMaterial({color:0xe2f5f6});
  const light=(x,y,z,w,h,d)=>mesh(g,new T.BoxGeometry(w,h,d),glow,x,y,z);
@@ -59,7 +58,7 @@ export function fitAtrium(g,walk,{box,mesh,material,sign,display,shops,catalog})
  }
  for(let i=0;i<3;i++){const ring=mesh(g,new T.TorusGeometry(1,.009,6,60),new T.MeshBasicMaterial({color:'#b5dce0',transparent:true,depthWrite:false}),0,.472,-6);ring.rotation.x=Math.PI/2;rings.push(ring)}
  walk.walls.push([0,-6,2.22,2.22]);
- for(const [name,,,side,z,tone] of shops){
+ for(const [name,side,z,tone] of facilities){
   const x=side*6.7;
   for(const k of [-1,1]){
    const dz=k*3.47,len=3.33;mesh(g,new T.BoxGeometry(.055,2.96,len),glass,x,1.56,z+dz);
@@ -67,15 +66,9 @@ export function fitAtrium(g,walk,{box,mesh,material,sign,display,shops,catalog})
    box(g,x,.12,z+dz,.16,.24,len,dark);walk.walls.push([x,z+dz,.21,len/2+.16]);
   }
   box(g,x,3.51,z,.29,.89,10.5,tone);
-  const plate=sign(g,name==='adidas'?name:name.toUpperCase(),x-side*.16,3.5,z,5.9,.72,tone);plate.rotation.y=-side*Math.PI/2;
+  const plate=sign(g,name.toUpperCase(),x-side*.16,3.5,z,5.9,.72,tone);plate.rotation.y=-side*Math.PI/2;
   for(const offset of [-3.6,0,3.6])light(side*10,3.99,z+offset,5.7,.045,.075);
-  if(name==='Nike'){
-   const mark=mesh(g,new T.PlaneGeometry(1.65,.82),new T.MeshBasicMaterial({map:brandTexture('Nike'),transparent:true,depthWrite:false}),x-side*.18,3.51,z+side*3.48);mark.rotation.y=-side*Math.PI/2;
-  }else if(name==='adidas'){
-   for(let i=0;i<3;i++){const h=.19+i*.14;box(g,x-side*.18,3.40+h/2,z+side*(3.08+i*.16),.05,h,.11,'#f0f6f5').rotation.x=side*.34}
-   for(let i=0;i<3;i++){const h=.78+i*.33;box(g,side*15.66,2.12,z+(i-1)*.55,.10,h,.32,'#e9f1ed').rotation.x=-.35}
-   const word=sign(g,'adidas',side*15.56,1.09,z,3.1,.62,tone);word.rotation.y=-side*Math.PI/2;
-  }
+
  }
  return t=>{
   for(let i=0;i<144;i++){

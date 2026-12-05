@@ -3,7 +3,7 @@ import {Golfer} from './actors.js?v=motors1';
 import {apparelMark,fitBag} from './pro-gear.js?v=village1';
 import {itemById} from './locker.js?v=north1';
 import {buildBag,setBagDriver} from './golf-bag.js?v=journey1';
-import {Pavilion,shoulderBag} from './pavilion.js?v=north1';
+import {Pavilion,shoulderBag} from './pavilion.js?v=clubs1';
 
 export class Clubhouse{
  constructor(local,stage,finish){
@@ -34,7 +34,7 @@ export class Clubhouse{
   this.camera.aspect=w/h;this.camera.updateProjectionMatrix();this.walk.tick(dt,this.actions.active());this.camera.updateMatrixWorld();
   const scene=this.walk.outside?this.walk.estate.scene:this.scene;
   for(const [k,a] of this.actors){
-   if(this.walk.drive||this.poses.get(k)?.driving||!this.poses.has(k)||!!this.poses.get(k).outside!==this.walk.outside){a.root.visible=false;this.bags.get(k).visible=false;this.tags.get(k).hidden=true;continue}
+   if(this.walk.drive||this.poses.get(k)?.driving||!this.poses.has(k)||!!this.poses.get(k).outside!==this.walk.outside||(!this.walk.outside&&(this.poses.get(k).venue||'prestiege')!==this.walk.venue.id)){a.root.visible=false;this.bags.get(k).visible=false;this.tags.get(k).hidden=true;continue}
    if(a.root.parent!==scene)scene.add(a.root);a.root.visible=true;const p=this.poses.get(k);
    if(p){const v=new T.Vector3(p.x,Number.isFinite(p.y)?Math.max(0,Math.min(.45,p.y)):0,p.z);if(a.root.position.distanceToSquared(v)>225)a.root.position.copy(v);else a.root.position.lerp(v,1-Math.exp(-dt*18));a.root.rotation.y=p.yaw;a.animate(p.moving&&performance.now()-p.time<450?'walk':'idle')}
    a.club.visible=false;a.update(dt);const bag=this.bags.get(k);bag.visible=!!p?.bag;if(bag.visible)shoulderBag(bag,a);

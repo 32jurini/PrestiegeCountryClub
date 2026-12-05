@@ -1,7 +1,7 @@
-import {drawMap} from './club-map.js?v=north1';
-import {buildings} from './village-roads.js?v=north1';
-import {discovered,outdoorMapPoint} from './coast.js?v=north1';
-import {urbanBusinesses} from './metro.js?v=north1';
+import {drawMap} from './club-map.js?v=clubs1';
+import {buildings} from './village-roads.js?v=clubs1';
+import {discovered,outdoorMapPoint} from './coast.js?v=clubs1';
+import {urbanBusinesses} from './metro.js?v=clubs1';
 import {wallet} from './locker.js?v=north1';
 export function clubPhone(walk,room,openFriends,canOpen){
  const dialog=document.querySelector('#clubPhone'),screen=dialog.querySelector('section');
@@ -34,7 +34,7 @@ export function clubPhone(walk,room,openFriends,canOpen){
     if(id==='prestiege')walk.enterArcade();
     else{
      if(!walk.outside)walk.exitArcade();
-     estate.pos.set(place.x,.075,place.front+2);walk.viewYaw=0;
+     estate.mode='foot';estate.speed=0;estate.pos.set(place.x,.075,place.front+2);walk.viewYaw=0;
     }
     walk.velocity.set(0,0);walk.lastMode=null;dialog.close();
    },mapView);

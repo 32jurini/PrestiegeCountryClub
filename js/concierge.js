@@ -1,13 +1,14 @@
-import {northernCourses} from './northern-courses.js?v=north1';
+import {retailStock} from './city-retail.js?v=clubs1';
+import {COURSES} from './world.js?v=north1';
 import {restAtLodge} from './locker.js?v=north1';
-import {car as buildCar} from './estate.js?v=north1';
+import {car as buildCar} from './estate.js?v=clubs1';
 import {vehicles,paintOptions} from './vehicles.js?v=showroom1';
 import {homes,clubTuning,foodEnergy,villageTime} from './club-life.js?v=village2';
 import {courseGuide} from './course-guide.js?v=north1';
 import * as T from 'three';
 import {clone} from 'three/addons/utils/SkeletonUtils.js';
 import {apparelMark} from './pro-gear.js?v=village1';
-import {display} from './pavilion.js?v=north1';
+import {display} from './pavilion.js?v=clubs1';
 import {itemById,wallet,checkout,slots,catalog,storeGroceries,eat,feedDog,sleep,buyHome,tuneClub,selectCar,styleCar} from './locker.js?v=north1';
 
 export function concierge({lobby,room,active,go,gear,visit,refresh}){
@@ -180,6 +181,15 @@ export function concierge({lobby,room,active,go,gear,visit,refresh}){
   });
  }
  walk.inspect=product;
+ function departures(){
+  if(room.connected){dialog.close();room.beginVote(walk.venue.courses,walk.venue.id);return}
+  if(!walk.hasBag){panel('Grab your golf bag');text('Pick up your bag at Member Lockers before heading to the course.');button('Got it',()=>dialog.close());return}
+  panel(walk.venue.name+' · Tee sheet');
+  for(const course of walk.venue.courses)button(COURSES[course].name,()=>courseGuide(course,key=>{
+   dialog.close();
+   if(walk.venueSite)go(key);else walk.depart(key,()=>go(key));
+  }));
+ }
  function interact(){
   if(!active()||walk.drive)return;
   const s=walk.outside?walk.estate.interact():walk.nearest();if(!s)return;
@@ -191,14 +201,27 @@ export function concierge({lobby,room,active,go,gear,visit,refresh}){
   if(s.id==='info'){
    panel(s.site.name);text('Take the northern highway from Palms to Juniper Canyon. Continue northwest to Silverlake Lodge. Visit a clubhouse before it appears as a fast-travel stop.');return;
   }
-  if(s.id==='coast-courses'){
-   if(room.connected){room.beginVote(s.site.courses,s.site.id);return}
-   panel(s.site.name);
-   for(const course of s.site.courses){
-    const title=document.querySelector('[data-course="'+course+'"] h3')?.textContent||northernCourses[course]?.name||course;
-    button(title,()=>courseGuide(course,key=>{dialog.close();go(key)}));
-   }
-   return;
+  if(s.id==='coast-courses'){walk.enterArcade(false,s.site);return}
+  if(s.id==='retail'){
+   if(walk.estate.life?.night){panel('Shop closed');text('Village shops open from 07:00 to 20:00.');return}
+   const browse=()=>{
+    panel(s.site.name);button('Checkout',()=>checkoutPanel(s.site.name+' cashier'));
+    for(const department of s.site.departments)button(department,()=>{
+     panel(department);button('Back to storefront',browse);
+     const items=retailStock(department,catalog);
+     for(const [index,item] of items.entries())button(item.name+' · $'+item.price,()=>product({shop:department,items},index));
+    });
+   };
+   browse();return;
+  }
+  if(s.id==='recovery'){
+   panel('Recovery Lounge');text('Rest before your next round to restore your energy.');
+   button('Rest',()=>perform(restAtLodge,'Energy restored.'));return;
+  }
+  if(s.id==='gallery'){
+   panel(walk.venue.gallery);
+   text(walk.venue.courses.map(key=>COURSES[key].name).join(' · '));
+   button('View tee sheet',departures);return;
   }
   if(s.id==='fridge'){fridge();return}
   if(s.id==='tv'){note(walk.estate.home.toggleTV()?'TV on · Club sports channel':'TV off');return}
@@ -218,10 +241,7 @@ export function concierge({lobby,room,active,go,gear,visit,refresh}){
   if(s.items){product(s);return}
   if(s.id==='pay'){const role=s.staff||(s.site?s.site.name+' cashier':'Checkout');walk.staff.greet(role);checkoutPanel(role);return}
   if(s.id==='locker'){panel('Member lockers');button(walk.hasBag?'Collect equipped bag again':'Grab my golf bag',()=>{walk.carry();dialog.close();note('Bag collected. Follow the signs to Course departures.')});button('Equip items from my locker',()=>{dialog.close();gear()});return}
-  if(room.connected){room.beginVote();return}
-  if(!walk.hasBag){panel('Grab your golf bag');text('Pick up your bag at Member Lockers before heading to the course.');button('Got it',()=>dialog.close());return}
-  panel('Course departures');
-  for(const b of document.querySelectorAll('[data-course]'))button(b.querySelector('h3').textContent,()=>courseGuide(b.dataset.course,key=>{dialog.close();walk.depart(key,()=>go(key))}));
+  if(s.id==='depart')departures();
  }
  $('walkUse').onclick=interact;$('pavilionClose').onclick=()=>dialog.close();
  const sprint=$('sprintToggle');

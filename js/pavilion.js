@@ -1,23 +1,23 @@
-import {northernName} from './uptown.js?v=north1';
-import {metroName} from './metro.js?v=north1';
-import {finish,contactPatch} from './interior-finishes.js?v=village1';
+import {clubs} from './club-venues.js?v=clubs1';
+import {northernName} from './uptown.js?v=clubs1';
+import {metroName} from './metro.js?v=clubs1';
+import {finish} from './interior-finishes.js?v=village1';
 import {SlidingEntrance,Attendants,serviceCounter} from './club-fixtures.js?v=metro1';
 import {courseArrival} from './course-arrival.js?v=journey1';
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {rider} from './course-ride.js?v=north1';
 import {fittedCap,provisionModel,ballSleeve} from './merchandise.js?v=life1';
-import {hangingPolo,fitShop,sideDisplays} from './shop-floor.js?v=village1';
-import {Estate,wheel,roadX} from './estate.js?v=north1';
-import {fitAtrium} from './atrium.js?v=life1';
-import {drawMap} from './club-map.js?v=north1';
+import {hangingPolo} from './shop-floor.js?v=village1';
+import {Estate,wheel,roadX} from './estate.js?v=clubs1';
+import {fitAtrium} from './atrium.js?v=clubs1';
+import {drawMap} from './club-map.js?v=clubs1';
 import {clubModel,heelSocket} from './club-model.js?v=journey1';
 import {buildBag} from './golf-bag.js?v=journey1';
 import {fitBag} from './pro-gear.js?v=village1';
-import {catalog,itemById,wallet} from './locker.js?v=north1';
+import {itemById,wallet} from './locker.js?v=north1';
 import {poloTile} from './polo-patterns.js?v=playergear1';
 
-const hitMaterial=new T.MeshBasicMaterial({visible:false});
 const mats=new Map(),products=new Map();
 function material(color){if(!mats.has(color))mats.set(color,new T.MeshStandardMaterial({color,roughness:.66}));return mats.get(color)}
 function mesh(group,geo,mat,x,y,z){const o=new T.Mesh(geo,mat);o.position.set(x,y,z);group.add(o);return o}
@@ -63,15 +63,15 @@ function display(item){
  }
  products.set(item.id,g);return g.clone();
 }
-const shops=[
- ['TaylorMade','Club fitting',i=>i.brand==='TaylorMade',-1,24,'#263f48'],
- ['Callaway','Club fitting',i=>i.brand==='Callaway'||i.id==='chrome-soft',1,24,'#234d43'],
- ['PING','Club fitting',i=>i.brand==='PING',-1,12,'#495158'],
- ['Bag House','Stand, cart & staff bags',i=>i.slot==='bag',1,12,'#36574d'],
- ['Nike','Golf apparel',i=>i.brand==='Nike',-1,0,'#233940'],
- ['adidas','Golf apparel',i=>i.brand==='adidas',1,0,'#28454a'],
- ['Club Studio','Drivers, woods & irons',i=>!i.brand&&['driver','irons','wood','hybrid','wedge','putter'].includes(i.slot),-1,-12,'#2c444d'],
- ['Club Supply','Bags, balls & apparel',i=>(!i.brand||i.brand==='Titleist')&&['shirt','cap','ball'].includes(i.slot),1,-12,'#315548']
+const facilities=[
+ ['Members Lounge',-1,24,'#36574d','gallery'],
+ ['Recovery Lounge',1,24,'#234d43','recovery'],
+ ['Champions Gallery',-1,12,'#495158','gallery'],
+ ['Course Library',1,12,'#36574d','depart'],
+ ['Practice Studio',-1,0,'#233940','range'],
+ ['Player Studio',1,0,'#28454a','services'],
+ ['Club History',-1,-12,'#2c444d','gallery'],
+ ['Golfer Reception',1,-12,'#315548','depart']
 ];
 // Bake the fixed architecture into one draw call per finish.
 function batchArchitecture(scene){
@@ -82,31 +82,6 @@ function batchArchitecture(scene){
   if(!buckets.has(key))buckets.set(key,[]);buckets.get(key).push(g);o.removeFromParent();o.geometry.dispose();
  }
  for(const [mat,geos] of buckets){const merged=mergeGeometries(geos);if(merged)scene.add(new T.Mesh(merged,mat));geos.forEach(g=>g.dispose())}
-}
-// Stock is static until a separate copy is put in the golfer's hand. Batch by room
-// so the renderer can cull a whole shop while click targets retain their item IDs.
-function batchShop(room){
- room.updateMatrixWorld(true);
- const bins=new Map();
- room.traverse(o=>{
-  if(!o.isMesh||!o.material.visible||o.material.transparent||Array.isArray(o.material)||o.userData.station)return;
-  const geo=o.geometry,key=[o.material.id,!!geo.index,...Object.keys(geo.attributes).sort()].join('/');
-  if(!bins.has(key))bins.set(key,[]);
-  bins.get(key).push(o);
- });
- for(const pieces of bins.values()){
-  if(pieces.length<2)continue;
-  const m=pieces[0].material,geometry=pieces[0].geometry;
-  if(pieces.every(p=>p.geometry===geometry)){
-   const copies=new T.InstancedMesh(geometry,m,pieces.length);
-   pieces.forEach((p,i)=>copies.setMatrixAt(i,p.matrixWorld));room.add(copies);
-  }else{
-   const shape=pieces.map(p=>p.geometry.clone().applyMatrix4(p.matrixWorld));
-   const merged=mergeGeometries(shape);shape.forEach(g=>g.dispose());if(!merged)continue;
-   room.add(new T.Mesh(merged,m));
-  }
-  pieces.forEach(p=>p.removeFromParent());
- }
 }
 // The bag rides in the avatar's coordinate system. Follow the animated upper back
 // without inheriting the FBX bone's centimeter scale or its local axis convention.
@@ -124,8 +99,8 @@ export function shoulderBag(bag,actor){
 }
 export class Pavilion{
  constructor(lobby,actions){
-  this.lobby=lobby;this.actions=actions;this.world=lobby.scene;this.keys=new Set();this.stations=[];this.stockTargets=[];this.walls=[];this.paths=new Map();this.pos=new T.Vector3(0,0,8);this.remotes=new Map();this.basket=new Set();
-  this.staff=new Attendants();this.displayRooms=[];
+  this.lobby=lobby;this.actions=actions;this.world=lobby.scene;this.keys=new Set();this.stations=[];this.walls=[];this.paths=new Map();this.pos=new T.Vector3(0,0,8);this.remotes=new Map();this.basket=new Set();
+  this.staff=new Attendants();
   this.shopLight=new T.PointLight(0xffeed2,26,13,2);this.world.add(this.shopLight);
   const g=this.world;g.background=new T.Color(0xb4d4da);g.fog=new T.FogExp2(0xc3d8d5,.007);
   const wall=(x,z,w,h,d,color)=>{box(g,x,h/2,z,w,h,d,color);this.walls.push([x,z,w/2+.26,d/2+.26])};
@@ -133,78 +108,64 @@ export class Pavilion{
   box(g,0,.01,6,13.25,.024,68,'#a6b5b6').material=finish('slate',6,31);
   for(const x of [-6.48,6.48])box(g,x,.034,6,.065,.02,68,'#748e91');
   for(let z=-27;z<40;z+=4)box(g,0,.026,z,12.96,.012,.012,'#9aa9a8');
-  const parquet=finish('oak',5,7);
-  for(const [name,,accept,side,z,tone] of shops){
-   const g=new T.Group();g.name=name+' displays';this.world.add(g);
-   const x=side*11.30,apparel=name==='Nike'||name==='adidas';
-   const floor=box(this.world,x,.025,z,9.2,.05,10.4,'#adb8b6');floor.material=apparel||name==='Bag House'?parquet:finish('tile',5,6);
+  this.venue=clubs.prestiege;
+  this.venueSigns=new Map();
+  this.venueTrim=[];
+  for(const [name,side,z,tone,id] of facilities){
+   const x=side*11.3;
+   box(g,x,.025,z,9.2,.05,10.4,tone).material=finish('oak',5,7);
    wall(side*15.90,z,.18,3.94,10.55,tone);
    for(const edge of [-1,1])wall(x,z+edge*5.2,9.25,3.94,.16,tone);
-   const stock=catalog.filter(i=>i.price&&accept(i));
-   const sideStock=stock.filter(i=>i.arrival||i.slot==='cap'||(name==='Club Supply'&&i.slot==='ball'));
-   const items=stock.filter(i=>!sideStock.includes(i));
-   sideDisplays(g,this,name,side,z,sideStock,{box,sign,display});
-   for(const k of [-1,1])contactPatch(g,side*11.90,.063,z+k*4.65,5.8,1.60);
-   fitShop(this.world,this,name,side,z,tone,items,{box,mesh,material,sign,display});
-   const rear=new T.Group();rear.name=name+' wall bays';this.world.add(rear);
-   const bays=Math.min(4,items.length);
-   for(let j=0;j<bays;j++){
-    const selection=items.filter((item,i)=>i%bays===j),shelfX=side*15.13,pz=z+(j-(bays-1)/2)*2.22;
-    const station={x:shelfX-side*1.35,z:pz,label:'Inspect '+selection[0].name,items:selection,shop:name,side,centerZ:z};
-    this.stations.push(station);
-    box(rear,shelfX,apparel?.11:.34,pz,.95,apparel?.22:.68,2.08,'#506269');
-    this.walls.push([shelfX,pz,.78,1.15]);
-    const cols=Math.min(apparel?2:3,selection.length),rows=Math.ceil(selection.length/cols);
-    selection.forEach((item,i)=>{
-     const row=Math.floor(i/cols),offset=(i%cols-(cols-1)/2)*(apparel?.98:.65),y=apparel?.33+row*.94:.75+row*.60;
-     if(apparel&&i%cols===0){
-      const railY=y+.83;box(rear,shelfX+side*.10,railY,pz,.036,.04,2.05,'#9daaaa');
-      for(const edge of [-.95,.95])box(rear,shelfX+side*.38,railY,pz+edge,.58,.04,.04,'#9daaaa');
-     }
-     if(apparel&&item.slot!=='shirt')box(rear,shelfX,y-.035,pz+offset,.63,.055,.74,'#b9c9c8');
-     if(!apparel&&i%cols===0)box(rear,shelfX,y-.05,pz,1.17,.085,2.1,'#b9c9c8');
-     if(item.slot==='shirt'){box(rear,shelfX+side*.085,y+(apparel?.77:.55),pz+offset,.03,.17,.03,'#8b8272');box(rear,shelfX+side*.085,y+(apparel?.72:.62),pz+offset,.15,.03,.29,'#8b8272')}
-     const m=display(item);m.position.set(shelfX,y,pz+offset);m.rotation.y=-side*Math.PI/2;
-     m.scale.setScalar(apparel?1.02:rows>1?.73:.89);rear.add(m);
-     const bounds=new T.Box3().setFromObject(m),size=bounds.getSize(new T.Vector3()),center=bounds.getCenter(new T.Vector3());
-     // A hanging price ticket is also a click target for small items such as balls.
-     const ticket=sign(rear,'$'+item.price,shelfX-side*(apparel?.14:.61),y-(apparel?.016:.085),pz+offset,.46,.135,'#253e43','#e7f0df');
-     ticket.rotation.y=-side*Math.PI/2;
-     const target=new T.Mesh(new T.BoxGeometry(Math.max(.34,size.x),Math.max(.36,size.y),Math.max(.40,size.z)),hitMaterial);
-     target.position.copy(center);target.userData={station,index:i};ticket.userData={station,index:i};
-     this.stockTargets.push(target,ticket);rear.add(target);
-     if(rows===1&&['driver','wood','hybrid','irons'].includes(item.slot)){
-      for(const shift of [-.33,.33]){
-       const sample=display(item);sample.position.copy(m.position);sample.position.z+=shift;sample.position.x+=side*.23;sample.scale.copy(m.scale);sample.rotation.y=m.rotation.y;rear.add(sample);
-       const proxy=target.clone(false);proxy.position.copy(target.position);proxy.position.z+=shift;proxy.position.x+=side*.23;proxy.userData={station,index:i};this.stockTargets.push(proxy);rear.add(proxy);
-      }
-     }
-    });
+   box(g,side*14.7,.35,z,1.0,.64,5.4,'#776955');
+   const upholstery=new T.MeshStandardMaterial({color:this.venue.tone,roughness:.83});
+   this.venueTrim.push(upholstery);
+   mesh(g,new T.BoxGeometry(.95,.16,5.35),upholstery,side*14.7,.72,z);
+   mesh(g,new T.BoxGeometry(.19,.64,5.35),upholstery,side*15.08,.96,z);
+   this.walls.push([side*14.7,z,.72,2.9]);
+   for(const offset of [-3.65,3.65]){
+    box(g,x,.43,z+offset,1.6,.81,1.02,'#a29579');
+    this.walls.push([x,z+offset,1,.72]);
    }
-   const deskX=side*11.35,deskZ=z+2.22;
-   serviceCounter(g,this,deskX,deskZ,'Sales desk',tone,{box,sign},2.15);
-   this.stations.push({x:deskX,z:deskZ+.98,label:name+' checkout',id:'pay',staff:name});
-   this.walls.push([deskX,deskZ-.93,.36,.34]);
-   const staffSkin=['#be8d6b','#935f47','#694737','#c89574'][Math.abs(z/12)+(side>0?1:0)];
-   this.staff.post(this.world,deskX,deskZ-.92,name,(side>0)!==(z%24===0)?'female':'male',tone,staffSkin,'talk',true);
-   sign(this.world,name.toUpperCase(),side*7.55,3.36,z+5.31,2.7,.63,tone);
-   batchShop(g);batchShop(rear);
-   this.displayRooms.push({group:g,side,z,nearX:9.0},{group:rear,side,z,nearX:14.4});
+   if(id==='range'){
+    box(g,x,.065,z,2.3,.04,4.1,'#52765a');
+    box(g,side*14,1.8,z,.14,2.25,3.1,'#303e42');
+   }
+   this.stations.push({x:side*12.55,z,label:name,id});
+  }
+  for(const venue of Object.values(clubs)){
+   const title=sign(g,venue.name.toUpperCase(),0,3.56,28,8.3,.83,venue.tone);
+   const gallery=sign(g,venue.gallery.toUpperCase(),-15.72,2.51,12,4.4,.66,venue.tone);
+   gallery.rotation.y=Math.PI/2;
+   const relief=new T.Group();
+   relief.position.set(-15.64,1.64,12);
+   const profiles={
+    prestiege:[.34,.53,.79,.53,.34],breakwater:[.36,.69,.85,.52,.28],
+    'marina-club':[.46,.73,.60,.93,.42],palms:[.40,.67,.84,.67,.40],
+    'canyon-club':[.87,.68,.35,.54,.91],'lake-club':[.61,.36,.21,.34,.64]
+   };
+   profiles[venue.id].forEach((height,index)=>{
+    const width=venue.id==='marina-club'?.30:.56;
+    box(relief,0,height/2-.28,(index-2)*.56,.1,height,width,venue.tone);
+    box(relief,.068,height-.28,(index-2)*.56,.035,.034,width,'#d8c7a0');
+   });
+   g.add(relief);
+   this.venueSigns.set(venue.id,[title,gallery,relief]);
+   title.visible=gallery.visible=relief.visible=venue.id==='prestiege';
   }
   const counter=(x,z,name,id,color)=>{
    serviceCounter(g,this,x,z,name,color,{box,sign});
    this.stations.push({x,z:z+1,label:name,id});
   };
-  counter(-7,-21,'Member lockers','locker','#2e4c50');counter(7,-21,'Checkout','pay','#365e52');
+  counter(-7,-21,'Member lockers','locker','#2e4c50');counter(7,-21,'Club concierge','gallery','#365e52');
   for(let j=0;j<8;j++){box(g,-11+j,1.25,-22.5,.94,2.5,.8,'#526b69');box(g,-10.69+j,1.12,-22.07,.04,.24,.035,'#ddd4b3')}
   counter(0,-26,'Course departures','depart','#25474e');
   counter(-8,33,'Driving range','range','#28494a');counter(8,33,'Member services','services','#334a54');
   for(const [cx,cz] of [[8,32.08],[7,-21.94]])this.walls.push([cx,cz,.39,.35]);
   this.staff.post(g,8,32.08,'Member services','female','#346565','#a97453','talk');
-  this.staff.post(g,7,-21.94,'Checkout','male','#4c617b','#714c3d','pointGesture');
+  this.staff.post(g,7,-21.94,'Club concierge','male','#4c617b','#714c3d','pointGesture');
   this.entry=new SlidingEntrance(g,0,39.55);
   this.stations.push({x:0,z:38.40,label:'Exit to the motor court',id:'exit'});
-  this.fountain=fitAtrium(g,this,{box,mesh,material,sign,display,shops,catalog});
+  this.fountain=fitAtrium(g,this,{box,mesh,material,sign,facilities});
   batchArchitecture(g);
   g.traverse(m=>{if(m.isMesh){m.receiveShadow=true;if(m.geometry.type!=='PlaneGeometry')m.castShadow=true}});
 
@@ -223,15 +184,16 @@ export class Pavilion{
    if(!actions.active()||this.drive||e.target.tagName!=='CANVAS')return null;
    const bounds=e.target.getBoundingClientRect();this.ray.setFromCamera({x:2*(e.clientX-bounds.left)/bounds.width-1,y:1-2*(e.clientY-bounds.top)/bounds.height},lobby.camera);
    if(this.outside)return this.estate.driving?null:this.estate.village.pick(this.estate.pos,this.ray);
-   if(this.estate.life?.night)return null;
-   const targets=this.stockTargets.filter(({userData:{station:s}})=>this.pos.x*s.side>6.7&&Math.abs(this.pos.z-s.centerZ)<5.1);
-   return this.ray.intersectObjects(targets,false)[0]?.object.userData;
+   return null;
   };
   stage.addEventListener('pointermove',e=>{if(e.target.tagName==='CANVAS')e.target.style.cursor=pick(e)?'pointer':''});
   stage.addEventListener('click',e=>{const hit=pick(e);if(hit)this.inspect?.(hit.station,hit.index)});
   window.addEventListener('blur',()=>this.keys.clear());
  }
- enterArcade(walking=false){
+ enterArcade(walking=false,site=null){
+  this.venue=clubs[site?.id]||clubs.prestiege;this.venueSite=site;this.lastMode=null;
+  for(const [id,signs] of this.venueSigns)for(const plate of signs)plate.visible=id===this.venue.id;
+  for(const mat of this.venueTrim)mat.color.set(this.venue.tone);
   const actor=this.lobby.local;
   if(!walking){this.keys.clear();this.velocity.set(0,0);this.viewYaw=0;actor.root.rotation.y=Math.PI}
   this.outside=false;this.entry.position(1);this.entry.hold=.85;
@@ -242,8 +204,11 @@ export class Pavilion{
   const actor=this.lobby.local;
   if(!walking){this.keys.clear();this.velocity.set(0,0);this.viewYaw=Math.PI;actor.root.rotation.y=0}
   this.outside=true;this.estate.pos.set(walking?this.pos.x:0,.37,-93.05);this.estate.mode='foot';
-  this.estate.scene.add(actor.root);actor.root.position.copy(this.estate.pos);this.estate.door.position(1);this.estate.door.hold=.85;
-  this.actions.send({type:'walk',outside:true,x:0,z:0,yaw:actor.root.rotation.y,bag:false});
+  if(this.venueSite){
+   this.estate.pos.set(this.venueSite.x,.075,this.venueSite.front+2);
+  }else{this.estate.door.position(1);this.estate.door.hold=.85}
+  this.estate.scene.add(actor.root);actor.root.position.copy(this.estate.pos);
+  this.sync=.1;this.syncPose(0,this.estate.pos,false,true);
  }
  followCamera(position,yaw,distance,dt,clear=null,pitch=0){
   const camera=this.lobby.camera,sn=Math.sin(yaw),cs=Math.cos(yaw);
@@ -263,7 +228,7 @@ export class Pavilion{
   this.sync=(this.sync||0)+dt;
   if(this.sync<.09)return;
   this.sync=0;
-  this.actions.send({type:'walk',x:position.x,y:position.y,z:position.z,yaw:this.lobby.local.root.rotation.y,moving,outside,driving,bag:!!this.hasBag});
+  this.actions.send({type:'walk',x:position.x,y:position.y,z:position.z,yaw:this.lobby.local.root.rotation.y,moving,outside,driving,venue:outside?null:this.venue.id,bag:!!this.hasBag});
  }
  sprinting(){return this.controller?.sprint||this.sprintToggle||this.keys.has('ShiftLeft')||this.keys.has('ShiftRight')}
  motion(dt,active){
@@ -387,17 +352,17 @@ export class Pavilion{
   if(this.drive){this.travel(dt);return}
   this.time+=dt;if(this.outside)this.estate.tick(dt,active);
   if(!this.outside){
-   const shop=Math.abs(this.pos.x)>5.8&&this.pos.z>-17&&this.pos.z<29;
-   this.shopLight.position.set(shop?Math.sign(this.pos.x)*11.55:0,shop?3.65:5.8,shop?Math.round(this.pos.z/12)*12:this.pos.z-2.2);
+   const inWing=Math.abs(this.pos.x)>5.8&&this.pos.z>-17&&this.pos.z<29;
+   this.shopLight.position.set(inWing?Math.sign(this.pos.x)*11.55:0,inWing?3.65:5.8,inWing?Math.round(this.pos.z/12)*12:this.pos.z-2.2);
    this.fountain(this.time);this.entry.update(dt,this.pos.x,this.pos.z);this.staff.update(this.world,this.pos,dt)}
   const site=this.outside&&this.estate.village.buildingAt(this.estate.pos.x,this.estate.pos.z);
   const {x,z}=this.estate.pos,region=northernName(x,z)||metroName(x,z);
   const outdoor=site?.short||region||(x>80?'coast':z<-68?'arrival':this.estate.inside()||z>54?'home':'village');
   const mode=this.outside?(this.estate.driving?'drive':outdoor):'arcade';
   if(this.lastMode!==mode){
-   this.lastMode=mode;const headings={Breakwater:['Breakwater Golf Club','Ocean’s Edge tee times'],Outfitters:['Harbor Outfitters','Coastal gear & checkout'],coast:['Breakwater Coast','Follow the coast road to the clubhouse'],Motors:['Prestiege Motors','Browse and buy cars'],Garage:['Club Garage','Select and customize your cars'],Market:['Village Market','Produce, pantry & checkout'],Realty:['Prestiege Realty','Browse homes at the property desk'],Workshop:['Club Workshop','Club fitting, equipment & checkout'],village:['Club village','Follow the road signs to shops and the clubhouse'],drive:['Clubhouse drive',this.controllerPrompts?'R2 accelerate · L2 reverse · ○ brake':'W / S accelerate & reverse · A / D steer · Space brake'],home:[this.estate.homeLayout?.name||'Your residence','Greet your dog or walk out to your driveway'],arrival:['Motor court','Park by the veranda and walk to the entrance'],arcade:['The Galleria','Club shops & course departures']};
-   const [title,help]=headings[mode]||(site?[site.name,site.courses?'Tee times':'Browse gear and checkout']:[mode,'Follow signs to city and resort destinations']);document.querySelector('.pavilion-heading h2').textContent=title;document.querySelector('.pavilion-heading span').textContent=help;
-   document.querySelector('.walk-controls strong').textContent=this.controllerPrompts?(mode==='drive'?'Left stick steer · R2 / L2 drive':'Left stick walk · Right stick look'):mode==='drive'?'WASD / arrows to drive':mode==='arcade'?'WASD walk · Arrows look · Click merchandise':'WASD walk · Arrows look';
+   this.lastMode=mode;const headings={Breakwater:['Breakwater Golf Club','Clubhouse entrance'],Outfitters:['Harbor Outfitters','Coastal gear & checkout'],coast:['Breakwater Coast','Follow the coast road to the clubhouse'],Motors:['Prestiege Motors','Browse and buy cars'],Garage:['Club Garage','Select and customize your cars'],Market:['Village Market','Produce, pantry & checkout'],Realty:['Prestiege Realty','Browse homes at the property desk'],Workshop:['Club Workshop','Club fitting, equipment & checkout'],village:['Club village','Follow the road signs to shops and the clubhouse'],drive:['Clubhouse drive',this.controllerPrompts?'R2 accelerate · L2 reverse · ○ brake':'W / S accelerate & reverse · A / D steer · Space brake'],home:[this.estate.homeLayout?.name||'Your residence','Greet your dog or walk out to your driveway'],arrival:['Motor court','Park by the veranda and walk to the entrance'],arcade:[this.venue.name,'Member facilities & six-course tee sheet']};
+   const [title,help]=headings[mode]||(site?[site.name,site.courses?'Clubhouse entrance':'Browse gear and checkout']:[mode,'Follow signs to city and resort destinations']);document.querySelector('.pavilion-heading h2').textContent=title;document.querySelector('.pavilion-heading span').textContent=help;
+   document.querySelector('.walk-controls strong').textContent=this.controllerPrompts?(mode==='drive'?'Left stick steer · R2 / L2 drive':'Left stick walk · Right stick look'):mode==='drive'?'WASD / arrows to drive':mode==='arcade'?'WASD walk · Arrows look':'WASD walk · Arrows look';
   }
   if(!this.lastMap||this.time-this.lastMap>.08){drawMap(this);this.lastMap=this.time}
   document.getElementById('skipDeparture').hidden=!this.drive;
@@ -424,13 +389,6 @@ export class Pavilion{
   this.cameraBack=Math.min(back,T.MathUtils.damp(this.cameraBack??back,back,8,dt));back=this.cameraBack;
   cam.position.set(root.position.x+back*sn,root.position.y+1.85+back*Math.sin(this.lookPitch),root.position.z+back*cs);
   cam.lookAt(root.position.x-sn,root.position.y+1.65-Math.sin(this.lookPitch)*.8,root.position.z-cs);
-  // Intersect sightlines to the nearest displays with the glazed storefront.
-  // Solid dividing walls hide racks in neighboring shops from this viewpoint.
-  for(const r of this.displayRooms){
-   const eye=cam.position.x*r.side,dz=Math.abs(cam.position.z-r.z);
-   const fraction=eye<6.7?(6.7-eye)/(r.nearX-eye):0;
-   r.group.visible=(1-fraction)*dz<=5.40+fraction*5.25;
-  }
  }
 }
 export {display};

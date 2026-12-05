@@ -1,10 +1,11 @@
+import {clubs} from './club-venues.js?v=clubs1';
 export const canyonClub={
- id:'canyon-club',name:'Juniper Canyon Club',short:'Juniper Club',courses:['juniper'],
+ ...clubs['canyon-club'],short:'Juniper Club',
  x:341,z:-520,w:24,d:14,tone:'#8b614b',start:[286,-451],
  via:[[312,-463],[339,-480],[341,-500]],lot:{x:341,z:-500,w:25,d:14}
 };
 export const lakeClub={
- id:'lake-club',name:'Silverlake Lodge',short:'Silverlake',courses:['silverlake'],
+ ...clubs['lake-club'],short:'Silverlake',
  x:153,z:-645,w:26,d:14,tone:'#53736f',start:[286,-451],
  via:[[272,-452],[260,-476],[232,-505],[207,-552],[170,-592],[153,-624]],
  lot:{x:153,z:-624,w:28,d:15}
@@ -54,7 +55,7 @@ export function northernResidents(){
   ['Flynn',372,-503],['Mei',364,-503],['Rowan',115,-631],['Bea',124,-631],
   ['Kai',145,-636],['Elle',163,-636],['Parker',198,-583],['Inez',213,-583]
  ].map(([name,x,z],i)=>({name,x,z,patrol:.65,phase:i*1.4,
-  line:i<6?'Juniper Canyon Club is open for tee times. Follow the highway northwest to Silverlake.':'Silverlake Lodge hosts the Reservoir course. The market and fitting shop are on the local roads.'
+  line:i<6?'Juniper Canyon Club is open for tee times. Follow the highway northwest to Silverlake.':'Silverlake Lodge has six courses, including the Reservoir. The market and fitting shop are on the local roads.'
  }));
 }
 

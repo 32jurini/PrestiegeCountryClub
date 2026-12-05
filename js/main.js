@@ -1,21 +1,19 @@
-import {canyonClub,lakeClub} from './uptown.js?v=north1';
-import {resortClub} from './metro.js?v=north1';
-import {coastClub,coastBounds} from './coast.js?v=north1';
+import {coastBounds} from './coast.js?v=clubs1';
 import {controller} from './controller.js?v=dual2';
-import {clubPhone} from './club-phone.js?v=north1';
+import {clubPhone} from './club-phone.js?v=clubs1';
 import {clubTuning,villageTime} from './club-life.js?v=village2';
 import {setBagDriver} from './golf-bag.js?v=journey1';
 import {courseGuide} from './course-guide.js?v=north1';
-import {concierge} from './concierge.js?v=north1';
+import {concierge} from './concierge.js?v=clubs1';
 import {Match} from './match.js?v=bagground1';
-import {Clubhouse} from './clubhouse.js?v=north1';
+import {Clubhouse} from './clubhouse.js?v=clubs1';
 import {poloTile} from './polo-patterns.js?v=playergear1';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {lightClubs} from './club-model.js?v=journey1';
 import * as THREE from 'three';
 import {GolfGame} from './game.js?v=north1';
 import {SoundEngine} from './sound.js?v=strikefield';
-import {OnlineRoom} from './online.js?v=north1';
+import {OnlineRoom} from './online.js?v=clubs1';
 import {FriendsService,isOnline} from './friends.js?v=pavilion1';
 import {apparelMark,fitEquipment} from "./pro-gear.js?v=village1";
 import {walletKey,wallet,setWalletAccount,slots,catalog,itemById,award,buy,wear} from './locker.js?v=north1';
@@ -248,13 +246,14 @@ const room=new OnlineRoom({
   if(page!=='home')showPage('home');
   if(!lobby.walk.hasBag)lobby.walk.carry();
   const session=match=new Match(game,room,lobby);
-  const venue=[coastClub,resortClub,canyonClub,lakeClub].find(club=>club.id===clubId);
+  const venue=lobby.walk.estate.village.locations.find(site=>site.id===clubId&&site.courses);
   if(venue){
+   lobby.walk.enterArcade(false,venue);
+  }else{
    const walk=lobby.walk;
-   if(!walk.outside)walk.exitArcade();
-   walk.estate.mode='foot';walk.estate.speed=0;
-   walk.estate.pos.set(venue.x,.075,venue.z+9.2);
-  }else await new Promise(resolve=>lobby.walk.depart(course,resolve));
+   if(!walk.outside&&walk.venueSite)walk.enterArcade();
+   await new Promise(resolve=>walk.depart(course,resolve));
+  }
   if(match!==session)return;
   await start(course,false);
   if(match===session&&game.started)session.start();
