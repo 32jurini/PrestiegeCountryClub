@@ -1,23 +1,24 @@
-import {resortClub} from './metro.js?v=metro1';
-import {coastClub,coastBounds} from './coast.js?v=metro1';
+import {canyonClub,lakeClub} from './uptown.js?v=north1';
+import {resortClub} from './metro.js?v=north1';
+import {coastClub,coastBounds} from './coast.js?v=north1';
 import {controller} from './controller.js?v=dual2';
-import {clubPhone} from './club-phone.js?v=metro1';
+import {clubPhone} from './club-phone.js?v=north1';
 import {clubTuning,villageTime} from './club-life.js?v=village2';
 import {setBagDriver} from './golf-bag.js?v=journey1';
-import {courseGuide} from './course-guide.js?v=coast1';
-import {concierge} from './concierge.js?v=metro1';
+import {courseGuide} from './course-guide.js?v=north1';
+import {concierge} from './concierge.js?v=north1';
 import {Match} from './match.js?v=bagground1';
-import {Clubhouse} from './clubhouse.js?v=metro1';
+import {Clubhouse} from './clubhouse.js?v=north1';
 import {poloTile} from './polo-patterns.js?v=playergear1';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {lightClubs} from './club-model.js?v=journey1';
 import * as THREE from 'three';
-import {GolfGame} from './game.js?v=coast1';
+import {GolfGame} from './game.js?v=north1';
 import {SoundEngine} from './sound.js?v=strikefield';
-import {OnlineRoom} from './online.js?v=metro1';
+import {OnlineRoom} from './online.js?v=north1';
 import {FriendsService,isOnline} from './friends.js?v=pavilion1';
 import {apparelMark,fitEquipment} from "./pro-gear.js?v=village1";
-import {walletKey,wallet,setWalletAccount,slots,catalog,itemById,award,buy,wear} from './locker.js?v=coast1';
+import {walletKey,wallet,setWalletAccount,slots,catalog,itemById,award,buy,wear} from './locker.js?v=north1';
 const $=id=>document.getElementById(id);
 const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'});renderer.localClippingEnabled=true;renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.6));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;$('viewport').appendChild(renderer.domElement);
 const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(54,innerWidth/innerHeight,.1,1100);const sun=new THREE.DirectionalLight(0xffe7c7,2.1);sun.position.set(-65,100,42);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-14;sun.shadow.camera.right=14;sun.shadow.camera.top=14;sun.shadow.camera.bottom=-14;sun.shadow.camera.near=.5;sun.shadow.camera.far=320;sun.shadow.normalBias=.009;sun.shadow.bias=-.00012;scene.add(sun.target);scene.add(sun);scene.add(new THREE.HemisphereLight(0xc3e8ff,0x55513e,1.25));
@@ -247,7 +248,7 @@ const room=new OnlineRoom({
   if(page!=='home')showPage('home');
   if(!lobby.walk.hasBag)lobby.walk.carry();
   const session=match=new Match(game,room,lobby);
-  const venue=[coastClub,resortClub].find(club=>club.id===clubId);
+  const venue=[coastClub,resortClub,canyonClub,lakeClub].find(club=>club.id===clubId);
   if(venue){
    const walk=lobby.walk;
    if(!walk.outside)walk.exitArcade();
@@ -367,7 +368,7 @@ function loop(){requestAnimationFrame(loop);const dt=Math.min(game.clock.getDelt
  if(page==='home'){lobby.draw(renderer,dt);return}if(match)match.update(dt);else game.update(dt);const course=game.world.current;
  if(sun.userData.course!==course){
   sun.userData.course=course;
-  const settings=course==='misty'?[-24,12,-64,0xffbb85,1.75]:course==='ocean'?[-48,34,16,0xffe4bc,2.15]:course==='summit'?[29,55,-38,0xfff2df,2.02]:[-39,43,27,0xffdfb3,2.08];
+  const settings=course==='misty'?[-24,12,-64,0xffbb85,1.75]:course==='ocean'?[-48,34,16,0xffe4bc,2.15]:(course==='summit'||course==='silverlake')?[29,55,-38,0xfff2df,2.02]:[-39,43,27,0xffdfb3,2.08];
   sunOffset.set(settings[0],settings[1],settings[2]);sun.color.setHex(settings[3]);sun.intensity=settings[4];
  }
  game.world.animateWildlife?.(game.world.waterClock.value);

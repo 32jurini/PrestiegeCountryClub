@@ -1,9 +1,9 @@
 import * as T from 'three';
 import {Golfer} from './actors.js?v=motors1';
 import {apparelMark,fitBag} from './pro-gear.js?v=village1';
-import {itemById} from './locker.js?v=coast1';
+import {itemById} from './locker.js?v=north1';
 import {buildBag,setBagDriver} from './golf-bag.js?v=journey1';
-import {Pavilion,shoulderBag} from './pavilion.js?v=metro1';
+import {Pavilion,shoulderBag} from './pavilion.js?v=north1';
 
 export class Clubhouse{
  constructor(local,stage,finish){

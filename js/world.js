@@ -1,3 +1,4 @@
+import {northernCourses} from './northern-courses.js?v=north1';
 import {desertScenery} from './desert.js';
 import {protectGreens} from './green-layout.js';
 import {finishes,mow,ridgeBackdrop,plantMargins,terrainFinish,teeBoard} from './course-finish.js?v=outfitter1';
@@ -29,6 +30,7 @@ misty:{name:'MISTY PINNACLE',type:'mountain',sky:0xa0b0b6,fog:0xaebdc1,grass:0x4
 COURSES.dunes={name:'THE DUNES',type:'duneland',sky:0xb6d3da,fog:0xe0c79b,grass:0xd8b582,fairway:0x718941,trees:0x66754b,wind:9,holes:[]};
 COURSES.mesa={name:'RED MESA CANYON',type:'canyon',sky:0xa7c6dc,fog:0xc99b83,grass:0xb9896c,fairway:0x657e48,trees:0x586c47,wind:7,holes:[]};
 extendCourses(COURSES);
+Object.assign(COURSES,northernCourses);
 protectGreens(COURSES);
 COURSES.range={...COURSES.royal,name:'DRIVING RANGE',wind:0,holes:[{
  name:'Practice tee',par:0,hint:'Pick a club and aim at a yardage marker.',
@@ -73,8 +75,8 @@ export class World{
   const phase=this.holeIndex*1.71,shoulder=THREE.MathUtils.smoothstep(edge,5,51);
   let landform=0;
   if(this.current==='dunes')landform=shoulder*(8+5*Math.sin(.058*x+.033*z+phase)+3*Math.cos(.09*z-.045*x));
-  if(this.current==='mesa')landform=shoulder*(10+8*Math.sin(.030*x-.021*z+phase));
-  if(this.current==='summit')landform=shoulder*(8+4.8*Math.sin(.031*z+.023*x+phase)+3.6*Math.cos(.034*x-phase));
+  if(this.current==='mesa'||this.current==='juniper')landform=shoulder*(10+8*Math.sin(.030*x-.021*z+phase));
+  if(this.current==='summit'||this.current==='silverlake')landform=shoulder*(8+4.8*Math.sin(.031*z+.023*x+phase)+3.6*Math.cos(.034*x-phase));
   if(this.current==='ocean'&&x<28)landform=shoulder*(1.3+1.1*Math.cos(x*.21-z*.065+phase));
   return landform+ridge+hills-sandDepth+ this.station(z,3)+.5*Math.sin(x*.053)*Math.sin(z*.025)+.26*Math.sin(z*.049+x*.017)}
  getGreenZ(){return 70-this.length}
@@ -102,7 +104,7 @@ export class World{
   });
  }
  create(name,idx){
-  this.disposeSector();this.root=new THREE.Group();this.scene.add(this.root);this.treeContact=new TreeContact();this.current=name;this.holeIndex=idx;const c=COURSES[name], h=c.holes[idx],finish=finishes[name]||finishes.royal;this.hole=h;this.length=h.route.at(-1)[0];this.scene.background=new THREE.Color(c.sky);
+  this.disposeSector();this.root=new THREE.Group();this.scene.add(this.root);this.treeContact=new TreeContact();this.current=name;this.holeIndex=idx;const c=COURSES[name], h=c.holes[idx],finish=finishes[name]||(name==='juniper'?finishes.mesa:name==='silverlake'?finishes.summit:finishes.royal);this.hole=h;this.length=h.route.at(-1)[0];this.scene.background=new THREE.Color(c.sky);
  const dome=new THREE.Mesh(new THREE.SphereGeometry(820,40,20),new THREE.ShaderMaterial({
   side:THREE.BackSide,depthWrite:false,uniforms:{dusk:{value:name==='misty'?1:0},horizon:{value:new THREE.Color(c.sky).lerp(new THREE.Color(0xffecc9),.42)},zenith:{value:new THREE.Color(0x518ac0)}},
   vertexShader:'varying vec3 direction;void main(){direction=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
@@ -172,10 +174,10 @@ export class World{
   sea.geometry.computeVertexNormals();sea.castShadow=false;coastalBank(this,this.waterClock);
  }
  if(name!=='range')cartPath(this);
- const desert=name==='dunes'||name==='mesa';
+ const desert=name==='dunes'||name==='mesa'||name==='juniper';
  this.animateWildlife=null;
  const planting=desert?null:landscape(this);
- if(desert)this.animateWildlife=desertScenery(this,name==='mesa');
+ if(desert)this.animateWildlife=desertScenery(this,name==='mesa'||name==='juniper');
  this.flag=new THREE.Group();const pole=this.mesh(new THREE.CylinderGeometry(.035,.045,5,8),this.mat(0xf1f1df),this.flag);pole.position.y=2.5;const flagMaterial=this.mat(name==='ocean'?0xf3cd73:name==='misty'?0xe78968:0xd8bb71);
  flagMaterial.side=THREE.DoubleSide;
  flagMaterial.onBeforeCompile=shader=>{

@@ -1,5 +1,6 @@
-import {buildMetro,blocksAt,metroResidents,metroWater} from './metro.js?v=metro1';
-import {coastBounds,discover} from './coast.js?v=metro1';
+import {northernResidents,northernScenery,lakeWater} from './uptown.js?v=north1';
+import {buildMetro,blocksAt,metroResidents,metroWater} from './metro.js?v=north1';
+import {coastBounds,discover} from './coast.js?v=north1';
 import {buildMansion,mansionObstacle} from './mansion.js?v=estatehouse1';
 import {driveStep} from './village-motion.js?v=village2';
 import {vehicles} from './vehicles.js?v=showroom1';
@@ -7,9 +8,9 @@ import {EngineSound,roadsideGrass} from './village-detail.js?v=motors1';
 import {homes,homePlotX} from './club-life.js?v=village2';
 import {finish} from './interior-finishes.js?v=village1';
 import {SlidingEntrance} from './club-fixtures.js?v=metro1';
-import {VillageShops} from './village-shops.js?v=metro1';
-import {roadX,branchSurface,clearOfVillage,makeStreets,regionalRoads} from './village-roads.js?v=metro1';
-export {roadX} from './village-roads.js?v=metro1';
+import {VillageShops} from './village-shops.js?v=north1';
+import {roadX,branchSurface,clearOfVillage,makeStreets,regionalRoads} from './village-roads.js?v=north1';
+export {roadX} from './village-roads.js?v=north1';
 import {furnishHome} from './residence.js?v=estatehouse1';
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
@@ -182,7 +183,7 @@ export class Estate{
    #include <colorspace_fragment>
    }` }));sky.frustumCulled=false;this.sky=sky;this.scene.add(sky);
   const g=new T.Group();this.scene.add(g);this.scene.add(new T.HemisphereLight(0xfff1d9,0x777855,1.9));const sun=new T.DirectionalLight(0xffdfa9,2.6);sun.position.set(-27,36,21);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-29,right:29,top:29,bottom:-29,near:.5,far:110});sun.shadow.normalBias=.032;this.sun=sun;this.scene.add(sun,sun.target);
-  box(g,174,-.20,-130,575,.34,480,estateLawn());road(g);
+  box(g,174,-.20,-310,575,.34,830,estateLawn());road(g);
   box(g,-6,.015,65,22,.06,14,'#c7bda7');box(g,0,.02,-79,25,.08,15,'#c3b8a6');
   this.lots=Array.from({length:4},(_,i)=>{
    const variants=homes.map((_,tier)=>{const house=new T.Group();if(tier===2)buildMansion(house,{box,part,mat});else building(house,0,0,false,tier);house.position.set(homePlotX(i),0,64);house.scale.set(homes[tier].width,1,homes[tier].depth);house.visible=false;this.scene.add(house);return house});
@@ -203,6 +204,7 @@ export class Estate{
   sign(g,'BREAKWATER COAST',79,2.1,-17,6,.68,'#345761','#f3ebd9');
   box(g,79,1,-17,.15,2,.17,'#4e5754');
   buildMetro(g,{box,sign});
+  northernScenery(g,{box,part,mat,sign,three:T});
   makeStreets(g,{box,part,mat,sign});
   this.village=new VillageShops(this,g,{box,part,mat,sign,display});
   this.storeLights=[new T.PointLight(0xffe6b7,32,15,2),new T.PointLight(0xe8f2ef,26,15,2)];this.scene.add(...this.storeLights);
@@ -232,7 +234,7 @@ export class Estate{
    {x:39,z:55,name:'Avery',line:'Buy your car at Prestiege Motors, then pick its paint and wheels at Club Garage.'},
    {x:-40,z:14,name:'Jordan',line:'Your owned cars stay in the garage. Select one to make it your active ride.'}
   ];
-  this.neighbors.push(...metroResidents());
+  this.neighbors.push(...metroResidents(),...northernResidents());
   for(const [i,n] of this.neighbors.entries()){
    const colors=['#647f88','#a86d58','#6b805d','#6d6583','#a39b68'];
    const skins=['#bc8e71','#925f48','#dbab85','#704a3b'];
@@ -280,7 +282,7 @@ export class Estate{
  inside(){return Math.abs(this.pos.x+12)<(this.homePlots?.[0]===2?5.73:4.5)*(this.homeLayout?.width??1)&&Math.abs(this.pos.z-64)<3.5*(this.homeLayout?.depth??1)}
  nearDog(){return this.inside()&&Math.hypot(this.pos.x+9,this.pos.z-65.42)<1.55}
  canWalk(x,z){
-  if(x<coastBounds.west||x>coastBounds.east||z<coastBounds.north||z>coastBounds.south||metroWater(x,z)||blocksAt(x,z,.22)||!this.village.canWalk(x,z))return false;
+  if(x<coastBounds.west||x>coastBounds.east||z<coastBounds.north||z>coastBounds.south||lakeWater(x,z)||metroWater(x,z)||!this.village.canWalk(x,z))return false;
   if(z<-90.12&&z>-107&&Math.abs(x)<22&&(Math.abs(x)>1.13||z<-93.63&&!this.door.allows(x)))return false;
   if(x>146&&z>-103&&z<42)return false;
   if(z<-90.04&&z>-90.85&&Math.abs(x)>1.5&&Math.abs(x/3.17-Math.round(x/3.17))<.12)return false;
@@ -311,7 +313,7 @@ export class Estate{
  }
  allowed(x,z){return branchSurface(x,z,-1.25)||z>=-84.7&&z<73&&(Math.abs(x-roadX(z))<4.45||(z<-71&&Math.abs(x)<11)||(z>58&&x>-5.5&&x<4.8))}
  canDrive(x,z){
-  if(x<coastBounds.west+1||x>coastBounds.east-1||z<coastBounds.north+1||z>75||metroWater(x+1,z)||blocksAt(x,z,1)||Math.abs(x)<22&&z<-87&&z>-109||x>144&&z>-104&&z<43||this.village.buildingAt(x,z))return false;
+  if(x<coastBounds.west+1||x>coastBounds.east-1||z<coastBounds.north+1||z>75||lakeWater(x,z)||metroWater(x+1,z)||blocksAt(x,z,1)||Math.abs(x)<22&&z<-87&&z>-109||x>144&&z>-104&&z<43||this.village.buildingAt(x,z))return false;
   if((this.homePlots||[0]).some((tier,i)=>{
    const layout=homes[tier]||homes[0];
    return Math.abs(x-homePlotX(i))<6*layout.width+.7&&Math.abs(z-64)<4.1*layout.depth+1;

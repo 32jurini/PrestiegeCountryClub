@@ -1,6 +1,7 @@
-import {outdoorMapPoint,discovered} from './coast.js?v=metro1';
+import {urbanBusinesses} from './metro.js?v=north1';
+import {outdoorMapPoint,discovered} from './coast.js?v=north1';
 import {homePlotX,homes} from './club-life.js?v=village2';
-import {roadX,regionalRoads} from './village-roads.js?v=metro1';
+import {roadX,regionalRoads} from './village-roads.js?v=north1';
 export function drawMap(w,canvas=document.getElementById('clubMap'),overview=false){
  const p=canvas.getContext('2d'),outside=overview||!!w.outside;
  if(w.drive?.arrival){
@@ -19,12 +20,14 @@ export function drawMap(w,canvas=document.getElementById('clubMap'),overview=fal
  const label=(t,x,z)=>{p.fillStyle='#e9eee4';p.textAlign='center';p.font='bold 10px system-ui';p.fillText(t,X(x),Z(z))};
  p.fillStyle='#172e32';p.fillRect(0,0,184,164);
  if(outside){
-  rect(159,-26,25,130,'#346c7b');
-  if(!overview){label('Marina City',208,-227);label('Palms Resort',361,-319)}
+  rect(159,-26,25,130,'#346c7b');rect(83,-642,50,93,'#346c7b');
+  for(const b of urbanBusinesses)rect(b.x,b.z,b.w,b.d,discovered(b.id)?'#a8bdad':'#536a68');
+  if(!overview){label('Marina City',208,-227);label('Palms Resort',361,-319);label('Juniper Canyon',328,-552);label('Silverlake',153,-670)}
   p.strokeStyle='#9a9989';p.lineWidth=6;p.beginPath();for(let z=-85;z<=72;z++)z===-85?p.moveTo(X(roadX(z)),Z(z)):p.lineTo(X(roadX(z)),Z(z));p.stroke();
   const routeLinks={
    'Marina City Golf':['Marina City Golf','Harbor Outfitters','Breakwater Golf Club'],
    'Palms Resort Club':['Palms Resort Club','Marina City Golf','Harbor Outfitters','Breakwater Golf Club'],
+   'Juniper Motor Exchange':['Juniper Motor Exchange','Palms Market','Palms Resort Club','Marina City Golf','Harbor Outfitters','Breakwater Golf Club'],
    'Palms Market':['Palms Market','Palms Resort Club','Marina City Golf','Harbor Outfitters','Breakwater Golf Club']
   };
   const highlight=routeLinks[w.waypoint]||[w.waypoint];

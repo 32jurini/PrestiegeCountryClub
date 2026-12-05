@@ -1,8 +1,9 @@
+import {urbanBusinesses} from './metro.js?v=north1';
 import {finish,contactPatch} from './interior-finishes.js?v=village1';
 import * as T from 'three';
-import {buildings} from './village-roads.js?v=metro1';
+import {buildings} from './village-roads.js?v=north1';
 import {SlidingEntrance,serviceCounter} from './club-fixtures.js?v=metro1';
-import {itemById} from './locker.js?v=coast1';
+import {itemById} from './locker.js?v=north1';
 
 const clearGlass=new T.MeshStandardMaterial({color:0xb3d6d7,transparent:true,opacity:.23,side:T.DoubleSide,depthWrite:false,roughness:.2});
 const invisible=new T.MeshBasicMaterial({visible:false});
@@ -43,7 +44,7 @@ export class VillageShops{
  constructor(estate,group,tools){
   this.locations=[];this.targets=[];this.stations=[];this.walls=[];
   const {box,part,mat,sign,display}=tools;
-  for(const b of buildings){
+  for(const b of [...buildings,...urbanBusinesses]){
    const {x,z,w,d,front,tone,name}=b,market=b.short==='Market'||b.type==='market',back=z-d/2;
    const building={...b,door:new SlidingEntrance(estate.scene,x,front,.13)};this.locations.push(building);
    const oak=market?'#a79273':'#8c7b68',stone='#c5c3b3',frame='#4b5b5b';
@@ -65,12 +66,12 @@ export class VillageShops{
    for(const k of [-1,1])this.walls.push([x+k*w*.30,back+.53,1.82,.63]);
    // Cashier and terminal sit on the customer side of the back wall under the lane number.
    const deskZ=back+2.10;
-   serviceCounter(group,this,x,deskZ,b.courses?'Tee times':'Checkout',tone,{box,sign});
+   serviceCounter(group,this,x,deskZ,b.courses?'Tee times':b.service==='hotel'||b.service==='info'?'Reception':'Checkout',tone,{box,sign});
    this.walls.push([x,deskZ-.88,.40,.37]);
-   this.stations.push({x,z:deskZ+1,site:building,id:b.courses?'coast-courses':b.id==='harbor-outfitters'||b.stock?'pay':market?'pay':b.short==='Realty'?'realty':b.short==='Motors'?'motors':b.short==='Garage'?'garage':'fitting',label:b.courses?'Choose a course':b.id==='harbor-outfitters'||b.stock?'Checkout':market?'Checkout':b.short==='Realty'?'Browse houses':b.short==='Motors'?'Browse cars':b.short==='Garage'?'Open garage':'Club fitting & checkout'});
+   this.stations.push({x,z:deskZ+1,site:building,id:b.courses?'coast-courses':b.service|| (b.id==='harbor-outfitters'||b.stock?'pay':market?'pay':b.short==='Realty'?'realty':b.short==='Motors'?'motors':b.short==='Garage'?'garage':'fitting'),label:b.courses?'Choose a course':b.service==='hotel'?'Front desk':b.service==='info'?'Visitor information':b.service==='motors'?'Browse cars':b.service==='garage'?'Open garage':b.service==='fitting'?'Equipment fitting':b.id==='harbor-outfitters'||b.stock?'Checkout':market?'Checkout':b.short==='Realty'?'Browse houses':b.short==='Motors'?'Browse cars':b.short==='Garage'?'Open garage':'Club fitting & checkout'});
    estate.walk.staff.post(estate.scene,x,deskZ-.88,name+' cashier',market?'female':'male',market?'#56715d':'#607389',market?'#8a5b46':'#bb8b69','talk').floorHeight=.120;
    sign(group,b.courses?'OCEAN’S EDGE  /  TEE TIMES':b.id==='harbor-outfitters'?'COASTAL GOLF  /  OUTFITTERS':market?'PRODUCE  /  PANTRY':b.short==='Realty'?'HOMES  /  PROPERTY':'FITTING  /  REPAIRS',x,2.40,back+.102,5.4,.44,tone,'#eae4ca');
-   const ids=b.stock||(b.id==='harbor-outfitters'?['tm-mg4','pg-s159','studio-links','sm-c130']:!market&&b.short!=='Workshop'?[]:market?['market-water','market-coffee','market-trail','market-granola','market-apple','market-orange','market-pear','market-bar','dog-treat']:['tm-mg4','pg-s159','studio-links','sm-c130']);
+   const ids=b.stock||(b.service==='fitting'?['pg-s159']:b.id==='harbor-outfitters'?['tm-mg4','pg-s159','studio-links','sm-c130']:!market&&b.short!=='Workshop'?[]:market?(b.id?.startsWith('metro-business-')?['market-water','market-coffee','market-bar']:['market-water','market-coffee','market-trail','market-granola','market-apple','market-orange','market-pear','market-bar','dog-treat']):['tm-mg4','pg-s159','studio-links','sm-c130']);
    for(const [j,id] of ids.entries()){
     const item=itemById(id),center=j>=4,side=j===8?-1:(j%4<2)?-1:1,face=-side;
     const sx=x+side*(center?(j===8?5.3:3.45):w/2-1.75),sz=j===8?z-4.60:z+(j%2?2.64:-1.97),sy=market?.79:.81;

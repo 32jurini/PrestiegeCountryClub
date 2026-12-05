@@ -1,6 +1,7 @@
-import {resortClub} from './metro.js?v=metro1';
-import {coastClub} from './coast.js?v=metro1';
-const courses = ['royal', 'ocean', 'summit', 'misty', 'dunes', 'mesa'];
+import {canyonClub,lakeClub} from './uptown.js?v=north1';
+import {resortClub} from './metro.js?v=north1';
+import {coastClub} from './coast.js?v=north1';
+const courses = ['royal', 'ocean', 'summit', 'misty', 'dunes', 'mesa','juniper','silverlake'];
 export class OnlineRoom {
  constructor({onStatus,onStart,onState,onDisconnect,onHosted,onParty,onVote,profile}) {
   this.onVote=onVote;this.ballot=null;
@@ -24,9 +25,10 @@ export class OnlineRoom {
  beginVote(available=null,clubId=null){
   if(!this.connected||this.inMatch||this.ballot)return;
   if(this.role!=='host'){this.send({type:'requestVote',available,clubId});return}
-  const club=[coastClub,resortClub].find(place=>place.id===clubId);
+  const club=[coastClub,resortClub,canyonClub,lakeClub].find(place=>place.id===clubId);
   const choices=club?.courses||available;
-  const allowed=Array.isArray(choices)?courses.filter(course=>choices.includes(course)):courses;
+  const general=courses.filter(course=>!canyonClub.courses.includes(course)&&!lakeClub.courses.includes(course));
+  const allowed=Array.isArray(choices)?(club?courses:general).filter(course=>choices.includes(course)):general;
   if(!allowed.length)return;
   this.ballot={id:crypto.randomUUID(),allowed,clubId:club?.id??null};this.broadcast({type:'ballot',ballot:this.ballot});this.onVote?.(this.ballot);
  }

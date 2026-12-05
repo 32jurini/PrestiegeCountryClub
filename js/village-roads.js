@@ -1,5 +1,6 @@
-import {metroDestinations,metroRoads} from './metro.js?v=metro1';
-import {coastClub,coastShop} from './coast.js?v=metro1';
+import {northernVenues,northernRoads} from './uptown.js?v=north1';
+import {metroDestinations,metroRoads} from './metro.js?v=north1';
+import {coastClub,coastShop} from './coast.js?v=north1';
 import {finish} from './interior-finishes.js?v=village1';
 import * as T from 'three';
 export const roadX=z=>3.1*Math.sin((65-z)*Math.PI/74);
@@ -11,18 +12,18 @@ export const buildings=[
  {name:'Club Workshop',short:'Workshop',x:-47,z:-48,w:17,d:12,tone:'#496171',lot:{x:-47,z:-32,w:22,d:13},junction:-28,via:[[-14,-28],[-24,-28],[-35,-32],[-47,-32]]},
  {...coastShop,w:16,d:11,tone:'#487477',lot:{x:106,z:-12,w:24,d:12},junction:-12,via:[[21,-17],[50,-18],[74,-16],[106,-12]]},
  {...coastClub,w:24,d:13,tone:'#345761',lot:{x:133,z:-30,w:25,d:14},start:[106,-12],via:[[121,-13],[132,-21],[133,-30]]},
- ...metroDestinations
+ ...metroDestinations,...northernVenues
 ];
 for(const b of buildings){
  const line=[b.start||[roadX(b.junction),b.junction],...b.via].map(([x,z])=>new T.Vector3(x,0,z));
- b.route=new T.CatmullRomCurve3(line,false,'centripetal').getSpacedPoints(36);
+ b.route=new T.CatmullRomCurve3(line,false,'centripetal').getSpacedPoints(Math.max(36,b.via.length*17));
  b.front=b.z+b.d/2;
 }
-for(const road of metroRoads){
+for(const road of [...metroRoads,...northernRoads]){
  const points=road.path.map(([x,z])=>new T.Vector3(x,0,z));
  road.route=new T.CatmullRomCurve3(points,false,'centripetal').getSpacedPoints(68);
 }
-export const regionalRoads=[...buildings,...metroRoads];
+export const regionalRoads=[...buildings,...metroRoads,...northernRoads];
 const within=(x,z,r,hx,hz)=>Math.abs(x-r.x)<=hx&&Math.abs(z-r.z)<=hz;
 function distance(x,z,a,b){
  const dx=b.x-a.x,dz=b.z-a.z,t=T.MathUtils.clamp(((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz),0,1);

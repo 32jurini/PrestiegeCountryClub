@@ -29,6 +29,20 @@ export const blocks=[
  [346,-295,19,14,10],[374,-294,22,15,12],[394,-270,20,13,14],
  [385,-228,17,15,9],[344,-216,17,13,10]
 ];
+const tenantNames=[
+ ['Marina Coffee','market'],['Boulevard Suites','hotel'],['The Caddie Shop','stock'],
+ ['Harbor Information','info'],['Oceanview Pantry','market'],['Marina Inn','hotel'],
+ ['Canal Golf Fitting','fitting'],['Crosswind Apparel','stock'],['City Corner Market','market'],
+ ['Boulevard Golf Supply','stock'],['Marina Motor Gallery','motors'],['City Garage','garage'],
+ ['Palms Guest House','hotel'],['Resort Market','market'],['Palms Golf Supply','stock'],
+ ['Lakeshore Information','info'],['Terrace Coffee','market']
+];
+export const urbanBusinesses=blocks.map(([x,z,w,d],i)=>{
+ const [name,type]=tenantNames[i];
+ return {id:'metro-business-'+i,name,short:name,x,z,w,d,tone:'#526a71',front:z+d/2,
+  type,service:['stock','market'].includes(type)?null:type,
+  stock:type==='stock'?['tm-mg4','pg-s159','sm-c130'].slice(i%3,i%3+1):null};
+});
 export const blocksAt=(x,z,margin=0)=>blocks.some(([cx,cz,w,d])=>Math.abs(x-cx)<w/2+margin&&Math.abs(z-cz)<d/2+margin);
 export function metroName(x,z){
  return x>310&&z<-195?'Palms Resort':x>150&&z<-128?'Marina City':z<-92&&x>80?'Marina Highway':null;
@@ -44,7 +58,7 @@ export function buildMetro(g,{box,sign}){
  for(const [i,[x,z,w,d,h]] of blocks.entries()){
   const tone=base[i%base.length],glass=i%2?'#33515e':'#496875';
   box(g,x,.029,z,w+3,.075,d+3,'#aeab9e');
-  box(g,x,h/2,z,w,h,d,tone);
+  box(g,x,(h+4.22)/2,z,w,h-4.22,d,tone);
   box(g,x,h+.2,z,w+.5,.40,d+.5,'#d1cec0');
   box(g,x,h+.8,z,w*.46,1.15,d*.49,'#7b8381');
   for(const side of [-1,1]){
@@ -61,7 +75,7 @@ export function buildMetro(g,{box,sign}){
     }
    }
   }
-  box(g,x,.95,z+d/2+.05,2.4,1.88,.14,'#31454d');
+
  }
  for(const [x,z,name] of [[149,-151,'MARINA CITY'],[302,-214,'PALMS RESORT']]){
   box(g,x,1.55,z,.18,3.1,.17,'#536265');

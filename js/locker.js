@@ -247,3 +247,5 @@ export function styleCar(id,color,wheels){
   state.cars[id]={color,wheels:!!wheels};
  });
 }
+
+export function restAtLodge(){return update(state=>{state.energy=100;return state.energy})}

@@ -1,9 +1,9 @@
 import {fitBag} from './pro-gear.js?v=village1';
-import {itemById} from './locker.js?v=coast1';
+import {itemById} from './locker.js?v=north1';
 import * as T from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {clone} from 'three/addons/utils/SkeletonUtils.js';
-import {World} from './world.js?v=outfitter1';
+import {World} from './world.js?v=north1';
 
 const v=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 const ease=t=>t*t*(3-2*t);
