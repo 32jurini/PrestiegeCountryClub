@@ -1,19 +1,20 @@
-import {coastClub,coastBounds} from './coast.js?v=coast1';
+import {resortClub} from './metro.js?v=metro1';
+import {coastClub,coastBounds} from './coast.js?v=metro1';
 import {controller} from './controller.js?v=dual2';
-import {clubPhone} from './club-phone.js?v=coast1';
+import {clubPhone} from './club-phone.js?v=metro1';
 import {clubTuning,villageTime} from './club-life.js?v=village2';
 import {setBagDriver} from './golf-bag.js?v=journey1';
 import {courseGuide} from './course-guide.js?v=coast1';
-import {concierge} from './concierge.js?v=coast1';
+import {concierge} from './concierge.js?v=metro1';
 import {Match} from './match.js?v=bagground1';
-import {Clubhouse} from './clubhouse.js?v=coast1';
+import {Clubhouse} from './clubhouse.js?v=metro1';
 import {poloTile} from './polo-patterns.js?v=playergear1';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {lightClubs} from './club-model.js?v=journey1';
 import * as THREE from 'three';
 import {GolfGame} from './game.js?v=coast1';
 import {SoundEngine} from './sound.js?v=strikefield';
-import {OnlineRoom} from './online.js?v=coast1';
+import {OnlineRoom} from './online.js?v=metro1';
 import {FriendsService,isOnline} from './friends.js?v=pavilion1';
 import {apparelMark,fitEquipment} from "./pro-gear.js?v=village1";
 import {walletKey,wallet,setWalletAccount,slots,catalog,itemById,award,buy,wear} from './locker.js?v=coast1';
@@ -240,17 +241,18 @@ const room=new OnlineRoom({
  },
  onHosted:(code,course)=>friends.host(code,course,inviteTo).then(()=>{onlineStatus.textContent=inviteTo?'Lobby invite sent.':'Party open. Share the invite link or code.'}).catch(err=>onlineStatus.textContent=err.message),
  onStatus:message=>{if(!room.room||message.startsWith('Connection failed')||message.startsWith('Cannot join'))joiningInvite=false;refreshTags();onlineCode.hidden=$('onlineCopy').hidden=room.role!=='host'||!room.room;onlineStatus.textContent=message;onlineCode.textContent=room.role==='host'&&room.room?'ROOM CODE: '+room.room:'';},
- onStart:async(course,opponent,atCoast)=>{
+ onStart:async(course,opponent,clubId)=>{
   onlineActive=true;onlinePanel.classList.add('hidden');
   $('rivalName').textContent=opponent.toUpperCase();rivalStats.hidden=false;
   if(page!=='home')showPage('home');
   if(!lobby.walk.hasBag)lobby.walk.carry();
   const session=match=new Match(game,room,lobby);
-  if(atCoast){
+  const venue=[coastClub,resortClub].find(club=>club.id===clubId);
+  if(venue){
    const walk=lobby.walk;
    if(!walk.outside)walk.exitArcade();
    walk.estate.mode='foot';walk.estate.speed=0;
-   walk.estate.pos.set(coastClub.x,.075,coastClub.z+8.5);
+   walk.estate.pos.set(venue.x,.075,venue.z+9.2);
   }else await new Promise(resolve=>lobby.walk.depart(course,resolve));
   if(match!==session)return;
   await start(course,false);
@@ -270,7 +272,7 @@ room.onRoster=(members,joined)=>{
  if(joined){joiningInvite=false;onlinePanel.classList.add('hidden');if(page!=='home')showPage('home')}
  renderFriends();
 };
-room.onWalk=p=>{if(room.members[p.from]&&[p.x,p.z,p.yaw].every(Number.isFinite)&&(p.outside?p.x>=coastBounds.west&&p.x<=coastBounds.east&&p.z>=-95&&p.z<=76:Math.abs(p.x)<=16&&p.z>=-28&&p.z<=40))lobby.poses.set(p.from,{...p,time:performance.now()})};
+room.onWalk=p=>{if(room.members[p.from]&&[p.x,p.z,p.yaw].every(Number.isFinite)&&(p.outside?p.x>=coastBounds.west&&p.x<=coastBounds.east&&p.z>=coastBounds.north&&p.z<=coastBounds.south:Math.abs(p.x)<=16&&p.z>=-28&&p.z<=40))lobby.poses.set(p.from,{...p,time:performance.now()})};
 const walkingActive=()=>page==='home'&&!document.querySelector('dialog[open]')&&onlinePanel.classList.contains('hidden')&&$('accountGate').classList.contains('hidden');
 let conciergeUI;
 lobby.build({prepareCourse:key=>{if(game.world.current!==key||game.world.holeIndex!==0)game.world.create(key,0);return game.world},group:()=>room.connected?room.seats.map(k=>k===room.role?game.golfer:lobby.actors.get(k)):[game.golfer],active:walkingActive,hint:(...args)=>conciergeUI?.hint(...args),send:p=>{if(room.connected)room.send(p)}});

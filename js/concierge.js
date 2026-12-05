@@ -1,11 +1,11 @@
-import {car as buildCar} from './estate.js?v=coast1';
+import {car as buildCar} from './estate.js?v=metro1';
 import {vehicles,paintOptions} from './vehicles.js?v=showroom1';
 import {homes,clubTuning,foodEnergy,villageTime} from './club-life.js?v=village2';
 import {courseGuide} from './course-guide.js?v=coast1';
 import * as T from 'three';
 import {clone} from 'three/addons/utils/SkeletonUtils.js';
 import {apparelMark} from './pro-gear.js?v=village1';
-import {display} from './pavilion.js?v=coast1';
+import {display} from './pavilion.js?v=metro1';
 import {itemById,wallet,checkout,slots,catalog,storeGroceries,eat,feedDog,sleep,buyHome,tuneClub,selectCar,styleCar} from './locker.js?v=coast1';
 
 export function concierge({lobby,room,active,go,gear,visit,refresh}){
@@ -183,9 +183,13 @@ export function concierge({lobby,room,active,go,gear,visit,refresh}){
   const s=walk.outside?walk.estate.interact():walk.nearest();if(!s)return;
   if(s.id==='closed'||(!walk.outside&&walk.estate.life?.night&&(s.items||s.id==='pay'))){panel('Shop closed');text('Village shops open from 07:00 to 20:00.');return}
   if(s.id==='coast-courses'){
-   if(room.connected){room.beginVote(s.site.courses);return}
-   const course=s.site.courses[0];
-   panel(s.site.name);button('Ocean’s Edge',()=>courseGuide(course,key=>{dialog.close();go(key)}));return;
+   if(room.connected){room.beginVote(s.site.courses,s.site.id);return}
+   panel(s.site.name);
+   for(const course of s.site.courses){
+    const title=document.querySelector('[data-course="'+course+'"] h3')?.textContent||course;
+    button(title,()=>courseGuide(course,key=>{dialog.close();go(key)}));
+   }
+   return;
   }
   if(s.id==='fridge'){fridge();return}
   if(s.id==='tv'){note(walk.estate.home.toggleTV()?'TV on · Club sports channel':'TV off');return}

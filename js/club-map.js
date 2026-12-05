@@ -1,6 +1,6 @@
-import {outdoorMapPoint,discovered} from './coast.js?v=coast1';
+import {outdoorMapPoint,discovered} from './coast.js?v=metro1';
 import {homePlotX,homes} from './club-life.js?v=village2';
-import {roadX,buildings} from './village-roads.js?v=coast1';
+import {roadX,regionalRoads} from './village-roads.js?v=metro1';
 export function drawMap(w,canvas=document.getElementById('clubMap'),overview=false){
  const p=canvas.getContext('2d'),outside=overview||!!w.outside;
  if(w.drive?.arrival){
@@ -20,10 +20,18 @@ export function drawMap(w,canvas=document.getElementById('clubMap'),overview=fal
  p.fillStyle='#172e32';p.fillRect(0,0,184,164);
  if(outside){
   rect(159,-26,25,130,'#346c7b');
+  if(!overview){label('Marina City',208,-227);label('Palms Resort',361,-319)}
   p.strokeStyle='#9a9989';p.lineWidth=6;p.beginPath();for(let z=-85;z<=72;z++)z===-85?p.moveTo(X(roadX(z)),Z(z)):p.lineTo(X(roadX(z)),Z(z));p.stroke();
-  for(const b of buildings){
-   p.strokeStyle=w.waypoint===b.name?'#e7bf67':'#9a9989';p.lineWidth=4.6;p.beginPath();b.route.forEach((v,i)=>i?p.lineTo(X(v.x),Z(v.z)):p.moveTo(X(v.x),Z(v.z)));p.stroke();
-   rect(b.lot.x,b.lot.z,b.lot.w,b.lot.d,'#71817b');rect(b.x,b.z,b.w,b.d,'#b69d79');if(!overview&&(!b.id||discovered(b.id)))label(b.short,b.x,b.z-8);
+  const routeLinks={
+   'Marina City Golf':['Marina City Golf','Harbor Outfitters','Breakwater Golf Club'],
+   'Palms Resort Club':['Palms Resort Club','Marina City Golf','Harbor Outfitters','Breakwater Golf Club'],
+   'Palms Market':['Palms Market','Palms Resort Club','Marina City Golf','Harbor Outfitters','Breakwater Golf Club']
+  };
+  const highlight=routeLinks[w.waypoint]||[w.waypoint];
+  for(const b of regionalRoads){
+   p.strokeStyle=highlight.includes(b.name)?'#e7bf67':'#9a9989';p.lineWidth=4.6;p.beginPath();b.route.forEach((v,i)=>i?p.lineTo(X(v.x),Z(v.z)):p.moveTo(X(v.x),Z(v.z)));p.stroke();
+   if(!b.lot)continue;
+   rect(b.lot.x,b.lot.z,b.lot.w,b.lot.d,'#71817b');rect(b.x,b.z,b.w,b.d,'#b69d79');if(!overview&&b.id&&discovered(b.id))label(b.short,b.x,b.z-8);
   }
   rect(0,-98,40,11,'#b09c76');if(!overview){label('Clubhouse',0,-80);label('Home',-11,75)}for(const [i,tier] of (e.homePlots||[0]).entries()){const house=homes[tier]||homes[0];rect(homePlotX(i),64,9*house.width,8*house.depth,i?'#83aab0':'#b09c76')}
   for(const guest of w.lobby.poses.values()){if(!guest.outside||performance.now()-guest.time>1800)continue;p.fillStyle='#a8d4ef';p.beginPath();p.arc(X(guest.x),Z(guest.z),2.8,0,7);p.fill()}

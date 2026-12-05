@@ -1,3 +1,5 @@
+import {resortClub} from './metro.js?v=metro1';
+import {coastClub} from './coast.js?v=metro1';
 const courses = ['royal', 'ocean', 'summit', 'misty', 'dunes', 'mesa'];
 export class OnlineRoom {
  constructor({onStatus,onStart,onState,onDisconnect,onHosted,onParty,onVote,profile}) {
@@ -19,12 +21,14 @@ export class OnlineRoom {
  }
  roster(joined=false){this.onRoster?.(this.members,joined);this.status(this.remoteName?'Lobby · '+this.seats.length+' golfers':'Lobby open')}
  broadcast(data,except){for(const [seat,c] of this.links)if(seat!==except&&c.open)c.send(data)}
- beginVote(available=null){
+ beginVote(available=null,clubId=null){
   if(!this.connected||this.inMatch||this.ballot)return;
-  if(this.role!=='host'){this.send({type:'requestVote',available});return}
-  const allowed=Array.isArray(available)?courses.filter(course=>available.includes(course)):courses;
+  if(this.role!=='host'){this.send({type:'requestVote',available,clubId});return}
+  const club=[coastClub,resortClub].find(place=>place.id===clubId);
+  const choices=club?.courses||available;
+  const allowed=Array.isArray(choices)?courses.filter(course=>choices.includes(course)):courses;
   if(!allowed.length)return;
-  this.ballot={id:crypto.randomUUID(),allowed};this.broadcast({type:'ballot',ballot:this.ballot});this.onVote?.(this.ballot);
+  this.ballot={id:crypto.randomUUID(),allowed,clubId:club?.id??null};this.broadcast({type:'ballot',ballot:this.ballot});this.onVote?.(this.ballot);
  }
  vote(course){
   if(!courses.includes(course)||!this.ballot||!this.ballot.allowed?.includes(course)||this.ballot[this.role])return;
@@ -39,7 +43,7 @@ export class OnlineRoom {
   const top=courses.filter((c,i)=>counts[i]===Math.max(...counts));
   const chosen=top[Math.floor(Math.random()*top.length)];this.broadcast({type:'start',course:chosen});this.launch(chosen);
  }
- launch(c){const atCoast=this.ballot?.allowed?.length===1&&this.ballot.allowed[0]==='ocean';this.inMatch=true;this.ballot=null;this.onVote?.(null);this.onStart?.(c,this.remoteName,!!atCoast)}
+ launch(c){const clubId=this.ballot?.clubId;this.inMatch=true;this.ballot=null;this.onVote?.(null);this.onStart?.(c,this.remoteName,clubId)}
  cancelVote(){if(!this.ballot)return;if(this.role!=='host'){this.send({type:'cancelVote'});return}this.ballot=null;this.broadcast({type:'ballot',ballot:null});this.onVote?.(null)}
  close(){const active=!!this.peer;this.cleanup();if(active)this.onDisconnect?.();this.status('Disconnected')}
  async host(course,name){
@@ -84,7 +88,7 @@ export class OnlineRoom {
     }
     if(!this.members[seat])return;
     if(d.type==='appearance'){if(typeof d.profile?.name!=='string')return;this.members[seat]=d.profile;this.broadcast({type:'roster',members:this.members});this.roster();return}
-    if(d.type==='requestVote'){this.beginVote(d.available);return}
+    if(d.type==='requestVote'){this.beginVote(d.available,d.clubId);return}
     if(d.type==='pick'&&this.ballot&&this.ballot.id===d.id){this.pick(seat,d.course);return}
     if(d.type==='cancelVote'){this.cancelVote();return}
     if(!['walk','state','chat'].includes(d.type))return;

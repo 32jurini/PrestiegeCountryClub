@@ -1,14 +1,15 @@
-import {coastBounds,discover} from './coast.js?v=coast1';
+import {buildMetro,blocksAt,metroResidents,metroWater} from './metro.js?v=metro1';
+import {coastBounds,discover} from './coast.js?v=metro1';
 import {buildMansion,mansionObstacle} from './mansion.js?v=estatehouse1';
 import {driveStep} from './village-motion.js?v=village2';
 import {vehicles} from './vehicles.js?v=showroom1';
 import {EngineSound,roadsideGrass} from './village-detail.js?v=motors1';
 import {homes,homePlotX} from './club-life.js?v=village2';
 import {finish} from './interior-finishes.js?v=village1';
-import {SlidingEntrance} from './club-fixtures.js?v=village2';
-import {VillageShops} from './village-shops.js?v=coast1';
-import {roadX,branchSurface,clearOfVillage,makeStreets} from './village-roads.js?v=coast1';
-export {roadX} from './village-roads.js?v=coast1';
+import {SlidingEntrance} from './club-fixtures.js?v=metro1';
+import {VillageShops} from './village-shops.js?v=metro1';
+import {roadX,branchSurface,clearOfVillage,makeStreets,regionalRoads} from './village-roads.js?v=metro1';
+export {roadX} from './village-roads.js?v=metro1';
 import {furnishHome} from './residence.js?v=estatehouse1';
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
@@ -181,7 +182,7 @@ export class Estate{
    #include <colorspace_fragment>
    }` }));sky.frustumCulled=false;this.sky=sky;this.scene.add(sky);
   const g=new T.Group();this.scene.add(g);this.scene.add(new T.HemisphereLight(0xfff1d9,0x777855,1.9));const sun=new T.DirectionalLight(0xffdfa9,2.6);sun.position.set(-27,36,21);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-29,right:29,top:29,bottom:-29,near:.5,far:110});sun.shadow.normalBias=.032;this.sun=sun;this.scene.add(sun,sun.target);
-  box(g,0,-.20,0,350,.34,400,estateLawn());road(g);
+  box(g,174,-.20,-130,575,.34,480,estateLawn());road(g);
   box(g,-6,.015,65,22,.06,14,'#c7bda7');box(g,0,.02,-79,25,.08,15,'#c3b8a6');
   this.lots=Array.from({length:4},(_,i)=>{
    const variants=homes.map((_,tier)=>{const house=new T.Group();if(tier===2)buildMansion(house,{box,part,mat});else building(house,0,0,false,tier);house.position.set(homePlotX(i),0,64);house.scale.set(homes[tier].width,1,homes[tier].depth);house.visible=false;this.scene.add(house);return house});
@@ -201,6 +202,7 @@ export class Estate{
   box(g,147,.79,-31,.085,.069,69,'#586563');
   sign(g,'BREAKWATER COAST',79,2.1,-17,6,.68,'#345761','#f3ebd9');
   box(g,79,1,-17,.15,2,.17,'#4e5754');
+  buildMetro(g,{box,sign});
   makeStreets(g,{box,part,mat,sign});
   this.village=new VillageShops(this,g,{box,part,mat,sign,display});
   this.storeLights=[new T.PointLight(0xffe6b7,32,15,2),new T.PointLight(0xe8f2ef,26,15,2)];this.scene.add(...this.storeLights);
@@ -218,6 +220,7 @@ export class Estate{
   this.rain=new T.LineSegments(rainGeo,new T.LineBasicMaterial({color:0xbcd2e1,transparent:true,opacity:.53,depthWrite:false}));this.rain.frustumCulled=false;this.scene.add(this.rain);
   roadsideGrass(g,(x,z)=>Math.abs(x-roadX(z))>6.1&&clearOfVillage(x,z)&&!(z>54||z<-70));
   this.traffic=Object.values(vehicles).slice(1).map((spec,i)=>{const auto=car(spec);auto.g.position.set(12+i*2.8,0,60-i*.1);this.scene.add(auto.g);return auto});
+  this.regionalTrafficPaths=regionalRoads.filter(road=>!road.lot).map(road=>new T.CatmullRomCurve3(road.route));
   this.engine=new EngineSound();
   Object.values(vehicles).slice(1,5).forEach((spec,i)=>{
    const display=car(spec).g;display.position.set(39+i*4,0,42.8);display.rotation.y=Math.PI;this.scene.add(display);
@@ -229,7 +232,13 @@ export class Estate{
    {x:39,z:55,name:'Avery',line:'Buy your car at Prestiege Motors, then pick its paint and wheels at Club Garage.'},
    {x:-40,z:14,name:'Jordan',line:'Your owned cars stay in the garage. Select one to make it your active ride.'}
   ];
-  for(const n of this.neighbors)walk.staff.post(this.scene,n.x,n.z,n.name,'male','#647f88','#bc8e71','talk',true);
+  this.neighbors.push(...metroResidents());
+  for(const [i,n] of this.neighbors.entries()){
+   const colors=['#647f88','#a86d58','#6b805d','#6d6583','#a39b68'];
+   const skins=['#bc8e71','#925f48','#dbab85','#704a3b'];
+   n.actor=walk.staff.post(this.scene,n.x,n.z,n.name,i%2?'female':'male',colors[i%colors.length],skins[i%skins.length],'talk',true);
+   if(n.patrol)n.actor.patrol={x:n.x,z:n.z,radius:n.patrol,phase:n.phase};
+  }
   const auto=car();this.car=auto.g;this.wheels=auto.wheels;this.scene.add(this.car);this.car.position.set(0,0,65);
   this.home=furnishHome(this.scene,box,part,mat);this.pos=new T.Vector3(-12,.075,64.9);this.walk.viewYaw=Math.PI;this.yaw=0;this.speed=0;this.steering=0;
  }
@@ -260,7 +269,7 @@ export class Estate{
   this.lots.forEach((lot,i)=>lot.forEach((house,j)=>{house.visible=layouts[i]===j}));
  }
  neighbor(){
-  return this.neighbors.find(n=>Math.hypot(this.pos.x-n.x,this.pos.z-n.z)<2.4);
+  return this.neighbors.find(n=>Math.hypot(this.pos.x-(n.actor?.x??n.x),this.pos.z-(n.actor?.z??n.z))<2.4);
  }
  homeStation(){
   if(!this.inside())return;
@@ -271,8 +280,9 @@ export class Estate{
  inside(){return Math.abs(this.pos.x+12)<(this.homePlots?.[0]===2?5.73:4.5)*(this.homeLayout?.width??1)&&Math.abs(this.pos.z-64)<3.5*(this.homeLayout?.depth??1)}
  nearDog(){return this.inside()&&Math.hypot(this.pos.x+9,this.pos.z-65.42)<1.55}
  canWalk(x,z){
-  if(x<coastBounds.west||x>146||z<-94.5||z>76||!this.village.canWalk(x,z))return false;
-  if(z<-90.12&&(Math.abs(x)>22||z<-93.63&&!this.door.allows(x)))return false;
+  if(x<coastBounds.west||x>coastBounds.east||z<coastBounds.north||z>coastBounds.south||metroWater(x,z)||blocksAt(x,z,.22)||!this.village.canWalk(x,z))return false;
+  if(z<-90.12&&z>-107&&Math.abs(x)<22&&(Math.abs(x)>1.13||z<-93.63&&!this.door.allows(x)))return false;
+  if(x>146&&z>-103&&z<42)return false;
   if(z<-90.04&&z>-90.85&&Math.abs(x)>1.5&&Math.abs(x/3.17-Math.round(x/3.17))<.12)return false;
   for(let i=1;i<(this.homePlots?.length||1);i++){
    const layout=homes[this.homePlots[i]]||homes[0];
@@ -301,7 +311,7 @@ export class Estate{
  }
  allowed(x,z){return branchSurface(x,z,-1.25)||z>=-84.7&&z<73&&(Math.abs(x-roadX(z))<4.45||(z<-71&&Math.abs(x)<11)||(z>58&&x>-5.5&&x<4.8))}
  canDrive(x,z){
-  if(x<coastBounds.west+1||x>144||z<-87||z>75||this.village.buildingAt(x,z))return false;
+  if(x<coastBounds.west+1||x>coastBounds.east-1||z<coastBounds.north+1||z>75||metroWater(x+1,z)||blocksAt(x,z,1)||Math.abs(x)<22&&z<-87&&z>-109||x>144&&z>-104&&z<43||this.village.buildingAt(x,z))return false;
   if((this.homePlots||[0]).some((tier,i)=>{
    const layout=homes[tier]||homes[0];
    return Math.abs(x-homePlotX(i))<6*layout.width+.7&&Math.abs(z-64)<4.1*layout.depth+1;
@@ -335,8 +345,8 @@ export class Estate{
    const {x,z}=walk.motion(dt,active);const step=dt*(walk.sprinting()?8:4.8),nx=this.pos.x+x*step,nz=this.pos.z+z*step;
    if(this.canWalk(nx,this.pos.z))this.pos.x=nx;
    if(this.canWalk(this.pos.x,nz))this.pos.z=nz;
-   if(this.pos.z<-94.04){discover('prestiege');walk.enterArcade(true);return}
-   const porch=this.pos.z<-89.4&&Math.abs(this.pos.x)<22;
+   if(this.pos.z<-94.04&&this.pos.z>-95&&Math.abs(this.pos.x)<1.14){discover('prestiege');walk.enterArcade(true);return}
+   const porch=this.pos.z<-89.4&&this.pos.z>-96&&Math.abs(this.pos.x)<22;
    const location=this.village.buildingAt(this.pos.x,this.pos.z);
    if(location?.id&&discover(location.id)){const status=document.getElementById('walkStatus');status.textContent='Discovered '+location.name;}
    this.pos.y=location ? .12 : .075;
@@ -367,6 +377,17 @@ export class Estate{
   }
   this.engine.update(this.speed,this.driving&&document.querySelector('#soundBtn')?.textContent.includes('ON'));
   this.traffic.forEach((auto,i)=>{
+   if(i>=4&&this.regionalTrafficPaths.length){
+    const path=this.regionalTrafficPaths[i%this.regionalTrafficPaths.length];
+    const phase=(walk.time*(.025+i*.001)+i*.187)%2;
+    const forwards=phase<1,u=forwards?phase:2-phase;
+    const point=path.getPointAt(u),tangent=path.getTangentAt(u).multiplyScalar(forwards?1:-1);
+    auto.g.position.set(point.x-tangent.z*2.45,0,point.z+tangent.x*2.45);
+    auto.g.rotation.y=Math.atan2(-tangent.x,-tangent.z);
+    auto.g.visible=auto.g.position.distanceToSquared(focus)>10;
+    auto.wheels.forEach(w=>w.rotation.x-=dt*5.5/.37);
+    return;
+   }
    const z=57-(walk.time*(3.1+i*.25)+i*34)%126;
    auto.g.position.set(roadX(z)+2.75,0,z);auto.g.rotation.y=Math.atan2(roadX(z+.1)-roadX(z-.1),.2);
    auto.g.visible=Math.abs(z-focus.z)>3.4||Math.abs(auto.g.position.x-focus.x)>2.0;

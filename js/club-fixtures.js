@@ -64,12 +64,12 @@ export class Attendants{
   p.loading=true;
   try{
    const a=new Golfer(new T.Group());await a.load(p.frame);
-   await a.loadAllAnimations(['idle',p.gesture]);
+   await a.loadAllAnimations(p.patrol?['idle',p.gesture,'walk']:['idle',p.gesture]);
    a.applyAppearance({skin:p.skin,hair:'#443932',shirt:p.tone,pants:'#39444b',eyes:'#584d3c'});
    const cap=a.outfit?.mesh.material[7];if(cap){cap.color.set('#314a4b');apparelMark(cap,'Prestiege',true)}
    a.root.name=p.role;a.root.position.set(p.x,(p.floorHeight??.052)-.006,p.z);a.club.visible=false;a.animate('idle',true);
    a.update(.10);p.scene.add(a.root);p.actor=a;
-   contactPatch(p.scene,p.x,p.floorHeight??.059,p.z,.91,.68);
+   if(!p.patrol)contactPatch(p.scene,p.x,p.floorHeight??.059,p.z,.91,.68);
   }catch(error){p.retryAt=performance.now()+15000;console.warn('Could not load '+p.role,error)}
   finally{p.loading=false}
  }
@@ -79,13 +79,22 @@ export class Attendants{
    const dist=Math.hypot(pos.x-p.x,pos.z-p.z);
    if(!p.actor){if(!p.loading&&dist<(p.shop?8.5:34)&&performance.now()>=(p.retryAt||0))this.load(p);continue}
    const a=p.actor;a.root.visible=dist<(p.shop?14:42);if(!a.root.visible||dist>25)continue;
-   const serving=dist<3.7&&pos.z>p.z-.4;
+   const serving=p.patrol?dist<2.5:dist<3.7&&pos.z>p.z-.4;
+   let walking=false,direction=0;
+   if(p.patrol&&!serving&&!p.pulse){
+    p.pathTime=(p.pathTime||0)+dt;
+    const angle=p.pathTime*.75+p.patrol.phase;
+    const next=p.patrol.x+Math.sin(angle)*p.patrol.radius;
+    direction=next>p.x?Math.PI/2:-Math.PI/2;
+    p.x=next;a.root.position.x=next;
+    walking=Math.abs(Math.cos(angle))>.16;
+   }
    p.beat+=dt;
    if(serving&&!p.near)p.pulse=2.4;
    if(p.beat>8&&dist<19){p.beat=0;p.pulse=Math.max(p.pulse,1.25)}
    p.near=serving;
-   p.pulse=Math.max(0,p.pulse-dt);const clip=p.pulse?p.gesture:'idle';if(a.mode!==clip)a.animate(clip);
-   const facing=serving?T.MathUtils.clamp(Math.atan2(pos.x-p.x,Math.max(.22,pos.z-p.z)),-.98,.98):.33*Math.sin(p.beat*.7+p.x);
+   p.pulse=Math.max(0,p.pulse-dt);const clip=p.pulse?p.gesture:walking?'walk':'idle';if(a.mode!==clip)a.animate(clip);
+   const facing=serving?T.MathUtils.clamp(Math.atan2(pos.x-p.x,Math.max(.22,pos.z-p.z)),-.98,.98):walking?direction:.33*Math.sin(p.beat*.7+p.x);
    a.root.rotation.y=T.MathUtils.damp(a.root.rotation.y,facing,4,dt);
    a.update(dt);a.club.visible=false;
   }

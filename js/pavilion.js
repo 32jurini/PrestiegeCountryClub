@@ -1,14 +1,15 @@
+import {metroName} from './metro.js?v=metro1';
 import {finish,contactPatch} from './interior-finishes.js?v=village1';
-import {SlidingEntrance,Attendants,serviceCounter} from './club-fixtures.js?v=village2';
+import {SlidingEntrance,Attendants,serviceCounter} from './club-fixtures.js?v=metro1';
 import {courseArrival} from './course-arrival.js?v=journey1';
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {rider} from './course-ride.js?v=coast1';
 import {fittedCap,provisionModel,ballSleeve} from './merchandise.js?v=life1';
 import {hangingPolo,fitShop,sideDisplays} from './shop-floor.js?v=village1';
-import {Estate,wheel,roadX} from './estate.js?v=coast1';
+import {Estate,wheel,roadX} from './estate.js?v=metro1';
 import {fitAtrium} from './atrium.js?v=life1';
-import {drawMap} from './club-map.js?v=coast1';
+import {drawMap} from './club-map.js?v=metro1';
 import {clubModel,heelSocket} from './club-model.js?v=journey1';
 import {buildBag} from './golf-bag.js?v=journey1';
 import {fitBag} from './pro-gear.js?v=village1';
@@ -389,10 +390,10 @@ export class Pavilion{
    this.shopLight.position.set(shop?Math.sign(this.pos.x)*11.55:0,shop?3.65:5.8,shop?Math.round(this.pos.z/12)*12:this.pos.z-2.2);
    this.fountain(this.time);this.entry.update(dt,this.pos.x,this.pos.z);this.staff.update(this.world,this.pos,dt)}
   const site=this.outside&&this.estate.village.buildingAt(this.estate.pos.x,this.estate.pos.z);
-  const mode=this.outside?(this.estate.driving?'drive':site?.short|| (this.estate.pos.x>80?'coast':this.estate.pos.z<-68?'arrival':this.estate.inside()||this.estate.pos.z>54?'home':'village')):'arcade';
+  const mode=this.outside?(this.estate.driving?'drive':site?.short|| (metroName(this.estate.pos.x,this.estate.pos.z)?'metro':this.estate.pos.x>80?'coast':this.estate.pos.z<-68?'arrival':this.estate.inside()||this.estate.pos.z>54?'home':'village')):'arcade';
   if(this.lastMode!==mode){
    this.lastMode=mode;const headings={Breakwater:['Breakwater Golf Club','Ocean’s Edge tee times'],Outfitters:['Harbor Outfitters','Coastal gear & checkout'],coast:['Breakwater Coast','Follow the coast road to the clubhouse'],Motors:['Prestiege Motors','Browse and buy cars'],Garage:['Club Garage','Select and customize your cars'],Market:['Village Market','Produce, pantry & checkout'],Realty:['Prestiege Realty','Browse homes at the property desk'],Workshop:['Club Workshop','Club fitting, equipment & checkout'],village:['Club village','Follow the road signs to shops and the clubhouse'],drive:['Clubhouse drive',this.controllerPrompts?'R2 accelerate · L2 reverse · ○ brake':'W / S accelerate & reverse · A / D steer · Space brake'],home:[this.estate.homeLayout?.name||'Your residence','Greet your dog or walk out to your driveway'],arrival:['Motor court','Park by the veranda and walk to the entrance'],arcade:['The Galleria','Club shops & course departures']};
-   const [title,help]=headings[mode];document.querySelector('.pavilion-heading h2').textContent=title;document.querySelector('.pavilion-heading span').textContent=help;
+   const [title,help]=headings[mode]||(site?[site.name,site.courses?'Tee times':'Browse gear and checkout']:[metroName(this.estate.pos.x,this.estate.pos.z)||'Regional roads','Follow signs to city and resort destinations']);document.querySelector('.pavilion-heading h2').textContent=title;document.querySelector('.pavilion-heading span').textContent=help;
    document.querySelector('.walk-controls strong').textContent=this.controllerPrompts?(mode==='drive'?'Left stick steer · R2 / L2 drive':'Left stick walk · Right stick look'):mode==='drive'?'WASD / arrows to drive':mode==='arcade'?'WASD walk · Arrows look · Click merchandise':'WASD walk · Arrows look';
   }
   if(!this.lastMap||this.time-this.lastMap>.08){drawMap(this);this.lastMap=this.time}

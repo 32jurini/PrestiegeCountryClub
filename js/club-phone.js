@@ -1,5 +1,5 @@
-import {drawMap} from './club-map.js?v=coast1';
-import {buildings} from './village-roads.js?v=coast1';
+import {drawMap} from './club-map.js?v=metro1';
+import {buildings} from './village-roads.js?v=metro1';
 import {homes} from './club-life.js?v=village2';
 import {wallet} from './locker.js?v=coast1';
 export function clubPhone(walk,room,openFriends,canOpen){
@@ -30,7 +30,7 @@ export function clubPhone(walk,room,openFriends,canOpen){
     if(id==='prestiege')walk.enterArcade();
     else{
      if(!walk.outside)walk.exitArcade();
-     estate.pos.set(coastClub.x,.075,place.front+2);walk.viewYaw=0;
+     estate.pos.set(place.x,.075,place.front+2);walk.viewYaw=0;
     }
     walk.velocity.set(0,0);walk.lastMode=null;dialog.close();
    },mapView);

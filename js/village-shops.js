@@ -1,7 +1,7 @@
 import {finish,contactPatch} from './interior-finishes.js?v=village1';
 import * as T from 'three';
-import {buildings} from './village-roads.js?v=coast1';
-import {SlidingEntrance,serviceCounter} from './club-fixtures.js?v=village2';
+import {buildings} from './village-roads.js?v=metro1';
+import {SlidingEntrance,serviceCounter} from './club-fixtures.js?v=metro1';
 import {itemById} from './locker.js?v=coast1';
 
 const clearGlass=new T.MeshStandardMaterial({color:0xb3d6d7,transparent:true,opacity:.23,side:T.DoubleSide,depthWrite:false,roughness:.2});
@@ -19,7 +19,7 @@ function stockCopies(group,product,placements){
  });
 }
 function shopLighting(g,b,tools){
- const {box,sign}=tools,{x,z,w,d,tone}=b,back=z-d/2,market=b.short==='Market';
+ const {box,sign}=tools,{x,z,w,d,tone}=b,back=z-d/2,market=b.short==='Market'||b.type==='market';
  for(const k of [-1,1]){
   const cx=x+k*w*.30;
   for(let j=-3;j<=3;j++)box(g,cx+j*.43,1.29,back+.135,.37,2.44,.11,j%2?'#aa9376':'#b6a083');
@@ -44,7 +44,7 @@ export class VillageShops{
   this.locations=[];this.targets=[];this.stations=[];this.walls=[];
   const {box,part,mat,sign,display}=tools;
   for(const b of buildings){
-   const {x,z,w,d,front,tone,name}=b,market=b.short==='Market',back=z-d/2;
+   const {x,z,w,d,front,tone,name}=b,market=b.short==='Market'||b.type==='market',back=z-d/2;
    const building={...b,door:new SlidingEntrance(estate.scene,x,front,.13)};this.locations.push(building);
    const oak=market?'#a79273':'#8c7b68',stone='#c5c3b3',frame='#4b5b5b';
    box(group,x,.05,z,w,.12,d,finish(market?'tile':'slate',w/2,d/2));box(group,x,4.1,z,w+.55,.25,d+.7,frame);
@@ -67,10 +67,10 @@ export class VillageShops{
    const deskZ=back+2.10;
    serviceCounter(group,this,x,deskZ,b.courses?'Tee times':'Checkout',tone,{box,sign});
    this.walls.push([x,deskZ-.88,.40,.37]);
-   this.stations.push({x,z:deskZ+1,site:building,id:b.courses?'coast-courses':b.id==='harbor-outfitters'?'pay':market?'pay':b.short==='Realty'?'realty':b.short==='Motors'?'motors':b.short==='Garage'?'garage':'fitting',label:b.courses?'Choose a course':b.id==='harbor-outfitters'?'Checkout':market?'Checkout':b.short==='Realty'?'Browse houses':b.short==='Motors'?'Browse cars':b.short==='Garage'?'Open garage':'Club fitting & checkout'});
+   this.stations.push({x,z:deskZ+1,site:building,id:b.courses?'coast-courses':b.id==='harbor-outfitters'||b.stock?'pay':market?'pay':b.short==='Realty'?'realty':b.short==='Motors'?'motors':b.short==='Garage'?'garage':'fitting',label:b.courses?'Choose a course':b.id==='harbor-outfitters'||b.stock?'Checkout':market?'Checkout':b.short==='Realty'?'Browse houses':b.short==='Motors'?'Browse cars':b.short==='Garage'?'Open garage':'Club fitting & checkout'});
    estate.walk.staff.post(estate.scene,x,deskZ-.88,name+' cashier',market?'female':'male',market?'#56715d':'#607389',market?'#8a5b46':'#bb8b69','talk').floorHeight=.120;
    sign(group,b.courses?'OCEAN’S EDGE  /  TEE TIMES':b.id==='harbor-outfitters'?'COASTAL GOLF  /  OUTFITTERS':market?'PRODUCE  /  PANTRY':b.short==='Realty'?'HOMES  /  PROPERTY':'FITTING  /  REPAIRS',x,2.40,back+.102,5.4,.44,tone,'#eae4ca');
-   const ids=b.id==='harbor-outfitters'?['tm-mg4','pg-s159','studio-links','sm-c130']:!['Market','Workshop'].includes(b.short)?[]:market?['market-water','market-coffee','market-trail','market-granola','market-apple','market-orange','market-pear','market-bar','dog-treat']:['tm-mg4','pg-s159','studio-links','sm-c130'];
+   const ids=b.stock||(b.id==='harbor-outfitters'?['tm-mg4','pg-s159','studio-links','sm-c130']:!market&&b.short!=='Workshop'?[]:market?['market-water','market-coffee','market-trail','market-granola','market-apple','market-orange','market-pear','market-bar','dog-treat']:['tm-mg4','pg-s159','studio-links','sm-c130']);
    for(const [j,id] of ids.entries()){
     const item=itemById(id),center=j>=4,side=j===8?-1:(j%4<2)?-1:1,face=-side;
     const sx=x+side*(center?(j===8?5.3:3.45):w/2-1.75),sz=j===8?z-4.60:z+(j%2?2.64:-1.97),sy=market?.79:.81;
