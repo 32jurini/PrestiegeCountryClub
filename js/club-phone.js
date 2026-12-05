@@ -1,7 +1,7 @@
-import {drawMap} from './club-map.js?v=village2';
-import {buildings} from './village-roads.js?v=motors1';
+import {drawMap} from './club-map.js?v=coast1';
+import {buildings} from './village-roads.js?v=coast1';
 import {homes} from './club-life.js?v=village2';
-import {wallet} from './locker.js?v=bagground1';
+import {wallet} from './locker.js?v=coast1';
 export function clubPhone(walk,room,openFriends,canOpen){
  const dialog=document.querySelector('#clubPhone'),screen=dialog.querySelector('section');
  const history=[];
@@ -9,28 +9,38 @@ export function clubPhone(walk,room,openFriends,canOpen){
   const b=document.createElement('button');b.textContent=label;b.onclick=action;parent.append(b);return b;
  }
  function page(title){
-  screen.classList.remove('phone-launcher');screen.replaceChildren();const h=document.createElement('h2');h.textContent=title;screen.append(h);
+  dialog.classList.remove('map-expanded');screen.classList.remove('phone-launcher');screen.replaceChildren();const h=document.createElement('h2');h.textContent=title;screen.append(h);
  }
  function map(){
-  page('Village map');
+  page('Regional map');dialog.classList.add('map-expanded');
   const mapView=document.createElement('div');mapView.className='phone-map';screen.append(mapView);
   const canvas=document.createElement('canvas');canvas.width=184;canvas.height=164;
   drawMap(walk,canvas,true);mapView.append(canvas);
-  for(const [label,short,x,z,arrival,inside] of [
-   ['Home','Home',-12,66,64.9],['Clubhouse','Club',0,-97,38,true],
-   ...buildings.map(b=>[b.name,b.short,b.x,b.z,b.front+2])
-  ]){
-   const pin=button(short,()=>{
-    const e=walk.estate;
-    if(inside)walk.enterArcade();else{
+  const destinations=[
+   {id:'prestiege',name:'Prestiege Clubhouse',short:'Clubhouse',x:0,z:-94,courses:true},
+   ...buildings
+  ];
+  for(const place of destinations){
+   const {id,name,short,x,z,courses}=place;
+   const known=!id||discovered(id);
+   if(!known&&!courses)continue;
+   const pin=button(known?short:'?',()=>{
+    if(!courses){walk.waypoint=name;hint.textContent='Route marked to '+name+'.';drawMap(walk,canvas,true);return}
+    const estate=walk.estate;
+    if(id==='prestiege')walk.enterArcade();
+    else{
      if(!walk.outside)walk.exitArcade();
-     e.pos.set(x,.075,label==='Home'?64+.9*homes[wallet().home].depth:arrival);walk.viewYaw=label==='Home'?Math.PI:0;
+     estate.pos.set(coastClub.x,.075,place.front+2);walk.viewYaw=0;
     }
     walk.velocity.set(0,0);walk.lastMode=null;dialog.close();
    },mapView);
-   pin.className='map-pin';pin.title='Travel to '+label;pin.setAttribute('aria-label',pin.title);
-   pin.style.left=(92+x*1.23)/184*100+'%';pin.style.top=(15+(z+102)*.75)/164*100+'%';
+   pin.disabled=!known;
+   pin.className='map-pin';pin.title=known?(courses?'Travel to ':'Mark route to ')+name:'Discover this clubhouse in person';
+   pin.setAttribute('aria-label',pin.title);
+   const point=outdoorMapPoint(x,z);
+   pin.style.left=point.x/184*100+'%';pin.style.top=point.y/164*100+'%';
   }
+  const hint=document.createElement('p');hint.textContent='Visit a clubhouse to unlock fast travel.';screen.append(hint);
   button('Back',home);
  }
  function messages(){
@@ -64,7 +74,7 @@ export function clubPhone(walk,room,openFriends,canOpen){
   app('♣','Friends','#815eb1',()=>{dialog.close();openFriends()});
   app('◈','Wallet','#a56c35',()=>{
    page('Club wallet');const p=document.createElement('p');const state=wallet();
-   p.textContent=state.unlimited?'Unlimited credits':state.credits.toLocaleString()+' credits';
+   p.textContent=state.unlimited?'Unlimited money':'$'+state.credits.toLocaleString();
    screen.append(p);button('Back',home);
   });
  }

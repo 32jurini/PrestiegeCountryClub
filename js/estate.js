@@ -1,3 +1,4 @@
+import {coastBounds,discover} from './coast.js?v=coast1';
 import {buildMansion,mansionObstacle} from './mansion.js?v=estatehouse1';
 import {driveStep} from './village-motion.js?v=village2';
 import {vehicles} from './vehicles.js?v=showroom1';
@@ -5,9 +6,9 @@ import {EngineSound,roadsideGrass} from './village-detail.js?v=motors1';
 import {homes,homePlotX} from './club-life.js?v=village2';
 import {finish} from './interior-finishes.js?v=village1';
 import {SlidingEntrance} from './club-fixtures.js?v=village2';
-import {VillageShops} from './village-shops.js?v=bagground1';
-import {roadX,branchSurface,clearOfVillage,makeStreets} from './village-roads.js?v=motors1';
-export {roadX} from './village-roads.js?v=motors1';
+import {VillageShops} from './village-shops.js?v=coast1';
+import {roadX,branchSurface,clearOfVillage,makeStreets} from './village-roads.js?v=coast1';
+export {roadX} from './village-roads.js?v=coast1';
 import {furnishHome} from './residence.js?v=estatehouse1';
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
@@ -193,6 +194,13 @@ export class Estate{
   for(const k of [-1,1]){box(g,k*2.65,1.62,-95.69,.13,2.55,3.3,finish('oak',2,1));box(g,k*1.73,2.99,-95.65,.12,.06,2.95,'#f4dfad')}
   for(let j=-11;j<=11;j++)box(g,j*.22,1.60,-97.36,.13,2.58,.07,j%2?'#807765':'#978773');
   sign(g,'MEMBERS ENTRANCE',0,1.92,-97.30,3.64,.54,'#354f4a','#efe9cf');
+  box(g,169,-.025,-31,35,.06,144,'#4496a3');
+  box(g,151,.003,-31,8,.034,140,'#d6c7a2');
+  box(g,146,.046,-31,2.7,.046,70,'#ada68b');
+  for(let z=-64;z<=3;z+=4)box(g,147,.43,z,.10,.78,.10,'#586563');
+  box(g,147,.79,-31,.085,.069,69,'#586563');
+  sign(g,'BREAKWATER COAST',79,2.1,-17,6,.68,'#345761','#f3ebd9');
+  box(g,79,1,-17,.15,2,.17,'#4e5754');
   makeStreets(g,{box,part,mat,sign});
   this.village=new VillageShops(this,g,{box,part,mat,sign,display});
   this.storeLights=[new T.PointLight(0xffe6b7,32,15,2),new T.PointLight(0xe8f2ef,26,15,2)];this.scene.add(...this.storeLights);
@@ -263,7 +271,7 @@ export class Estate{
  inside(){return Math.abs(this.pos.x+12)<(this.homePlots?.[0]===2?5.73:4.5)*(this.homeLayout?.width??1)&&Math.abs(this.pos.z-64)<3.5*(this.homeLayout?.depth??1)}
  nearDog(){return this.inside()&&Math.hypot(this.pos.x+9,this.pos.z-65.42)<1.55}
  canWalk(x,z){
-  if(Math.abs(x)>72||z<-94.5||z>76||!this.village.canWalk(x,z))return false;
+  if(x<coastBounds.west||x>146||z<-94.5||z>76||!this.village.canWalk(x,z))return false;
   if(z<-90.12&&(Math.abs(x)>22||z<-93.63&&!this.door.allows(x)))return false;
   if(z<-90.04&&z>-90.85&&Math.abs(x)>1.5&&Math.abs(x/3.17-Math.round(x/3.17))<.12)return false;
   for(let i=1;i<(this.homePlots?.length||1);i++){
@@ -288,12 +296,12 @@ export class Estate{
   const station=this.village.station(this.pos);if(station)return station;
   const home=this.homeStation();if(home)return home;
   const neighbor=this.neighbor();if(neighbor)return {...neighbor,id:'neighbor'};
-  if(this.atDoor()){this.walk.enterArcade();return}
+  if(this.atDoor()){discover('prestiege');this.walk.enterArcade();return}
   if(this.nearCar()){this.mode='drive';this.walk.keys.clear()}
  }
  allowed(x,z){return branchSurface(x,z,-1.25)||z>=-84.7&&z<73&&(Math.abs(x-roadX(z))<4.45||(z<-71&&Math.abs(x)<11)||(z>58&&x>-5.5&&x<4.8))}
  canDrive(x,z){
-  if(Math.abs(x)>71||z<-87||z>75||this.village.buildingAt(x,z))return false;
+  if(x<coastBounds.west+1||x>144||z<-87||z>75||this.village.buildingAt(x,z))return false;
   if((this.homePlots||[0]).some((tier,i)=>{
    const layout=homes[tier]||homes[0];
    return Math.abs(x-homePlotX(i))<6*layout.width+.7&&Math.abs(z-64)<4.1*layout.depth+1;
@@ -327,9 +335,10 @@ export class Estate{
    const {x,z}=walk.motion(dt,active);const step=dt*(walk.sprinting()?8:4.8),nx=this.pos.x+x*step,nz=this.pos.z+z*step;
    if(this.canWalk(nx,this.pos.z))this.pos.x=nx;
    if(this.canWalk(this.pos.x,nz))this.pos.z=nz;
-   if(this.pos.z<-94.04){walk.enterArcade(true);return}
+   if(this.pos.z<-94.04){discover('prestiege');walk.enterArcade(true);return}
    const porch=this.pos.z<-89.4&&Math.abs(this.pos.x)<22;
    const location=this.village.buildingAt(this.pos.x,this.pos.z);
+   if(location?.id&&discover(location.id)){const status=document.getElementById('walkStatus');status.textContent='Discovered '+location.name;}
    this.pos.y=location ? .12 : .075;
    if(porch)this.pos.y=.075+.29*T.MathUtils.smoothstep(-this.pos.z,89.4,90.8);
    this.home.animate(walk.time,this.home.greetUntil>performance.now());

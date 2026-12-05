@@ -1,12 +1,12 @@
-import {car as buildCar} from './estate.js?v=dual1';
+import {car as buildCar} from './estate.js?v=coast1';
 import {vehicles,paintOptions} from './vehicles.js?v=showroom1';
 import {homes,clubTuning,foodEnergy,villageTime} from './club-life.js?v=village2';
-import {courseGuide} from './course-guide.js?v=dual1';
+import {courseGuide} from './course-guide.js?v=coast1';
 import * as T from 'three';
 import {clone} from 'three/addons/utils/SkeletonUtils.js';
 import {apparelMark} from './pro-gear.js?v=village1';
-import {display} from './pavilion.js?v=dual2';
-import {itemById,wallet,checkout,slots,catalog,storeGroceries,eat,feedDog,sleep,buyHome,tuneClub,selectCar,styleCar} from './locker.js?v=bagground1';
+import {display} from './pavilion.js?v=coast1';
+import {itemById,wallet,checkout,slots,catalog,storeGroceries,eat,feedDog,sleep,buyHome,tuneClub,selectCar,styleCar} from './locker.js?v=coast1';
 
 export function concierge({lobby,room,active,go,gear,visit,refresh}){
  const $=id=>document.getElementById(id),dialog=$('pavilionDialog'),body=$('pavilionBody'),walk=lobby.walk;
@@ -19,8 +19,8 @@ export function concierge({lobby,room,active,go,gear,visit,refresh}){
   panel('Checkout');const state=wallet();for(const id of [...walk.basket])if(state.owned.includes(id))walk.basket.delete(id);
   if(!walk.basket.size){text('Your basket is empty. Pick up an item from a shop display.');return}
   let total=0;for(const id of walk.basket){const item=itemById(id);total+=item.price;button(item.name+' · '+item.price+' cr   ×',()=>{walk.basket.delete(id);checkoutPanel(role)})}
-  const balance=text(total+' credits total · '+(state.unlimited?'Unlimited credits':state.credits+' available'));
-  const pay=button('Pay '+total+' credits',async()=>{pay.disabled=true;try{await checkout([...walk.basket]);walk.basket.clear();walk.staff.greet(role);refresh();dialog.close();note('Purchase complete. Gear goes to your locker. Groceries can go in your fridge.')}catch(e){balance.textContent=e.message;pay.disabled=false}});
+  const balance=text('$'+total+' total · '+(state.unlimited?'Unlimited money':'$'+state.credits+' available'));
+  const pay=button('Pay $'+total,async()=>{pay.disabled=true;try{await checkout([...walk.basket]);walk.basket.clear();walk.staff.greet(role);refresh();dialog.close();note('Purchase complete. Gear goes to your locker. Groceries can go in your fridge.')}catch(e){balance.textContent=e.message;pay.disabled=false}});
  }
  let preview,previewScene,previewCamera,previewRenderer,frame,owned=[];
  function stop(){cancelAnimationFrame(frame);if(preview)preview.removeFromParent();preview=null;owned.forEach(m=>m.dispose());owned=[]}
@@ -63,7 +63,7 @@ export function concierge({lobby,room,active,go,gear,visit,refresh}){
   }
   function spin(){preview.rotation.y=apparel?angle:tryOn?.27*Math.sin(performance.now()*.0008):preview.rotation.y+.009;previewRenderer.render(previewScene,previewCamera);frame=requestAnimationFrame(spin)}spin();
   const name=document.createElement('h3');name.textContent=item.name;body.append(name);
-  text((slots[item.slot]||'Provisions')+' · '+(item.private?'Account exclusive':item.price?item.price+' credits':'Starter equipment'));
+  text((slots[item.slot]||'Provisions')+' · '+(item.private?'Account exclusive':item.price?'$'+item.price.toLocaleString():'Starter equipment'));
   const use={
    driver:'Built for long tee shots and open fairways.',
    wood:'A long club for tight tee shots or a second shot from the fairway.',
@@ -116,7 +116,7 @@ export function concierge({lobby,room,active,go,gear,visit,refresh}){
   body.append(select);const current=text('');
   function show(){current.textContent=clubTuning[wallet().tuning[select.value]||'standard'].label}
   select.onchange=show;show();
-  for(const [key,setup] of Object.entries(clubTuning))button(setup.label+(key==='standard'?' · Free':' · 45 credits'),()=>perform(()=>tuneClub(select.value,key),'Club fitting saved.',show));
+  for(const [key,setup] of Object.entries(clubTuning))button(setup.label+(key==='standard'?' · Free':' · $45'),()=>perform(()=>tuneClub(select.value,key),'Club fitting saved.',show));
  }
  const vehiclePhotos=new Map();
  let showroomRenderer;
@@ -151,7 +151,7 @@ export function concierge({lobby,room,active,go,gear,visit,refresh}){
   }
   for(const [id,car] of Object.entries(vehicles)){
    const owned=state.cars[id];if(garage&&!owned)continue;
-   const status=owned?(state.activeCar===id?'Active car':'Owned'):car.price.toLocaleString()+' credits';
+   const status=owned?(state.activeCar===id?'Active car':'Owned'):'$'+car.price.toLocaleString();
    const card=button('',()=>{
     panel(car.name);dialog.classList.add('vehicle-dialog');body.append(photo(id,owned));
     text(car.description);text(status+' · In-game top speed '+Math.round(car.speed*2.237)+' mph');
@@ -173,8 +173,8 @@ export function concierge({lobby,room,active,go,gear,visit,refresh}){
  function realty(){
   panel('Prestiege Realty');const state=wallet();
   homes.forEach((house,index)=>{
-   const label=house.name+' · '+(index===state.home?'Current home':index<state.home?'Previous home':house.price+' credits');
-   button(label,()=>{panel(house.name);text(index===1?'Warm siding and two side wings.':'A columned estate with a double-height entry, upper galleries, and furnished side rooms.');button('Upgrade · '+house.price+' credits',()=>perform(()=>buyHome(index),'Home upgrade complete.',realty));}).disabled=index<=state.home;
+   const label=house.name+' · '+(index===state.home?'Current home':index<state.home?'Previous home':'$'+house.price.toLocaleString());
+   button(label,()=>{panel(house.name);text(index===1?'Warm siding and two side wings.':'A columned estate with a double-height entry, upper galleries, and furnished side rooms.');button('Upgrade · $'+house.price.toLocaleString(),()=>perform(()=>buyHome(index),'Home upgrade complete.',realty));}).disabled=index<=state.home;
   });
  }
  walk.inspect=product;
@@ -182,6 +182,11 @@ export function concierge({lobby,room,active,go,gear,visit,refresh}){
   if(!active()||walk.drive)return;
   const s=walk.outside?walk.estate.interact():walk.nearest();if(!s)return;
   if(s.id==='closed'||(!walk.outside&&walk.estate.life?.night&&(s.items||s.id==='pay'))){panel('Shop closed');text('Village shops open from 07:00 to 20:00.');return}
+  if(s.id==='coast-courses'){
+   if(room.connected){room.beginVote(s.site.courses);return}
+   const course=s.site.courses[0];
+   panel(s.site.name);button('Ocean’s Edge',()=>courseGuide(course,key=>{dialog.close();go(key)}));return;
+  }
   if(s.id==='fridge'){fridge();return}
   if(s.id==='tv'){note(walk.estate.home.toggleTV()?'TV on · Club sports channel':'TV off');return}
   if(s.id==='dog'){

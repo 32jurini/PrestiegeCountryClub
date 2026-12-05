@@ -19,25 +19,27 @@ export class OnlineRoom {
  }
  roster(joined=false){this.onRoster?.(this.members,joined);this.status(this.remoteName?'Lobby · '+this.seats.length+' golfers':'Lobby open')}
  broadcast(data,except){for(const [seat,c] of this.links)if(seat!==except&&c.open)c.send(data)}
- beginVote(){
+ beginVote(available=null){
   if(!this.connected||this.inMatch||this.ballot)return;
-  if(this.role!=='host'){this.send({type:'requestVote'});return}
-  this.ballot={id:crypto.randomUUID()};this.broadcast({type:'ballot',ballot:this.ballot});this.onVote?.(this.ballot);
+  if(this.role!=='host'){this.send({type:'requestVote',available});return}
+  const allowed=Array.isArray(available)?courses.filter(course=>available.includes(course)):courses;
+  if(!allowed.length)return;
+  this.ballot={id:crypto.randomUUID(),allowed};this.broadcast({type:'ballot',ballot:this.ballot});this.onVote?.(this.ballot);
  }
  vote(course){
-  if(!courses.includes(course)||!this.ballot||this.ballot[this.role])return;
+  if(!courses.includes(course)||!this.ballot||!this.ballot.allowed?.includes(course)||this.ballot[this.role])return;
   if(this.role!=='host'){this.send({type:'pick',id:this.ballot.id,course});return}
   this.pick('host',course);
  }
  pick(seat,course){
-  if(!this.ballot||this.ballot[seat]||!courses.includes(course))return;
+  if(!this.ballot||this.ballot[seat]||!this.ballot.allowed?.includes(course))return;
   this.ballot[seat]=course;this.broadcast({type:'ballot',ballot:this.ballot});this.onVote?.(this.ballot);
   if(!this.seats.every(k=>this.ballot[k]))return;
   const counts=courses.map(c=>this.seats.filter(k=>this.ballot[k]===c).length);
   const top=courses.filter((c,i)=>counts[i]===Math.max(...counts));
   const chosen=top[Math.floor(Math.random()*top.length)];this.broadcast({type:'start',course:chosen});this.launch(chosen);
  }
- launch(c){this.inMatch=true;this.ballot=null;this.onVote?.(null);this.onStart?.(c,this.remoteName)}
+ launch(c){const atCoast=this.ballot?.allowed?.length===1&&this.ballot.allowed[0]==='ocean';this.inMatch=true;this.ballot=null;this.onVote?.(null);this.onStart?.(c,this.remoteName,!!atCoast)}
  cancelVote(){if(!this.ballot)return;if(this.role!=='host'){this.send({type:'cancelVote'});return}this.ballot=null;this.broadcast({type:'ballot',ballot:null});this.onVote?.(null)}
  close(){const active=!!this.peer;this.cleanup();if(active)this.onDisconnect?.();this.status('Disconnected')}
  async host(course,name){
@@ -82,7 +84,7 @@ export class OnlineRoom {
     }
     if(!this.members[seat])return;
     if(d.type==='appearance'){if(typeof d.profile?.name!=='string')return;this.members[seat]=d.profile;this.broadcast({type:'roster',members:this.members});this.roster();return}
-    if(d.type==='requestVote'){this.beginVote();return}
+    if(d.type==='requestVote'){this.beginVote(d.available);return}
     if(d.type==='pick'&&this.ballot&&this.ballot.id===d.id){this.pick(seat,d.course);return}
     if(d.type==='cancelVote'){this.cancelVote();return}
     if(!['walk','state','chat'].includes(d.type))return;

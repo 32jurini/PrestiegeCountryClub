@@ -1,3 +1,4 @@
+import {coastClub,coastShop} from './coast.js?v=coast1';
 import {finish} from './interior-finishes.js?v=village1';
 import * as T from 'three';
 export const roadX=z=>3.1*Math.sin((65-z)*Math.PI/74);
@@ -6,10 +7,12 @@ export const buildings=[
  {name:'Club Garage',short:'Garage',x:-45,z:6,w:18,d:12,tone:'#425452',lot:{x:-45,z:22,w:22,d:13},junction:16,via:[[-16,16],[-31,21],[-45,22]]},
  {name:'Prestiege Realty',short:'Realty',x:36,z:-57,w:18,d:12,tone:'#536b72',lot:{x:36,z:-41,w:23,d:13},junction:-38,via:[[13,-38],[24,-40],[36,-41]]},
  {name:'Village Market',short:'Market',x:49,z:0,w:20,d:14,tone:'#436c61',lot:{x:49,z:16,w:23,d:13},junction:22,via:[[15,22],[26,21],[36,17],[49,16]]},
- {name:'Club Workshop',short:'Workshop',x:-47,z:-48,w:17,d:12,tone:'#496171',lot:{x:-47,z:-32,w:22,d:13},junction:-28,via:[[-14,-28],[-24,-28],[-35,-32],[-47,-32]]}
+ {name:'Club Workshop',short:'Workshop',x:-47,z:-48,w:17,d:12,tone:'#496171',lot:{x:-47,z:-32,w:22,d:13},junction:-28,via:[[-14,-28],[-24,-28],[-35,-32],[-47,-32]]},
+ {...coastShop,w:16,d:11,tone:'#487477',lot:{x:106,z:-12,w:24,d:12},junction:-12,via:[[21,-17],[50,-18],[74,-16],[106,-12]]},
+ {...coastClub,w:24,d:13,tone:'#345761',lot:{x:133,z:-30,w:25,d:14},start:[106,-12],via:[[121,-13],[132,-21],[133,-30]]}
 ];
 for(const b of buildings){
- const line=[[roadX(b.junction),b.junction],...b.via].map(([x,z])=>new T.Vector3(x,0,z));
+ const line=[b.start||[roadX(b.junction),b.junction],...b.via].map(([x,z])=>new T.Vector3(x,0,z));
  b.route=new T.CatmullRomCurve3(line,false,'centripetal').getSpacedPoints(36);
  b.front=b.z+b.d/2;
 }
@@ -53,9 +56,10 @@ export function makeStreets(g,{box,part,mat,sign}){
   box(g,b.x,.085,b.front+1.15,b.w+1,.15,2.38,'#c9c4b3');
   for(let i=-2;i<=2;i++)box(g,b.x+i*.46,.077,(lot.z+b.front+2)/2,.27,.014,Math.max(1,lot.z-b.front-2),'#dedcc5');
   // The fingerboard is visible to a driver approaching from the house.
-  const sx=roadX(b.junction)+side*7.2,sz=b.junction+6.35;
+  const [signX,signZ]=b.start||[roadX(b.junction),b.junction];
+  const sx=signX+side*7.2,sz=signZ+6.35;
   box(g,sx,1.12,sz,.14,2.24,.14,'#51594f');box(g,sx,2,sz,3.75,.75,.13,b.tone);
-  const label=(side<0?'←  ':'')+b.short.toUpperCase()+(side>0?'  →':'');
+  const label=(side<0?'←  ':'')+(b.id==='harbor-outfitters'?'BREAKWATER':b.short.toUpperCase())+(side>0?'  →':'');
   sign(g,label,sx,2,sz+.071,3.55,.61,b.tone,'#f1ecdb');
   const rear=sign(g,label.replace('←','→').replace(/  →$/,'  ←'),sx,2,sz-.071,3.55,.61,b.tone,'#f1ecdb');rear.rotation.y=Math.PI;
   for(const k of [-1,1]){

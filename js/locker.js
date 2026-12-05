@@ -155,7 +155,7 @@ export function buy(id){
  return update(state=>{
   const item=itemById(id);
   if(!item||item.private||state.owned.includes(id))return false;
-  if(!state.unlimited&&state.credits<item.price)throw Error('Earn more credits on the course.');
+  if(!state.unlimited&&state.credits<item.price)throw Error('Earn more money on the course.');
   if(!state.unlimited)state.credits-=item.price;state.owned.push(id);return true;
  });
 }
@@ -171,7 +171,7 @@ export function checkout(ids){
   const items=[...new Set(ids)].map(itemById);
   if(items.some(i=>!i||!i.price))throw Error('This item is unavailable.');
   const added=items.filter(i=>i.slot==='provision'||!state.owned.includes(i.id)),cost=added.reduce((n,i)=>n+i.price,0);
-  if(!state.unlimited&&cost>state.credits)throw Error('You need '+(cost-state.credits)+' more credits.');
+  if(!state.unlimited&&cost>state.credits)throw Error('You need $'+(cost-state.credits)+' more.');
   if(!state.unlimited)state.credits-=cost;
   for(const item of added){if(item.slot==='provision')state.provisions[item.id]=(state.provisions[item.id]||0)+1;else state.owned.push(item.id)}
   return cost;
@@ -211,7 +211,7 @@ export function buyHome(index){
  return update(state=>{
   const house=homes[index];
   if(!house||index<=state.home)return false;
-  if(!state.unlimited&&state.credits<house.price)throw Error('You need more credits for this house.');
+  if(!state.unlimited&&state.credits<house.price)throw Error('You need more money for this house.');
   if(!state.unlimited)state.credits-=house.price;
   state.home=index;return true;
  });
@@ -222,7 +222,7 @@ export function tuneClub(id,setup){
   if(!state.owned.includes(id)||!['driver','wood','hybrid','irons','wedge','putter'].includes(club?.slot)||!Object.hasOwn(clubTuning,setup))throw Error('Select an owned club.');
   if((state.tuning[id]||'standard')===setup)return;
   const price=setup==='standard'?0:45;
-  if(!state.unlimited&&state.credits<price)throw Error('You need 45 credits for the fitting.');
+  if(!state.unlimited&&state.credits<price)throw Error('You need $45 for the fitting.');
   if(!state.unlimited)state.credits-=price;
   state.tuning[id]=setup;
  });
@@ -234,7 +234,7 @@ export function selectCar(id,buy=false){
   if(!state.cars[id]){
    if(!buy)throw Error('Buy this car at the dealership first.');
    const car=vehicles[id];
-   if(!state.unlimited&&state.credits<car.price)throw Error('You need more credits for this car.');
+   if(!state.unlimited&&state.credits<car.price)throw Error('You need more money for this car.');
    if(!state.unlimited)state.credits-=car.price;
    state.cars[id]={color:car.color,wheels:false};
   }
