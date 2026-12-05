@@ -1,6 +1,21 @@
 // Browser-standard gamepad layout: DualSense and other mapped controllers.
 export function controller(game,walk,getPage,walkingActive){
  let previous=[],index=null,charging=false,aimClock=0;
+ function prompts(usingController){
+  if(!!walk.controllerPrompts===usingController)return;
+  walk.controllerPrompts=game.controllerPrompts=usingController;
+  walk.lastMode=null;
+  const labels={
+   openClubPhone:['Phone · Q','Phone · △'],
+   openBag:['C · CLUB BAG','□ · CLUB BAG'],
+   shotHelp:['HOLD SPACE FOR POWER · RELEASE TO SWING','HOLD × FOR POWER · RELEASE TO SWING'],
+   controlFooter:['SPACE: SWING · LEFT / RIGHT: AIM · C: CLUB BAG · MOUSE DRAG: CAMERA','×: SWING · LEFT STICK: AIM · □: CLUB BAG']
+  };
+  for(const [id,[keyboard,pad]] of Object.entries(labels))document.getElementById(id).textContent=usingController?pad:keyboard;
+  document.getElementById('sprintToggle').textContent=(walk.sprintToggle?'Sprint on':'Sprint')+' · '+(usingController?'L3':'Shift');
+ }
+ window.addEventListener('keydown',event=>{if(event.isTrusted)prompts(false)});
+ window.addEventListener('pointerdown',event=>{if(event.isTrusted)prompts(false)});
  const status=document.querySelector('#controllerStatus');
  const axis=value=>Math.abs(value||0)<.18?0:Math.sign(value)*(Math.abs(value)-.18)/.82;
  function cancel(){
@@ -16,8 +31,9 @@ export function controller(game,walk,getPage,walkingActive){
   const pad=document.hasFocus()&&!document.hidden&&(pads[index]?.mapping==='standard'?pads[index]:pads.find(p=>p?.mapping==='standard'));
   walk.controller=null;game.controllerCart=null;
   if(!pad){
-   cancel();previous=[];index=null;status.hidden=true;return;
+   cancel();previous=[];index=null;status.hidden=true;prompts(false);return;
   }
+  if(pad.buttons.some(b=>b.pressed)||pad.axes.some(value=>Math.abs(value)>.25))prompts(true);
   const held=i=>!!pad.buttons[i]?.pressed;
   if(pad.index!==index){cancel();previous=pad.buttons.map(b=>b.pressed);index=pad.index}
   const prior=previous;

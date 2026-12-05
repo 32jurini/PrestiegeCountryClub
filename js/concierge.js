@@ -5,7 +5,7 @@ import {courseGuide} from './course-guide.js?v=dual1';
 import * as T from 'three';
 import {clone} from 'three/addons/utils/SkeletonUtils.js';
 import {apparelMark} from './pro-gear.js?v=village1';
-import {display} from './pavilion.js?v=dual1';
+import {display} from './pavilion.js?v=dual2';
 import {itemById,wallet,checkout,slots,catalog,storeGroceries,eat,feedDog,sleep,buyHome,tuneClub,selectCar,styleCar} from './locker.js?v=bagground1';
 
 export function concierge({lobby,room,active,go,gear,visit,refresh}){
@@ -207,9 +207,9 @@ export function concierge({lobby,room,active,go,gear,visit,refresh}){
  }
  $('walkUse').onclick=interact;$('pavilionClose').onclick=()=>dialog.close();
  const sprint=$('sprintToggle');
- sprint.onclick=()=>{if(!active()||walk.drive||walk.estate.driving)return;walk.sprintToggle=!walk.sprintToggle;sprint.setAttribute('aria-pressed',String(walk.sprintToggle));sprint.textContent=walk.sprintToggle?'Sprint on · Shift':'Sprint · Shift'};
+ sprint.onclick=()=>{if(!active()||walk.drive||walk.estate.driving)return;walk.sprintToggle=!walk.sprintToggle;sprint.setAttribute('aria-pressed',String(walk.sprintToggle));sprint.textContent=(walk.sprintToggle?'Sprint on':'Sprint')+' · '+(walk.controllerPrompts?'L3':'Shift')};
  const keys=/^(Arrow(Up|Down|Left|Right)|Key[WASD]|Shift(Left|Right))$/;
  window.addEventListener('keydown',e=>{if(!active()||e.ctrlKey||e.metaKey||e.altKey||walk.drive)return;if(keys.test(e.code)||(e.code==='Space'&&walk.outside&&walk.estate.driving)){e.preventDefault();walk.keys.add(e.code)}if(e.code==='KeyE'&&!e.repeat){e.preventDefault();interact()}});
  window.addEventListener('keyup',e=>walk.keys.delete(e.code));
- return {inspect(item,view,action){product({shop:view==='locker'?'Locker':'Store',items:[item]},0,action)},hint(s,bag,n){$('walkUse').hidden=!s;$('walkUse').textContent=s?'E   '+s.label:'';$('walkInventory').textContent=(bag?'Bag collected':'Bag in locker')+'   ·   Basket '+n}};
+ return {inspect(item,view,action){product({shop:view==='locker'?'Locker':'Store',items:[item]},0,action)},hint(s,bag,n){$('walkUse').hidden=!s;$('walkUse').textContent=s?(walk.controllerPrompts?'×   ':'E   ')+s.label:'';$('walkInventory').textContent=(bag?'Bag collected':'Bag in locker')+'   ·   Basket '+n}};
 }
