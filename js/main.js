@@ -1,5 +1,5 @@
 import {coastBounds} from './coast.js?v=clubs1';
-import {motionSwing} from './motion-swing.js?v=motion1';
+import {motionSwing} from './motion-swing.js?v=motion2';
 import {controller} from './controller.js?v=dual2';
 import {clubPhone} from './club-phone.js?v=clubs1';
 import {clubTuning,villageTime} from './club-life.js?v=village2';

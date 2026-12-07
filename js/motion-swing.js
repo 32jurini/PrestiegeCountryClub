@@ -1,5 +1,5 @@
 // DualSense input payloads exclude the report ID. Bluetooth adds a header byte.
-const filters = [{vendorId: 0x054c, productId: 0x0ce6}];
+const filters = [0x0ce6, 0x0df2].map(productId => ({vendorId: 0x054c, productId}));
 export function readMotion(reportId, data) {
  const offset = reportId === 0x01 && data.byteLength === 63 ? 0
   : reportId === 0x31 && data.byteLength === 77 ? 1 : -1;
@@ -93,7 +93,10 @@ export function motionSwing(game,isRange) {
   pending=true;button.disabled=true;
   try{
    const [selected]=await hid.requestDevice({filters});
-   if(!selected)return;
+   if(!selected){
+    message('No DualSense selected. Connect it directly with a USB data cable, then retry in desktop Chrome or Edge.');
+    return;
+   }
    if(!selected.opened)await selected.open();
    device=selected;connectedAt=performance.now();
    device.addEventListener('inputreport',receive);
