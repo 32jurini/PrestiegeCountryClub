@@ -1,4 +1,5 @@
 import {coastBounds} from './coast.js?v=clubs1';
+import {motionSwing} from './motion-swing.js?v=motion1';
 import {controller} from './controller.js?v=dual2';
 import {clubPhone} from './club-phone.js?v=clubs1';
 import {clubTuning,villageTime} from './club-life.js?v=village2';
@@ -11,7 +12,7 @@ import {poloTile} from './polo-patterns.js?v=playergear1';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {lightClubs} from './club-model.js?v=journey1';
 import * as THREE from 'three';
-import {GolfGame} from './game.js?v=north1';
+import {GolfGame} from './game.js?v=motion1';
 import {SoundEngine} from './sound.js?v=strikefield';
 import {OnlineRoom} from './online.js?v=clubs1';
 import {FriendsService,isOnline} from './friends.js?v=pavilion1';
@@ -355,8 +356,9 @@ const inviteCode=new URL(location.href).searchParams.get('party');
 if(/^[A-Z0-9]{6}$/i.test(inviteCode||'')){$('inviteOptions').open=true;$('onlineJoinCode').value=inviteCode;onlinePanel.classList.remove('hidden');onlineStatus.textContent='You have a clubhouse invitation. Select Join Party.'}
 const sunOffset=new THREE.Vector3(-39,53,27);
 const updateController=controller(game,lobby.walk,()=>page,walkingActive);
+const updateMotion=motionSwing(game,()=>page==='playing'&&game.course==='range');
 let nextClock=0;
-function loop(){requestAnimationFrame(loop);const dt=Math.min(game.clock.getDelta(),.05);updateController(dt);if(performance.now()>nextClock){
+function loop(){requestAnimationFrame(loop);const dt=Math.min(game.clock.getDelta(),.05);updateController(dt);updateMotion();if(performance.now()>nextClock){
  nextClock=performance.now()+1000;
  const state=wallet(),time=villageTime(state.clockOffset);$('villageClock').textContent=time.label;
  lobby.walk.estate.setLife(state.home,time,lobby.profiles);

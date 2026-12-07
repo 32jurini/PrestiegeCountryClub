@@ -1,0 +1,122 @@
+// DualSense input payloads exclude the report ID. Bluetooth adds a header byte.
+const filters = [{vendorId: 0x054c, productId: 0x0ce6}];
+export function readMotion(reportId, data) {
+ const offset = reportId === 0x01 && data.byteLength === 63 ? 0
+  : reportId === 0x31 && data.byteLength === 77 ? 1 : -1;
+ if (offset < 0) return null;
+ const gyro = [15,17,19].map(i => data.getInt16(offset+i,true)/16);
+ return {held:data.getUint8(offset+5)>=100, gyro, time:data.getUint32(offset+27,true)};
+}
+
+const dot = (a,b) => a.reduce((sum,v,i)=>sum+v*b[i],0);
+const clamp = (v,min,max) => Math.max(min,Math.min(max,v));
+
+export class SwingGesture {
+ reset() {
+  this.phase='release';
+ }
+ sample({held,gyro},dt,putting) {
+  if(!held){this.phase='idle';return null}
+  if(this.phase==='release')return null;
+  if(this.phase==='idle'){
+   this.phase='address';this.peak=0;this.still=0;this.bias=[0,0,0];this.angle=[0,0,0];this.elapsed=0;
+  }
+  if(this.phase==='address'){
+   if(Math.hypot(...gyro)>26){this.still=0;this.bias.fill(0);return null}
+   this.still+=dt;
+   gyro.forEach((v,i)=>this.bias[i]+=v*dt);
+   if(this.still>=.16){this.bias=this.bias.map(v=>v/this.still);this.phase='backswing'}
+   return null;
+  }
+  this.elapsed+=dt;
+  if(this.elapsed>5){this.reset();return null}
+  const speed=gyro.map((v,i)=>v-this.bias[i]);
+  this.angle=this.angle.map((v,i)=>v+speed[i]*dt);
+  const minArc=putting?5:20;
+  if(this.phase==='backswing'){
+   const arc=Math.hypot(...this.angle);
+   if(arc>=minArc && (!this.peak||arc>this.peak)){
+    this.peak=arc;this.axis=this.angle.map(v=>v/arc);
+   }
+   if(this.peak&&dot(speed,this.axis)<-(putting?14:45))this.phase='downswing';
+  }
+  if(this.phase!=='downswing'||dot(this.angle,this.axis)>minArc*.20)return null;
+  const impact=-dot(speed,this.axis);
+  this.reset();
+  if(impact<(putting?14:50))return null;
+  const twist=this.angle[1]-this.axis[1]*dot(this.angle,this.axis);
+  return {power:clamp(impact/(putting?150:730),.11,1), shape:putting?0:clamp(Math.round(twist/12),-2,2)};
+ }
+}
+
+export function motionSwing(game,isRange) {
+ const button=document.getElementById('motionToggle');
+ const status=document.getElementById('motionStatus');
+ const hid=navigator.hid;
+ const gesture=new SwingGesture();
+ let device=null, pending=false, lastTime=null, lastReport=0, connectedAt=0;
+ gesture.reset();
+ function message(text){if(status.textContent!==text)status.textContent=text}
+ function ready(){
+  return isRange()&&game.started&&!game.placing&&!game.swinging&&!game.charging&&!game.modal&&!game.bagPhase
+   &&document.hasFocus()&&!document.hidden&&!document.querySelector('dialog[open]');
+ }
+ function receive(event){
+  const sample=readMotion(event.reportId,event.data);
+  if(!sample)return;
+  lastReport=performance.now();
+  const dt=lastTime===null?0:((sample.time-lastTime)>>>0)/3e6;
+  lastTime=sample.time;
+  if(!ready()||dt>.06){gesture.reset();return}
+  if(!dt){return}
+  const shot=gesture.sample(sample,dt,game.club==='putter');
+  if(!shot)return;
+  game.startCharge();
+  if(!game.charging)return;
+  game.charge=shot.power;
+  game.releaseShot(shot.shape);
+  message(Math.round(shot.power*100)+'% power · Release R2 to reset');
+ }
+ async function disconnect(text) {
+  const old=device;
+  device=null;lastTime=null;lastReport=0;gesture.reset();
+  old?.removeEventListener('inputreport',receive);
+  button.setAttribute('aria-pressed','false');
+  button.textContent='Enable Motion Swing';
+  message(text);
+  if(old?.opened)await old.close().catch(()=>{});
+ }
+ button.onclick=async()=>{
+  if(pending)return;
+  if(device){await disconnect('Motion Swing off');return}
+  if(!hid){message('Motion Swing requires desktop Chrome or Edge. Button controls still work.');return}
+  pending=true;button.disabled=true;
+  try{
+   const [selected]=await hid.requestDevice({filters});
+   if(!selected)return;
+   if(!selected.opened)await selected.open();
+   device=selected;connectedAt=performance.now();
+   device.addEventListener('inputreport',receive);
+   button.setAttribute('aria-pressed','true');
+   button.textContent='Disable Motion Swing';
+   message('Waiting for controller motion…');
+  }catch{message('Could not connect. Try a USB data cable and select DualSense again.')}
+  finally{pending=false;button.disabled=false}
+ };
+ hid?.addEventListener('disconnect',event=>{
+  if(event.device===device)void disconnect('DualSense disconnected. Button controls still work.');
+ });
+ window.addEventListener('blur',()=>gesture.reset());
+ return ()=>{
+  button.parentElement.hidden=!isRange();
+  if(!device)return;
+  if(!isRange()){void disconnect('');return}
+  const now=performance.now();
+  if(now-(lastReport||connectedAt)>1500){
+   gesture.reset();message('No motion data. Try connecting the DualSense with a USB data cable.');return;
+  }
+  if(!lastReport||!ready()){gesture.reset();return}
+  const prompts={idle:'Hold R2 and keep still at address',address:'Keep still…',backswing:'Ready · Swing back and through',downswing:'Swing through',release:'Release R2 to reset'};
+  if(gesture.phase!=='release'||!status.textContent.includes('% power'))message(prompts[gesture.phase]);
+ };
+}
