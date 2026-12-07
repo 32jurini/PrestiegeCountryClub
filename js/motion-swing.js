@@ -14,18 +14,19 @@ const clamp = (v,min,max) => Math.max(min,Math.min(max,v));
 export class SwingGesture {
  reset() {
   this.phase='release';
+  this.pose=null;
  }
  sample({held,gyro},dt,putting) {
-  if(!held){this.phase='idle';return null}
+  if(!held){this.phase='idle';this.pose=null;return null}
   if(this.phase==='release')return null;
   if(this.phase==='idle'){
-   this.phase='address';this.peak=0;this.still=0;this.bias=[0,0,0];this.angle=[0,0,0];this.elapsed=0;
+   this.phase='address';this.peak=0;this.still=0;this.impactSpeed=0;this.bias=[0,0,0];this.angle=[0,0,0];this.elapsed=0;
   }
   if(this.phase==='address'){
    if(Math.hypot(...gyro)>26){this.still=0;this.bias.fill(0);return null}
    this.still+=dt;
    gyro.forEach((v,i)=>this.bias[i]+=v*dt);
-   if(this.still>=.12){this.bias=this.bias.map(v=>v/this.still);this.phase='backswing'}
+   if(this.still>=.12){this.bias=this.bias.map(v=>v/this.still);this.phase='backswing';this.pose={back:0,through:0,power:0}}
    return null;
   }
   this.elapsed+=dt;
@@ -33,24 +34,33 @@ export class SwingGesture {
   const speed=gyro.map((v,i)=>v-this.bias[i]);
   this.angle=this.angle.map((v,i)=>v+speed[i]*dt);
   const minArc=putting?4:14;
+  const fullArc=putting?24:105;
+  const arc=Math.hypot(...this.angle);
   if(this.phase==='backswing'){
-   const arc=Math.hypot(...this.angle);
    if(arc>=minArc && (!this.peak||arc>this.peak)){
     this.peak=arc;this.axis=this.angle.map(v=>v/arc);
    }
-   if(this.peak&&dot(speed,this.axis)<-(putting?10:30)){
+   this.pose={back:clamp(arc/fullArc,0,1),through:0,power:0};
+   if(this.peak&&dot(speed,this.axis)<-(putting?8:20)){
     this.phase='downswing';this.impactSpeed=0;
    }
   }
   if(this.phase!=='downswing')return null;
   const along=dot(this.angle,this.axis);
-  this.impactSpeed=Math.max(this.impactSpeed,-dot(speed,this.axis));
-  if(along>Math.max(minArc*.45,this.peak*.25))return null;
+  const contact=Math.max(minArc*.35,this.peak*.12);
+  const through=clamp((this.peak-along)/(this.peak-contact),0,1);
+  const forward=Math.max(0,-dot(speed,this.axis));
+  // Smooth the speed near the bottom so one noisy sample does not max out power.
+  this.impactSpeed+=(forward-this.impactSpeed)*(1-Math.exp(-dt/.025));
+  const maxSpeed=putting?125:610;
+  const power=clamp((this.impactSpeed/maxSpeed)**(putting?1.18:1.10),0,1);
+  this.pose={back:clamp(this.peak/fullArc,0,1),through,power};
+  if(through<1)return null;
   const impact=this.impactSpeed;
+  const twist=this.angle[1]-this.axis[1]*along;
   this.reset();
-  if(impact<(putting?10:32))return null;
-  const twist=this.angle[1]-this.axis[1]*dot(this.angle,this.axis);
-  return {power:clamp(impact/(putting?135:610),.11,1), shape:putting?0:clamp(Math.round(twist/12),-2,2)};
+  if(impact<(putting?8:22))return null;
+  return {power:Math.max(.11,power),shape:putting?0:clamp(Math.round(twist/12),-2,2)};
  }
 }
 
@@ -61,6 +71,7 @@ export function motionSwing(game,isRange) {
  const gesture=new SwingGesture();
  let device=null, pending=false, lastTime=null, lastReport=0, connectedAt=0, transport='';
  gesture.reset();
+ function reset(){gesture.reset();game.clearMotionPose()}
  function message(text){if(status.textContent!==text)status.textContent=text}
  function ready(){
   return isRange()&&game.started&&!game.placing&&!game.swinging&&!game.charging&&!game.modal&&!game.bagPhase
@@ -73,19 +84,20 @@ export function motionSwing(game,isRange) {
   lastReport=performance.now();
   const dt=lastTime===null?0:((sample.time-lastTime)>>>0)/3e6;
   lastTime=sample.time;
-  if(!ready()||dt>.18){gesture.reset();return}
+  if(!ready()||dt>.18){reset();return}
   if(!dt)return;
   const shot=gesture.sample(sample,dt,game.club==='putter');
-  if(!shot)return;
-  game.startCharge();
-  if(!game.charging)return;
-  game.charge=shot.power;
-  game.releaseShot(shot.shape);
+  if(!shot){
+   if(gesture.pose)game.showMotionPose(gesture.pose);
+   else game.clearMotionPose();
+   return;
+  }
+  game.playMotionShot(shot);
   message(Math.round(shot.power*100)+'% power · Release R2 to reset');
  }
  async function disconnect(text) {
   const old=device;
-  device=null;lastTime=null;lastReport=0;transport='';gesture.reset();
+  device=null;lastTime=null;lastReport=0;transport='';reset();
   old?.removeEventListener('inputreport',receive);
   button.setAttribute('aria-pressed','false');
   button.textContent='Enable Motion Swing';
@@ -117,16 +129,16 @@ export function motionSwing(game,isRange) {
  hid?.addEventListener('disconnect',event=>{
   if(event.device===device)void disconnect('DualSense disconnected. Button controls still work.');
  });
- window.addEventListener('blur',()=>gesture.reset());
+ window.addEventListener('blur',reset);
  return ()=>{
   button.parentElement.hidden=!isRange();
   if(!device)return;
   if(!isRange()){void disconnect('');return}
   const now=performance.now();
   if(now-(lastReport||connectedAt)>1500){
-   gesture.reset();message('No motion data. Reconnect the DualSense in Bluetooth settings, then disable and re-enable Motion Swing.');return;
+   reset();message('No motion data. Reconnect the DualSense in Bluetooth settings, then disable and re-enable Motion Swing.');return;
   }
-  if(!lastReport||!ready()){gesture.reset();return}
+  if(!lastReport||!ready()){reset();return}
   const prompts={idle:'Hold R2 and keep still at address',address:'Keep still…',backswing:'Ready · Swing back and through',downswing:'Swing through',release:'Release R2 to reset'};
   if(gesture.phase!=='release'||!status.textContent.includes('% power'))message(transport+' · '+prompts[gesture.phase]);
  };

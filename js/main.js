@@ -1,5 +1,5 @@
 import {coastBounds} from './coast.js?v=clubs1';
-import {motionSwing} from './motion-swing.js?v=motion3';
+import {motionSwing} from './motion-swing.js?v=motion4';
 import {controller} from './controller.js?v=dual2';
 import {clubPhone} from './club-phone.js?v=clubs1';
 import {clubTuning,villageTime} from './club-life.js?v=village2';
@@ -12,7 +12,7 @@ import {poloTile} from './polo-patterns.js?v=playergear1';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {lightClubs} from './club-model.js?v=journey1';
 import * as THREE from 'three';
-import {GolfGame} from './game.js?v=motion1';
+import {GolfGame} from './game.js?v=motion4';
 import {SoundEngine} from './sound.js?v=strikefield';
 import {OnlineRoom} from './online.js?v=clubs1';
 import {FriendsService,isOnline} from './friends.js?v=pavilion1';
