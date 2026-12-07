@@ -10,13 +10,19 @@ export function readMotion(reportId, data) {
 
 const dot = (a,b) => a.reduce((sum,v,i)=>sum+v*b[i],0);
 const clamp = (v,min,max) => Math.max(min,Math.min(max,v));
+const speedProfiles = {
+ drive: [22,610,1.10],
+ chip: [16,470,1.16],
+ putt: [5,125,1.26]
+};
 
 export class SwingGesture {
  reset() {
   this.phase='release';
   this.pose=null;
  }
- sample({held,gyro},dt,putting) {
+ sample({held,gyro},dt,stroke) {
+  const putting=stroke==='putt';
   if(!held){this.phase='idle';this.pose=null;return null}
   if(this.phase==='release')return null;
   if(this.phase==='idle'){
@@ -42,7 +48,7 @@ export class SwingGesture {
    }
    this.pose={back:clamp(arc/fullArc,0,1),through:0,power:0};
    if(this.peak&&dot(speed,this.axis)<-(putting?8:20)){
-    this.phase='downswing';this.impactSpeed=0;
+    this.phase='downswing';this.impactSpeed=0;this.previousAlong=this.peak;
    }
   }
   if(this.phase!=='downswing')return null;
@@ -50,31 +56,35 @@ export class SwingGesture {
   const contact=Math.max(minArc*.35,this.peak*.12);
   const through=clamp((this.peak-along)/(this.peak-contact),0,1);
   const forward=Math.max(0,-dot(speed,this.axis));
-  // Smooth the speed near the bottom so one noisy sample does not max out power.
-  this.impactSpeed+=(forward-this.impactSpeed)*(1-Math.exp(-dt/.025));
-  const maxSpeed=putting?125:610;
-  const power=clamp((this.impactSpeed/maxSpeed)**(putting?1.18:1.10),0,1);
+  // Estimate the speed at the crossing, using a short filter to reject gyro jitter.
+  const previousSpeed=this.impactSpeed;
+  this.impactSpeed+=(forward-previousSpeed)*(1-Math.exp(-dt/.016));
+  const crossing=along<=contact&&this.previousAlong>along;
+  const fraction=crossing?clamp((this.previousAlong-contact)/(this.previousAlong-along),0,1):1;
+  const impact=previousSpeed+(this.impactSpeed-previousSpeed)*fraction;
+  this.previousAlong=along;
+  const [minimum,maximum,curve]=speedProfiles[stroke];
+  const power=clamp((impact-minimum)/(maximum-minimum),0,1)**curve;
   this.pose={back:clamp(this.peak/fullArc,0,1),through,power};
   if(through<1)return null;
-  const impact=this.impactSpeed;
   const twist=this.angle[1]-this.axis[1]*along;
   this.reset();
-  if(impact<(putting?8:22))return null;
-  return {power:Math.max(.11,power),shape:putting?0:clamp(Math.round(twist/12),-2,2)};
+  if(impact<minimum)return null;
+  return {power:Math.max(.02,power),shape:putting?0:clamp(Math.round(twist/12),-2,2)};
  }
 }
 
-export function motionSwing(game,isRange) {
+export function motionSwing(game,isPlaying) {
  const button=document.getElementById('motionToggle');
  const status=document.getElementById('motionStatus');
  const hid=navigator.hid;
  const gesture=new SwingGesture();
- let device=null, pending=false, lastTime=null, lastReport=0, connectedAt=0, transport='';
+ let device=null, pending=false, lastTime=null, lastReport=0, connectedAt=0, transport='', club=null;
  gesture.reset();
  function reset(){gesture.reset();game.clearMotionPose()}
  function message(text){if(status.textContent!==text)status.textContent=text}
  function ready(){
-  return isRange()&&game.started&&!game.placing&&!game.swinging&&!game.charging&&!game.modal&&!game.bagPhase
+  return isPlaying()&&game.started&&!game.spectating&&!game.ride&&!game.waterWait&&!game.placing&&!game.swinging&&!game.charging&&!game.modal&&!game.bagPhase
    &&document.hasFocus()&&!document.hidden&&!document.querySelector('dialog[open]');
  }
  function receive(event){
@@ -86,7 +96,8 @@ export function motionSwing(game,isRange) {
   lastTime=sample.time;
   if(!ready()||dt>.18){reset();return}
   if(!dt)return;
-  const shot=gesture.sample(sample,dt,game.club==='putter');
+  if(game.club!==club){reset();club=game.club}
+  const shot=gesture.sample(sample,dt,game.shotName());
   if(!shot){
    if(gesture.pose)game.showMotionPose(gesture.pose);
    else game.clearMotionPose();
@@ -131,9 +142,9 @@ export function motionSwing(game,isRange) {
  });
  window.addEventListener('blur',reset);
  return ()=>{
-  button.parentElement.hidden=!isRange();
+  button.parentElement.hidden=!isPlaying();
   if(!device)return;
-  if(!isRange()){void disconnect('');return}
+  if(!isPlaying()){void disconnect('');return}
   const now=performance.now();
   if(now-(lastReport||connectedAt)>1500){
    reset();message('No motion data. Reconnect the DualSense in Bluetooth settings, then disable and re-enable Motion Swing.');return;

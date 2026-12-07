@@ -370,14 +370,14 @@ export class GolfGame{
   this.refresh();
  }
  playMotionShot({power,shape}){
-  if(this.course!=='range'||!this.started||this.placing||this.spectating||this.swinging||this.charging||this.modal||this.bagPhase)return;
+  if(!this.started||this.ride||this.waterWait||this.placing||this.spectating||this.swinging||this.charging||this.modal||this.bagPhase)return;
   this.showMotionPose({back:0,through:1,power});
   this.motionPosing=false;
   this.charge=power;
   this.charging=true;
   this.releaseShot(shape,true);
  }
- releaseShot(shape=this.shotShape,motion=false){if(!this.charging||this.swinging||this.modal)return;this.charging=false;const p=clamp(this.charge,.11,1);this.shots++;this.swinging=true;this.swingTimer=0;this.shotPreview.group.visible=false;this.impactPending=true;this.whooshPending=true;this.strikePower=p;this.cameraShotLine=this.shotDirection();this.shotOrigin=this.position.clone();this.carryYards=null;this.vel.copy(this.launchVelocity(p));this.prepareSniper();this.flightShape=shape;this.impactSpin=CLUBS[this.club].isIron?CLUBS[this.club].spin:0;this.biteTimer=0;const name=this.shotName(),action=this.golfer.actions.get(name);
+ releaseShot(shape=this.shotShape,motion=false){if(!this.charging||this.swinging||this.modal)return;this.charging=false;const p=clamp(this.charge,motion ? .02 : .11,1);this.shots++;this.swinging=true;this.swingTimer=0;this.shotPreview.group.visible=false;this.impactPending=true;this.whooshPending=true;this.strikePower=p;this.cameraShotLine=this.shotDirection();this.shotOrigin=this.position.clone();this.carryYards=null;this.vel.copy(this.launchVelocity(p));this.prepareSniper();this.flightShape=shape;this.impactSpin=CLUBS[this.club].isIron?CLUBS[this.club].spin:0;this.biteTimer=0;const name=this.shotName(),action=this.golfer.actions.get(name);
   this.ballLaunchDelay=motion?0:contactTime[name];
   if(motion&&action){
    action.setLoop(THREE.LoopOnce,1);action.clampWhenFinished=true;action.paused=false;
