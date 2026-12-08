@@ -92,7 +92,7 @@ export class World{
    const px=x+u*rx*edge,pz=z+v*rz*edge;
    vertices.setXYZ(i,px,this.groundHeight(px,pz)+lift,pz);
   }
-  geometry.computeVertexNormals();this.mesh(geometry,material).castShadow=false;
+  geometry.computeVertexNormals();const patch=this.mesh(geometry,material);patch.castShadow=false;patch.userData.vrGround=true;patch.userData.vrBunker=scalloped===true;
  }
  disposeSector(){
   this.scene.remove(this.root);
@@ -136,7 +136,7 @@ export class World{
   }
   terrain.setAttribute('color',new THREE.Float32BufferAttribute(shades,3));gmat.vertexColors=true;
  }
- terrain.computeVertexNormals();const base=this.mesh(terrain,gmat);this.terrain=base;base.castShadow=false;
+ terrain.computeVertexNormals();const base=this.mesh(terrain,gmat);this.terrain=base;base.castShadow=false;base.userData.vrGround=true;
  const fair=this.mat(c.fairway);fair.map=this.fairwayTexture;fair.color.set(c.fairway).lerp(new THREE.Color(0xd3d7aa),.52);const fringe=this.mat(finish.collar);const greenMat=this.mat(finish.green);const teeMat=this.mat(0x6da461);const sand=this.mat(finish.sand);
  for(const mat of [greenMat,teeMat,fair,gmat,fringe])detailSurface(mat);terrainFinish(gmat,name);mow(fair,name,idx,false);mow(greenMat,name,idx,true);for(const mat of [gmat,fair,teeMat,fringe,greenMat])cutBunkers(mat,h.sand);
  this.teePosition.set(0,this.groundHeight(0,70)+.04,70);this.holePosition.set(this.fairwayX(this.getGreenZ()),0,this.getGreenZ());this.holePosition.y=this.groundHeight(this.holePosition.x,this.holePosition.z)+.035;
@@ -149,7 +149,7 @@ export class World{
    if(i<strips&&j<lanes){const a=i*(lanes+1)+j;indices.push(a,a+1,a+lanes+1,a+1,a+lanes+2,a+lanes+1)}
   }
  }
- const fg=new THREE.BufferGeometry();fg.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));fg.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));fg.setIndex(indices);fg.computeVertexNormals();this.mesh(fg,fair);
+ const fg=new THREE.BufferGeometry();fg.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));fg.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));fg.setIndex(indices);fg.computeVertexNormals();this.mesh(fg,fair).userData.vrGround=true;
  if(name!=='range'){
   const collar=this.mat(name==='ocean'?0x75917a:0x6c8859);collar.map=this.grassTexture;detailSurface(collar);cutBunkers(collar,h.sand);
   fairwayCollar(this,collar);sandFinish(sand);

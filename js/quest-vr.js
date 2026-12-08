@@ -1,3 +1,4 @@
+import {VRBall} from './vr-ball.js?v=vr3';
 import * as T from 'three';
 import {VRPanel} from './vr-panel.js?v=vr2';
 import {VRPhone} from './vr-phone.js?v=vr2';
@@ -6,7 +7,7 @@ import {buildBag,setBagDriver} from './golf-bag.js?v=journey1';
 import {clubModel,heelSocket} from './club-model.js?v=journey1';
 import {fitBag} from './pro-gear.js?v=village1';
 import {wallet,itemById} from './locker.js?v=north1';
-import {display} from './pavilion.js?v=clubs1';
+import {display} from './pavilion.js?v=vr3';
 
 const $=id=>document.getElementById(id);
 const clamp=T.MathUtils.clamp;
@@ -63,6 +64,8 @@ export function questVR({renderer,game,lobby,getPage,start,showPage,openFriends,
  const carried=new T.Group();carried.name='VR shopping item';
  const hands=[];
  const cockpit=new VRCockpit();
+ const ballVisual=new VRBall();
+ const sharpTextures=new WeakSet();
  const phone=new VRPhone(walk,()=>{
   if(!$('onlinePanel').classList.contains('hidden'))placePanel();
  });
@@ -80,6 +83,7 @@ export function questVR({renderer,game,lobby,getPage,start,showPage,openFriends,
  let menuRoot=null,lastMenuRoot=null,lastPose=null,snapReady=true;
  let eyeHeight=1.65,settings,turn='right',seatHeight=1.18,seatDepth=.2,seatYawOffset=0,wasDriving=false;
  let trackingTime=0,trackingDelta=0;
+ const handSlots=[];
  const club=new T.Group();club.name='Tracked golf club';
  const clubTip=new T.Object3D();club.add(clubTip);
  const haptic=hand=>hand?.source?.gamepad?.hapticActuators?.[0]?.pulse(.35,35)?.catch(()=>{});
@@ -124,9 +128,19 @@ export function questVR({renderer,game,lobby,getPage,start,showPage,openFriends,
   game.chooseClub(id);
   selected={id,hand,support:null,pitch:0,roll:0};previousHead=null;armed=false;maxBack=0;
   club.traverse(mesh=>{
-   if(mesh.userData.vrOwned){mesh.geometry.dispose();mesh.material.dispose()}
+   if(mesh.userData.vrLabel){mesh.material.map.dispose();mesh.material.dispose()}
+   else if(mesh.userData.vrOwned){mesh.geometry.dispose();mesh.material.dispose()}
   });
-  club.clear();club.add(clubTip);
+  club.clear();club.add(clubTip);handSlots.length=0;
+  const leadHand=turn==='right'?'left':'right';
+  for(const [side,z] of [[leadHand,0],[turn,-.16]]){
+   const material=new T.MeshBasicMaterial({color:side==='left'?0x78c9fa:0xffcf82,transparent:true,opacity:.8,depthTest:false,toneMapped:false});
+   const ring=new T.Mesh(new T.TorusGeometry(.048,.006,8,28),material);
+   ring.position.z=z;ring.renderOrder=30;ring.userData.vrOwned=true;club.add(ring);
+   const tag=label(side==='left'?'LEFT HAND':'RIGHT HAND',.17);
+   tag.position.set(.13,0,z);tag.userData.vrLabel=true;club.add(tag);
+   handSlots.push({side,z,ring,tag});
+  }
   const length=id==='putter'?.83:['driver','wood','hybrid'].includes(id)?1.03:.91;
   const material=new T.MeshStandardMaterial({color:id==='driver'?0x25333b:0xb6c8cc,metalness:.6,roughness:.3});
   const shaft=new T.Mesh(new T.CylinderGeometry(.005,.004,length,12),material);
@@ -144,9 +158,12 @@ export function questVR({renderer,game,lobby,getPage,start,showPage,openFriends,
   for(const target of bagTargets)target.head.visible=target.head.userData.shaft.visible=target.id!==id;
   haptic(hand);panel.hide();
  }
+ function resetHands(){
+  for(const h of hands)h.palm.position.set(0,0,0);
+ }
  function returnClub(){
   if(!selected)return;
-  selected=null;previousHead=null;armed=false;club.removeFromParent();gripNotice.visible=false;
+  selected=null;previousHead=null;armed=false;club.removeFromParent();gripNotice.visible=false;resetHands();
   game.clearMotionPose();
   for(const target of bagTargets)target.head.visible=target.head.userData.shaft.visible=true;
  }
@@ -180,8 +197,20 @@ export function questVR({renderer,game,lobby,getPage,start,showPage,openFriends,
    club.position.copy(origin);
    club.quaternion.copy(primary.grip.getWorldQuaternion(new T.Quaternion()));
    club.quaternion.multiply(new T.Quaternion().setFromEuler(new T.Euler(-Math.PI/2+selected.pitch,0,selected.roll)));
+   const slot=handSlots.find(s=>s.side===primary.source?.handedness);
+   if(slot)club.position.sub(new T.Vector3(0,0,slot.z).applyQuaternion(club.quaternion));
   }
   club.updateMatrixWorld(true);
+  resetHands();
+  for(const slot of handSlots){
+   const occupied=[selected.hand,target?selected.support:null].find(h=>h?.tracked&&h.source?.handedness===slot.side);
+   slot.ring.material.opacity=occupied ? .35 : .9;
+   slot.tag.visible=!target;
+   if(occupied){
+    slot.ring.getWorldPosition(temp);
+    occupied.palm.position.copy(occupied.grip.worldToLocal(temp.clone()));
+   }
+  }
   gripNotice.visible=!target;
   gripNotice.position.copy(origin).add(new T.Vector3(0,.13,0));
   return !!target;
@@ -241,8 +270,9 @@ export function questVR({renderer,game,lobby,getPage,start,showPage,openFriends,
  function grab(hand){
   if(!active||!hand.tracked||panel.mesh.visible||phone.visible)return;
   if(selected&&hand!==selected.hand){
-   const separation=hand.grip.getWorldPosition(new T.Vector3()).distanceTo(selected.hand.grip.getWorldPosition(new T.Vector3()));
-   if(separation<.4){
+   const slot=handSlots.find(s=>s.side===hand.source?.handedness);
+   const separation=slot?hand.grip.getWorldPosition(new T.Vector3()).distanceTo(slot.ring.getWorldPosition(temp)):Infinity;
+   if(separation<.28){
     selected.support=hand;selected.gripAxis=null;selected.addressed=false;selected.addressTime=0;previousHead=null;armed=false;haptic(hand);return;
    }
   }
@@ -269,6 +299,7 @@ export function questVR({renderer,game,lobby,getPage,start,showPage,openFriends,
   }
  }
  function release(hand){
+  hand.palm.position.set(0,0,0);
   if(selected?.support===hand){selected.support=null;previousHead=null;armed=false}
   if(selected?.hand===hand){
    if(selected.support){selected.hand=selected.support;selected.support=null;previousHead=null;armed=false}
@@ -290,7 +321,7 @@ export function questVR({renderer,game,lobby,getPage,start,showPage,openFriends,
   const ray=renderer.xr.getController(index),grip=renderer.xr.getControllerGrip(index);
   const hand={ray,grip,source:null,previous:[],tracked:false,events:[]};
   const palm=new T.Mesh(new T.SphereGeometry(.043,12,8),new T.MeshStandardMaterial({color:0xd7e6e4,roughness:.8}));
-  palm.scale.set(.8,.65,1.35);grip.add(palm);
+  palm.scale.set(.8,.65,1.35);grip.add(palm);hand.palm=palm;
   const beam=new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(),new T.Vector3(0,0,-1)]),new T.LineBasicMaterial({color:0x8ee9dc}));
   beam.scale.z=2.5;ray.add(beam);hand.beam=beam;
   ray.addEventListener('connected',event=>{hand.source=event.data;hand.previous=[]});
@@ -514,7 +545,7 @@ export function questVR({renderer,game,lobby,getPage,start,showPage,openFriends,
   currentScene=world;
   const key=sceneKey();
   if(key!==worldKey||rig.parent!==world){
-   worldKey=key;returnClub();holdingBag=null;carried.removeFromParent();
+   worldKey=key;improveTextures(world);returnClub();holdingBag=null;carried.removeFromParent();
    world.add(rig,bag,gripNotice,destinationMarker,useTarget);for(const hand of hands)world.add(hand.cursor);shotKey='';initialized=false;
   }
   const driving=getPage()==='home'&&walk.outside&&walk.estate.driving;
@@ -566,7 +597,20 @@ export function questVR({renderer,game,lobby,getPage,start,showPage,openFriends,
   if(walk.outside&&getPage()==='home'){
    walk.estate.sky.position.copy(cameraWorld().getWorldPosition(temp));
   }
+  if(playing())ballVisual.update(world,cameraWorld(),game);else ballVisual.hide();
   renderer.render(world,camera);
+ }
+ function improveTextures(world){
+  const level=Math.min(8,renderer.capabilities?.getMaxAnisotropy?.()||1);
+  world.traverse(object=>{
+   const materials=Array.isArray(object.material)?object.material:[object.material];
+   for(const material of materials){
+    const texture=material?.map;
+    if(!texture||sharpTextures.has(texture))continue;
+    sharpTextures.add(texture);
+    if(texture.anisotropy<level){texture.anisotropy=level;texture.needsUpdate=true}
+   }
+  });
  }
  function updateUseTarget(){
   useTarget.visible=getPage()==='home'&&!$('walkUse').hidden&&!panel.mesh.visible&&!phone.visible&&!walk.estate.driving&&!walk.drive;
@@ -617,17 +661,17 @@ export function questVR({renderer,game,lobby,getPage,start,showPage,openFriends,
   try{
    if(!navigator.xr)throw Error('Use the browser on your Quest.');
    renderer.xr.enabled=true;renderer.xr.setReferenceSpaceType('local-floor');
-   renderer.xr.setFramebufferScaleFactor(.8);
+   renderer.xr.setFramebufferScaleFactor(1);
    const session=await navigator.xr.requestSession('immersive-vr',{requiredFeatures:['local-floor']});
    settings={shadows:renderer.shadowMap.enabled,pixelRatio:renderer.getPixelRatio()};
-   renderer.shadowMap.enabled=false;renderer.xr.setFoveation(1);
+   renderer.shadowMap.enabled=false;renderer.xr.setFoveation(.25);
    await renderer.xr.setSession(session);
    active=true;game.vrActive=true;game.vrBag=bagData;walk.keys.clear();document.body.classList.add('in-vr');
    button.hidden=true;worldKey='';lastMenuRoot=null;trackingTime=0;walk.vrActive=true;panel.hide();
    session.addEventListener('end',()=>{
     active=false;game.vrActive=false;game.vrBag=null;returnClub();hands.forEach(release);
     rig.removeFromParent();bag.removeFromParent();carried.removeFromParent();gripNotice.removeFromParent();destinationMarker.removeFromParent();useTarget.removeFromParent();
-    phone.hide();cockpit.restore();walk.vrActive=false;hands.forEach(hand=>hand.cursor.removeFromParent());
+    phone.hide();cockpit.restore();ballVisual.remove();walk.vrActive=false;hands.forEach(hand=>hand.cursor.removeFromParent());
     for(const cam of [game.camera,lobby.camera]){cam.removeFromParent();cam.near=.1;cam.updateProjectionMatrix()}
     renderer.shadowMap.enabled=settings.shadows;
     renderer.setPixelRatio(settings.pixelRatio);document.body.classList.remove('in-vr');

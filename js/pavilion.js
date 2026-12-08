@@ -6,7 +6,7 @@ import {SlidingEntrance,Attendants,serviceCounter} from './club-fixtures.js?v=me
 import {courseArrival} from './course-arrival.js?v=journey1';
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {rider} from './course-ride.js?v=north1';
+import {rider} from './course-ride.js?v=vr3';
 import {fittedCap,provisionModel,ballSleeve} from './merchandise.js?v=life1';
 import {hangingPolo} from './shop-floor.js?v=village1';
 import {Estate,wheel,roadX} from './estate.js?v=clubs1';
