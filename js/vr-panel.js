@@ -33,11 +33,17 @@ export class VRPanel {
  }
  action(label,run,x,y,w,h,disabled=false) {
   const c=this.context;
-  c.fillStyle=disabled?'#22383e':'#28505b';c.fillRect(x,y,w,h);
+  c.fillStyle=disabled?'#22383e':this.hoverKey===x+':'+y?'#467f8a':'#28505b';c.fillRect(x,y,w,h);
   c.strokeStyle='#527e85';c.strokeRect(x,y,w,h);
   c.fillStyle=disabled?'#83999d':'#eef9f6';c.font='500 27px sans-serif';
   this.wrap(label,x+18,y+35,w-36,29,2);
   if(!disabled)this.hits.push({x,y,w,h,run});
+ }
+ setHover(uv) {
+  const x=uv?uv.x*1024:-1,y=uv?(1-uv.y)*1200:-1;
+  const hit=this.hits.find(h=>x>=h.x&&x<=h.x+h.w&&y>=h.y&&y<=h.y+h.h);
+  const key=hit?hit.x+':'+hit.y:'';
+  if(key!==this.hoverKey){this.hoverKey=key;this.signature=''}
  }
  activate(uv) {
   const x=uv.x*1024,y=(1-uv.y)*1200;
@@ -129,7 +135,7 @@ export class VRPanel {
    if(this.offset+8<items.length)this.action('More',()=>{this.offset+=8},682,1000,300,74);
   }
   c.fillStyle='#a5c5c5';c.font='22px sans-serif';
-  c.fillText('Point and pull trigger · X / A opens menu',42,1158);
+  c.fillText('Point + trigger · A / X menu · B / Y phone',42,1158);
   this.texture.needsUpdate=true;
  }
 }

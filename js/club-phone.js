@@ -30,7 +30,7 @@ export function clubPhone(walk,room,openFriends,canOpen){
    if(!known&&!courses)continue;
    const pin=button(known?short:'?',()=>{
     if(!courses){walk.waypoint=name;hint.textContent='Route marked to '+name+'.';drawMap(walk,canvas,true);return}
-    const estate=walk.estate;
+    const estate=walk.estate;estate.mode='foot';estate.speed=0;
     if(id==='prestiege')walk.enterArcade();
     else{
      if(!walk.outside)walk.exitArcade();
@@ -98,7 +98,7 @@ export function clubPhone(walk,room,openFriends,canOpen){
  }
  function toggle(){
   if(dialog.open){dialog.close();return}
-  if(!canOpen()||walk.drive||walk.estate.driving)return;
+  if(!canOpen()||walk.drive||(walk.estate.driving&&!walk.vrActive))return;
   walk.keys.clear();walk.velocity.set(0,0);home();dialog.showModal();
  }
  document.querySelector('#openClubPhone').onclick=toggle;dialog.querySelector('.phone-close').onclick=toggle;

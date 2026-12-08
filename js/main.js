@@ -1,8 +1,8 @@
-import {questVR} from './quest-vr.js?v=quest1';
+import {questVR} from './quest-vr.js?v=vr2';
 import {coastBounds} from './coast.js?v=clubs1';
 import {motionSwing} from './motion-swing.js?v=motion5';
 import {controller} from './controller.js?v=dual2';
-import {clubPhone} from './club-phone.js?v=clubs1';
+import {clubPhone} from './club-phone.js?v=vr2';
 import {clubTuning,villageTime} from './club-life.js?v=village2';
 import {setBagDriver} from './golf-bag.js?v=journey1';
 import {courseGuide} from './course-guide.js?v=north1';
@@ -364,7 +364,7 @@ let nextClock=0;
 function loop(time,frame){const dt=Math.min(game.clock.getDelta(),.05);
  if(mode==='motion')updateController(dt);
  if(mode==='motion')updateMotion();else $('rangeMotion').hidden=true;
- vr?.beginFrame(dt,frame);if(performance.now()>nextClock){
+ vr?.beginFrame(dt,frame,time);if(performance.now()>nextClock){
  nextClock=performance.now()+1000;
  const state=wallet(),time=villageTime(state.clockOffset);$('villageClock').textContent=time.label;
  lobby.walk.estate.setLife(state.home,time,lobby.profiles);

@@ -33,3 +33,24 @@ body.in-vr #controllerStatus { display: none !important; }
  .mode-options button { padding: 18px; }
  .mode-options strong { margin-bottom: 6px; }
 }
+/* Immersive play uses spatial controls. Keep DOM layouts measurable for their VR adapters. */
+body.in-vr #topbar,
+body.in-vr header,
+body.in-vr nav,
+body.in-vr .pavilion-heading,
+body.in-vr .walk-controls,
+body.in-vr .party-menu,
+body.in-vr .golfer-tag,
+body.in-vr .game-hud,
+body.in-vr .club-map,
+body.in-vr #lifeHud,
+body.in-vr #clubPhone,
+body.in-vr dialog,
+body.in-vr #onlinePanel,
+body.in-vr #accountGate,
+body.in-vr #sprintToggle,
+body.in-vr #openClubPhone {
+ opacity: 0 !important;
+ pointer-events: none !important;
+}
+body.in-vr dialog::backdrop { background: transparent !important; }
