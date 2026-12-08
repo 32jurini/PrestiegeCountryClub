@@ -1,3 +1,4 @@
+import {VRArms} from './vr-avatar.js?v=vr4';
 import {VRBall} from './vr-ball.js?v=vr3';
 import * as T from 'three';
 import {VRPanel} from './vr-panel.js?v=vr2';
@@ -65,6 +66,7 @@ export function questVR({renderer,game,lobby,getPage,start,showPage,openFriends,
  const hands=[];
  const cockpit=new VRCockpit();
  const ballVisual=new VRBall();
+ const avatarArms=new VRArms();
  const sharpTextures=new WeakSet();
  const phone=new VRPhone(walk,()=>{
   if(!$('onlinePanel').classList.contains('hidden'))placePanel();
@@ -159,7 +161,7 @@ export function questVR({renderer,game,lobby,getPage,start,showPage,openFriends,
   haptic(hand);panel.hide();
  }
  function resetHands(){
-  for(const h of hands)h.palm.position.set(0,0,0);
+  for(const h of hands){h.palm.position.set(0,0,0);h.holdingClub=false}
  }
  function returnClub(){
   if(!selected)return;
@@ -208,6 +210,7 @@ export function questVR({renderer,game,lobby,getPage,start,showPage,openFriends,
    slot.tag.visible=!target;
    if(occupied){
     slot.ring.getWorldPosition(temp);
+    occupied.holdingClub=true;
     occupied.palm.position.copy(occupied.grip.worldToLocal(temp.clone()));
    }
   }
@@ -299,7 +302,7 @@ export function questVR({renderer,game,lobby,getPage,start,showPage,openFriends,
   }
  }
  function release(hand){
-  hand.palm.position.set(0,0,0);
+  hand.palm.position.set(0,0,0);hand.holdingClub=false;
   if(selected?.support===hand){selected.support=null;previousHead=null;armed=false}
   if(selected?.hand===hand){
    if(selected.support){selected.hand=selected.support;selected.support=null;previousHead=null;armed=false}
@@ -320,8 +323,7 @@ export function questVR({renderer,game,lobby,getPage,start,showPage,openFriends,
  for(let index=0;index<2;index++){
   const ray=renderer.xr.getController(index),grip=renderer.xr.getControllerGrip(index);
   const hand={ray,grip,source:null,previous:[],tracked:false,events:[]};
-  const palm=new T.Mesh(new T.SphereGeometry(.043,12,8),new T.MeshStandardMaterial({color:0xd7e6e4,roughness:.8}));
-  palm.scale.set(.8,.65,1.35);grip.add(palm);hand.palm=palm;
+  hand.palm=avatarArms.createHand(grip);
   const beam=new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(),new T.Vector3(0,0,-1)]),new T.LineBasicMaterial({color:0x8ee9dc}));
   beam.scale.z=2.5;ray.add(beam);hand.beam=beam;
   ray.addEventListener('connected',event=>{hand.source=event.data;hand.previous=[]});
@@ -574,6 +576,7 @@ export function questVR({renderer,game,lobby,getPage,start,showPage,openFriends,
    else select(hand);
   }
   twoHandsReady=selected?updateClub(Math.min(dt,.05)):false;
+  avatarArms.update(world,cameraWorld(),hands,Math.min(dt,.05),{skin:$('skinColor')?.value,shirt:$('shirtColor')?.value});
   phone.update(world,hands.find(h=>h.source?.handedness==='left'&&h.tracked),cameraWorld());
   panel.mesh.updateMatrixWorld(true);phone.mesh.updateMatrixWorld(true);
   updateUseTarget();
@@ -671,7 +674,7 @@ export function questVR({renderer,game,lobby,getPage,start,showPage,openFriends,
    session.addEventListener('end',()=>{
     active=false;game.vrActive=false;game.vrBag=null;returnClub();hands.forEach(release);
     rig.removeFromParent();bag.removeFromParent();carried.removeFromParent();gripNotice.removeFromParent();destinationMarker.removeFromParent();useTarget.removeFromParent();
-    phone.hide();cockpit.restore();ballVisual.remove();walk.vrActive=false;hands.forEach(hand=>hand.cursor.removeFromParent());
+    phone.hide();cockpit.restore();ballVisual.remove();avatarArms.remove();walk.vrActive=false;hands.forEach(hand=>hand.cursor.removeFromParent());
     for(const cam of [game.camera,lobby.camera]){cam.removeFromParent();cam.near=.1;cam.updateProjectionMatrix()}
     renderer.shadowMap.enabled=settings.shadows;
     renderer.setPixelRatio(settings.pixelRatio);document.body.classList.remove('in-vr');

@@ -1,4 +1,4 @@
-import {questVR} from './quest-vr.js?v=vr3';
+import {questVR} from './quest-vr.js?v=vr4';
 import {coastBounds} from './coast.js?v=clubs1';
 import {motionSwing} from './motion-swing.js?v=motion5';
 import {controller} from './controller.js?v=dual2';
