@@ -5,6 +5,12 @@ const $=id=>document.getElementById(id);
 const COURSE_HOLES=18;
 const validScore=n=>Number.isInteger(n)&&n>0&&n<10000;
 const pose=o=>[...o.position.toArray(),...o.quaternion.toArray(),...o.scale.toArray()];
+const worldPose=o=>{
+ o.updateWorldMatrix(true,false);
+ const position=o.position.clone(),rotation=o.quaternion.clone(),scale=o.scale.clone();
+ o.matrixWorld.decompose(position,rotation,scale);
+ return [...position.toArray(),...rotation.toArray(),...scale.toArray()];
+};
 function applyPose(o,p){
  if(!Array.isArray(p)||p.length!==10||!p.every(Number.isFinite))return;
  o.position.fromArray(p);o.quaternion.fromArray(p,3);o.scale.fromArray(p,7);
@@ -36,11 +42,11 @@ export class Match {
   if(!watch)g.refresh();
  }
  snapshot(){
-  const g=this.game,a=g.golfer;
-  return {kind:'frame',camera:pose(g.camera),root:pose(a.root),model:pose(a.model),
+  const g=this.game,a=g.golfer,gear=g.vrBag||{bag:g.bag,heads:g.bagHeads};
+  return {kind:'frame',camera:g.vrActive?worldPose(g.renderer.xr.getCamera()):pose(g.camera),root:pose(a.root),model:pose(a.model),
    bones:Array.from(a.basePose.keys(),b=>b.quaternion.toArray()),club:g.club,
    stick:pose(a.club),head:pose(a.clubHead),held:a.club.visible,
-   bag:{visible:g.bag.visible,pose:pose(g.bag),clubs:g.bagHeads.map(h=>[h.userData.club,h.visible,h.position.y,h.userData.shaft.position.y])},
+   bag:{visible:gear.bag.visible,carried:!!gear.carried,pose:g.vrActive?worldPose(gear.bag):pose(gear.bag),clubs:gear.heads.map(h=>[h.userData.club,h.visible,h.position.y,h.userData.shaft.position.y])},
    tee:g.tee.visible,teePose:pose(g.tee),
    shadow:g.contactShadow.visible?{pose:pose(g.contactShadow),strength:g.contactShadow.material.uniforms.strength.value}:null,
    wind:g.wind,ball:g.ball.position.toArray(),color:g.ball.material.color.getHex(),visible:g.ball.visible,shots:g.shots};
@@ -53,8 +59,10 @@ export class Match {
   // Walk and swing snapshots contain a parked bag. The cart carries its own bag.
   const {x,z}=bag.position;
   const ground=this.game.world.ground(x,z);
-  if(Number.isFinite(ground))bag.position.y=ground-.018;
-  bag.rotation.x=0;bag.rotation.z=0;
+  if(!frame.carried){
+   if(Number.isFinite(ground))bag.position.y=ground-.018;
+   bag.rotation.x=0;bag.rotation.z=0;
+  }
   if(actor?.bagStyle)fitBag(bag,actor.bagStyle);
   setBagDriver(bag,actor?.driverModel);
   if(!Array.isArray(frame.clubs))return;

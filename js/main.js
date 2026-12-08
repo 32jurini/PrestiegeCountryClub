@@ -1,3 +1,4 @@
+import {questVR} from './quest-vr.js?v=quest1';
 import {coastBounds} from './coast.js?v=clubs1';
 import {motionSwing} from './motion-swing.js?v=motion5';
 import {controller} from './controller.js?v=dual2';
@@ -6,13 +7,13 @@ import {clubTuning,villageTime} from './club-life.js?v=village2';
 import {setBagDriver} from './golf-bag.js?v=journey1';
 import {courseGuide} from './course-guide.js?v=north1';
 import {concierge} from './concierge.js?v=clubs1';
-import {Match} from './match.js?v=bagground1';
-import {Clubhouse} from './clubhouse.js?v=clubs1';
+import {Match} from './match.js?v=quest1';
+import {Clubhouse} from './clubhouse.js?v=quest1';
 import {poloTile} from './polo-patterns.js?v=playergear1';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {lightClubs} from './club-model.js?v=journey1';
 import * as THREE from 'three';
-import {GolfGame} from './game.js?v=motion5';
+import {GolfGame} from './game.js?v=quest1';
 import {SoundEngine} from './sound.js?v=strikefield';
 import {OnlineRoom} from './online.js?v=clubs1';
 import {FriendsService,isOnline} from './friends.js?v=pavilion1';
@@ -356,9 +357,14 @@ const inviteCode=new URL(location.href).searchParams.get('party');
 if(/^[A-Z0-9]{6}$/i.test(inviteCode||'')){$('inviteOptions').open=true;$('onlineJoinCode').value=inviteCode;onlinePanel.classList.remove('hidden');onlineStatus.textContent='You have a clubhouse invitation. Select Join Party.'}
 const sunOffset=new THREE.Vector3(-39,53,27);
 const updateController=controller(game,lobby.walk,()=>page,walkingActive);
-const updateMotion=motionSwing(game,()=>page==='playing');
+const mode=window.pccMode||'regular';
+const updateMotion=motionSwing(game,()=>mode==='motion'&&page==='playing');
+const vr=mode==='vr'?questVR({renderer,game,lobby,getPage:()=>page,start,showPage,openFriends,walkingActive,room}):null;
 let nextClock=0;
-function loop(){requestAnimationFrame(loop);const dt=Math.min(game.clock.getDelta(),.05);updateController(dt);updateMotion();if(performance.now()>nextClock){
+function loop(time,frame){const dt=Math.min(game.clock.getDelta(),.05);
+ if(mode==='motion')updateController(dt);
+ if(mode==='motion')updateMotion();else $('rangeMotion').hidden=true;
+ vr?.beginFrame(dt,frame);if(performance.now()>nextClock){
  nextClock=performance.now()+1000;
  const state=wallet(),time=villageTime(state.clockOffset);$('villageClock').textContent=time.label;
  lobby.walk.estate.setLife(state.home,time,lobby.profiles);
@@ -366,14 +372,14 @@ function loop(){requestAnimationFrame(loop);const dt=Math.min(game.clock.getDelt
  lobby.walk.estate.showGarage(state.cars,state.activeCar);
  if(page!=='home')lobby.walk.estate.engine.update(0,false);
  }
- if(page==='home'){lobby.draw(renderer,dt);return}if(match)match.update(dt);else game.update(dt);const course=game.world.current;
+ if(page==='home'){lobby.draw(renderer,dt,vr?.active?(world,cam)=>vr.render(world,cam,dt,frame):null);return}if(match)match.update(dt);else game.update(dt);const course=game.world.current;
  if(sun.userData.course!==course){
   sun.userData.course=course;
   const settings=course==='misty'?[-24,12,-64,0xffbb85,1.75]:course==='ocean'?[-48,34,16,0xffe4bc,2.15]:(course==='summit'||course==='silverlake')?[29,55,-38,0xfff2df,2.02]:[-39,43,27,0xffdfb3,2.08];
   sunOffset.set(settings[0],settings[1],settings[2]);sun.color.setHex(settings[3]);sun.intensity=settings[4];
  }
  game.world.animateWildlife?.(game.world.waterClock.value);
- sun.target.position.copy(game.position);sun.position.copy(game.position).add(sunOffset);renderer.render(scene,camera)}window.addEventListener('resize',sizeCanvas);showPage('home');connectFriends().catch(()=>{});loop();
+ sun.target.position.copy(game.position);sun.position.copy(game.position).add(sunOffset);if(vr?.active)vr.render(scene,camera,dt,frame);else renderer.render(scene,camera)}window.addEventListener('resize',sizeCanvas);showPage('home');connectFriends().catch(()=>{});renderer.setAnimationLoop(loop);
 window.dispatchEvent(new Event('pcc-game-ready'));
 (async()=>{$('loader').classList.add('hidden');const account=readAccount();if(account){activeUser=account;$('accountBtn').textContent=account.username.toUpperCase()}$('accountGate').classList.add('hidden');document.body.classList.remove('gated');refreshTags();try{await equip()}catch(e){console.warn('Golfer preview unavailable:',e);$('modelSource').textContent='MODEL WILL LOAD WHEN ASSETS ARE AVAILABLE'}})();
 

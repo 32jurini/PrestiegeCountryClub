@@ -46,6 +46,7 @@ export class GolfGame{
  }
  updatePlacement(){
   if(!this.placing)return;
+  if(this.vrActive){this.placing=false;this.resetBallToTee();this.placeGolfer();return}
   const actor=this.golfer,action=actor.actions.get('tee');
   if(actor.mode!=='tee'||!action||action.time>=contactTime.tee){
    this.ball.position.copy(this.position);this.placing=false;return;
@@ -470,6 +471,7 @@ export class GolfGame{
  this.placeGolfer();this.refresh();this.notify(this.shotFeedback(lie));if(lie==='GREEN'&&this.club!=='putter')this.chooseClub('putter')}}
  travelYards(){return Math.round(Math.hypot(this.position.x-this.shotOrigin.x,this.position.z-this.shotOrigin.z)*1.75)}
  moveCamera(dt, snap = false) {
+  if(this.vrActive)return;
   const tracking = this.swinging && this.swingTimer >= this.ballLaunchDelay;
   const desired = this.cameraTarget.clone();
   if (tracking) {

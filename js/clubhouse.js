@@ -29,7 +29,7 @@ export class Clubhouse{
    const bag=this.bags.get(k)||buildBag().bag;fitBag(bag,actor.bagStyle);setBagDriver(bag,actor.driverModel);this.bags.set(k,bag);this.scene.add(bag);
   }));
  }
- draw(renderer,dt){
+ draw(renderer,dt,render=null){
   const w=this.stage.clientWidth,h=this.stage.clientHeight;if(!w||!h)return;
   this.camera.aspect=w/h;this.camera.updateProjectionMatrix();this.walk.tick(dt,this.actions.active());this.camera.updateMatrixWorld();
   const scene=this.walk.outside?this.walk.estate.scene:this.scene;
@@ -40,6 +40,7 @@ export class Clubhouse{
    a.club.visible=false;a.update(dt);const bag=this.bags.get(k);bag.visible=!!p?.bag;if(bag.visible)shoulderBag(bag,a);
    const point=a.root.position.clone();point.y+=2.05;point.project(this.camera);const tag=this.tags.get(k);tag.hidden=Math.abs(point.x)>1||Math.abs(point.y)>1||point.z>1;tag.style.left=(50+50*point.x)+'%';tag.style.top=(50-50*point.y)+'%';
   }
-  renderer.render(this.walk.drive?.scene||scene,this.camera);
+  if(render)render(this.walk.drive?.scene||scene,this.camera);
+  else renderer.render(this.walk.drive?.scene||scene,this.camera);
  }
 }
