@@ -65,21 +65,6 @@ export function poloTrim(data){
 }
 
 export function fitFace(data,geometry){
- if(data.version===2){
-  const pos=geometry.attributes.position,blink=new Float32Array(pos.count*3);
-  const eyes=[-1,1].map(side=>{
-   const indices=[...new Set(data.groups[4])].filter(i=>pos.getX(i)*side>0);
-   const box=new T.Box3();for(const i of indices)box.expandByPoint(new T.Vector3().fromBufferAttribute(pos,i));
-   return {side,center:box.getCenter(new T.Vector3())};
-  });
-  for(const i of new Set(data.groups[0])){
-   const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i),eye=eyes.find(e=>x*e.side>0);
-   if(!eye)continue;const c=eye.center,dx=Math.abs(x-c.x),dy=y-c.y;
-   const mask=(1-smooth(dx,.008,.022))*(1-smooth(Math.abs(dy),.006,.018))*smooth(z,c.z-.012,c.z+.002);
-   blink[i*3+1]=mask*(dy>0?-.009:.003);
-  }
-  geometry.morphTargetsRelative=true;geometry.morphAttributes.position=[new T.Float32BufferAttribute(blink,3)];return;
- }
  const pos=geometry.attributes.position,weights=geometry.attributes.skinWeight,joints=geometry.attributes.skinIndex;
  const spine=data.bones.indexOf('Spine2'),neck=data.bones.indexOf('Neck'),head=data.bones.indexOf('Head');
  const blink=new Float32Array(pos.count*3);

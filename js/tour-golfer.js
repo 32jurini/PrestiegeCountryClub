@@ -1,4 +1,4 @@
-import {poloTrim,fitFace,smoothSeams} from './golfer-detail.js?v=human1';
+import {poloTrim,fitFace,smoothSeams} from './golfer-detail.js';
 import * as T from 'three';
 import JSZip from 'jszip';
 
@@ -15,11 +15,11 @@ function texture(name) {
 }
 export function loadFittedModel(frame) {
  if(!models.has(frame)){
-  const geometry=fetch(asset(frame+'-human.zip?v=human1')).then(response=>{
+  const geometry=fetch(asset(frame+'.zip?v=canopy')).then(response=>{
    if(!response.ok)throw Error('Could not load golfer geometry');
    return response.arrayBuffer();
   }).then(bytes=>JSZip.loadAsync(bytes)).then(zip=>zip.file('mesh.json').async('string')).then(JSON.parse);
-  const maps=geometry.then(data=>Promise.all(data.textures.map(texture)));
+  const maps=Promise.all([frame+'-skin','knit','shoes','eye','brow',frame+'-hair'].map(texture));
   models.set(frame,Promise.all([geometry,maps]).catch(error=>{models.delete(frame);throw error}));
  }
  return models.get(frame);
@@ -33,7 +33,7 @@ export function fitToRig(actor,[data,maps]) {
  geometry.setAttribute('position',new T.Float32BufferAttribute(data.p.map(n=>n/10000),3));
  // Reshape the rest mesh continuously across material seams, including the polo.
  const points=geometry.getAttribute('position');
- for(let i=0;data.version!==2&&i<points.count;i++){
+ for(let i=0;i<points.count;i++){
   const x=points.getX(i),y=points.getY(i),z=points.getZ(i);
   const trunk=1-T.MathUtils.smoothstep(Math.abs(x),.18,.33);
   const waist=Math.exp(-((y-1.08)**2)/.014)*trunk;
@@ -51,16 +51,14 @@ export function fitToRig(actor,[data,maps]) {
  geometry.setIndex(data.groups.flat());geometry.computeVertexNormals();smoothSeams(geometry,data.groups);
  const surface=(map,roughness,extra={})=>new T.MeshStandardMaterial({map,roughness,...extra});
  const skin=surface(maps[0],.73),shirt=surface(maps[1],.94),pants=surface(maps[1],.95);
- const shoes=surface(maps[2],.78),eyes=new T.MeshPhysicalMaterial({map:maps[3],roughness:.29,alphaTest:.25,clearcoat:1,clearcoatRoughness:.09});
+ const shoes=surface(maps[2],.78),eyes=new T.MeshPhysicalMaterial({map:maps[3],roughness:.29,clearcoat:1,clearcoatRoughness:.09});
  const strands={side:T.DoubleSide,alphaTest:.28};
  const brows=surface(maps[4],.92,strands),hair=surface(maps[5],.84,strands);
  const cap=new T.MeshStandardMaterial({color:0x213b45,roughness:.9,side:T.DoubleSide});
  const leather=new T.MeshStandardMaterial({color:0x433027,roughness:.65,side:T.DoubleSide});
  const buckle=new T.MeshStandardMaterial({color:0xb8b8ac,metalness:.55,roughness:.34,side:T.DoubleSide});
  const ponytail=new T.MeshStandardMaterial({roughness:.78,side:T.DoubleSide});
- const lashes=surface(maps[6],.85,strands);
- const neck=new T.MeshStandardMaterial({color:0xba8c70,roughness:.73});
- const mesh=new T.SkinnedMesh(geometry,[skin,shirt,pants,shoes,eyes,brows,hair,cap,leather,buckle,ponytail,lashes,neck]);
+ const mesh=new T.SkinnedMesh(geometry,[skin,shirt,pants,shoes,eyes,brows,hair,cap,leather,buckle,ponytail]);
  actor.model.traverse(o=>{if(o.isSkinnedMesh)o.visible=false});
  actor.root.add(mesh);actor.model.attach(mesh);actor.root.updateMatrixWorld(true);
  mesh.bind(new T.Skeleton(joints));mesh.normalizeSkinWeights();
@@ -70,10 +68,10 @@ export function fitToRig(actor,[data,maps]) {
  mesh.add(trim);trim.bind(mesh.skeleton,mesh.bindMatrix);trim.normalizeSkinWeights();
  trim.frustumCulled=false;trim.castShadow=true;trim.receiveShadow=true;
  trim.userData.fitted=true;
- mesh.morphTargetInfluences[0]=data.version===2?0:.18;mesh.userData.human=data.version===2;
+ mesh.morphTargetInfluences[0]=.18;
  // Scale about each wrist and knuckle after binding. The finger chains keep their
  // animated curl, and a grip attached at the wrist keeps its original pivot.
- for(const joint of data.version===2?[]:new Set(joints)){
+ for(const joint of new Set(joints)){
   if(/(?:Left|Right)Hand$/.test(joint.name))joint.scale.multiplyScalar(.91);
   if(/Hand(?:Index|Middle|Ring|Pinky|Thumb)1$/.test(joint.name))joint.scale.multiplyScalar(.81);
  }
@@ -88,7 +86,7 @@ export function fitToRig(actor,[data,maps]) {
   if(previous===undefined||position.getY(previous)>y)patches.set(key,i);
  }
  actor.soles={mesh,indices:[...patches.values()],point:new T.Vector3()};
- return {skin,shirt,pants,eyes,hair,brows,ponytail,collar,neck,mesh,blinkTime:Math.random()*2};
+ return {skin,shirt,pants,eyes,hair,brows,ponytail,collar,mesh,blinkTime:Math.random()*2};
 }
 
 export function tintGolfer(materials,colors) {
@@ -101,7 +99,6 @@ export function tintGolfer(materials,colors) {
   if(part==='eyes')c.lerp(new T.Color(0xffffff),.82);
   materials[part].color.copy(c);
  }
- if(colors.skin&&materials.neck)materials.neck.color.set('#d0ac8a').multiply(materials.skin.color);
  materials.collar.color.copy(materials.shirt.color).multiplyScalar(.82);
  materials.ponytail.color.copy(materials.hair.color);
  materials.brows.color.copy(materials.hair.color);

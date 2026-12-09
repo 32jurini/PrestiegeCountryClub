@@ -1,14 +1,14 @@
 import {retailStock} from './city-retail.js?v=clubs1';
 import {COURSES} from './world.js?v=vr3';
 import {restAtLodge} from './locker.js?v=north1';
-import {car as buildCar} from './estate.js?v=human1';
+import {car as buildCar} from './estate.js?v=clubs1';
 import {vehicles,paintOptions} from './vehicles.js?v=showroom1';
 import {homes,clubTuning,foodEnergy,villageTime} from './club-life.js?v=village2';
 import {courseGuide} from './course-guide.js?v=vr3';
 import * as T from 'three';
 import {clone} from 'three/addons/utils/SkeletonUtils.js';
 import {apparelMark} from './pro-gear.js?v=village1';
-import {display} from './pavilion.js?v=human1';
+import {display} from './pavilion.js?v=vr3';
 import {itemById,wallet,checkout,slots,catalog,storeGroceries,eat,feedDog,sleep,buyHome,tuneClub,selectCar,styleCar} from './locker.js?v=north1';
 
 export function concierge({lobby,room,active,go,gear,visit,refresh}){

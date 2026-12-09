@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {contactPatch} from './interior-finishes.js?v=village1';
-import {Golfer} from './actors.js?v=human1';
+import {Golfer} from './actors.js?v=motors1';
 import {apparelMark} from './pro-gear.js?v=village1';
 
 const trim=new T.MeshStandardMaterial({color:'#4c6466',metalness:.60,roughness:.32});
