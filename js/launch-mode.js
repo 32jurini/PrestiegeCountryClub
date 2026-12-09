@@ -16,7 +16,7 @@ for (const button of gate.querySelectorAll('[data-mode]')) {
    window.pccMode = mode;
    for (const choice of gate.querySelectorAll('button')) choice.disabled = true;
    window.dispatchEvent(new Event('pcc-mode-loading'));
-   await import('./main.js?v=vr4');
+   await import('./main.js?v=human1');
    document.body.classList.add('mode-chosen');
    gate.hidden = true;
    window.dispatchEvent(new CustomEvent('pcc-mode-ready', {detail: mode}));

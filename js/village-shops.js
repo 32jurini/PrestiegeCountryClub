@@ -3,7 +3,7 @@ import {urbanBusinesses} from './metro.js?v=clubs1';
 import {finish,contactPatch} from './interior-finishes.js?v=village1';
 import * as T from 'three';
 import {buildings} from './village-roads.js?v=clubs1';
-import {SlidingEntrance,serviceCounter} from './club-fixtures.js?v=metro1';
+import {SlidingEntrance,serviceCounter} from './club-fixtures.js?v=human1';
 import {catalog,itemById} from './locker.js?v=north1';
 
 const clearGlass=new T.MeshStandardMaterial({color:0xb3d6d7,transparent:true,opacity:.23,side:T.DoubleSide,depthWrite:false,roughness:.2});

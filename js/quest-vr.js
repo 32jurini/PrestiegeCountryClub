@@ -8,7 +8,7 @@ import {buildBag,setBagDriver} from './golf-bag.js?v=journey1';
 import {clubModel,heelSocket} from './club-model.js?v=journey1';
 import {fitBag} from './pro-gear.js?v=village1';
 import {wallet,itemById} from './locker.js?v=north1';
-import {display} from './pavilion.js?v=vr3';
+import {display} from './pavilion.js?v=human1';
 
 const $=id=>document.getElementById(id);
 const clamp=T.MathUtils.clamp;

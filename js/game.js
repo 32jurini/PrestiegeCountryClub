@@ -7,7 +7,7 @@ import {CLUB_IRONS,curveAcceleration} from './irons.js?v=irons1';
 import * as THREE from 'three';
 import {CourseRide} from './course-ride.js?v=vr3';
 import {World,COURSES} from './world.js?v=vr3';
-import {Golfer} from './actors.js?v=motors1';
+import {Golfer} from './actors.js?v=human1';
 const clamp=THREE.MathUtils.clamp,$=id=>document.getElementById(id);
 const SHAPES=['HOOK','DRAW','STRAIGHT','FADE','SLICE'];
 const BAG_TAGS={driver:'Driver',wood:'3W',hybrid:'4H',pitching:'PW',approach:'AW',wedge:'SW',lob:'LW',putter:'Putter'};
